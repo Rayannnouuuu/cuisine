@@ -80,7 +80,7 @@ Le succès, pour l'utilisateur, ressemble à ceci :
 - **Les repas actifs et leur répartition :** voir §5.2. Par défaut, les 4 repas sont actifs.
 - **Le budget par type de repas,** par exemple petit-déjeuner 1,50 €, déjeuner 4 €, collation 1 €, dîner 4 €. Les valeurs sont saisies par l'utilisateur, et le budget journalier est affiché comme leur somme.
 - **Les goûts** (voir §4.3). Un questionnaire court, que l'on peut passer et compléter plus tard.
-- **L'heure de la notification du matin.**
+- **L'heure de la notification du matin** et les **heures habituelles des repas** (par défaut 7 h 30, 12 h 30, 16 h 30, 19 h 30). Elles servent à savoir quels repas sont « déjà passés » et à programmer le rappel de collation.
 
 Tout reste modifiable ensuite dans les Réglages. Quand le poids change, l'appli met à jour le besoin calculé, sauf si l'utilisateur a saisi sa propre valeur.
 
@@ -104,9 +104,11 @@ Tout reste modifiable ensuite dans les Réglages. Quand le poids change, l'appli
 | Régime | Aucun, végétarien, pescétarien, végan, sans porc… | **Exclusion stricte** |
 | Aliments aimés | Liste d'ingrédients | Bonus de score |
 | Cuisines préférées | Française, italienne, asiatique, mexicaine, libanaise… | Bonus de score |
-| Temps de préparation max | Par type de repas (par défaut : petit-déj 10 min, déjeuner 20, collation 5, dîner 30) | **Exclusion stricte** au-delà |
+| Temps de préparation max | Par type de repas, avec une valeur **semaine** et une valeur **week-end**. Par défaut, en semaine : petit-déj 10 min, déjeuner 20, collation 5, dîner 30. Le week-end : petit-déj 20, déjeuner 45, collation 5, dîner 45 | **Exclusion stricte** au-delà |
 | Matériel disponible | Four, micro-ondes, airfryer, mixeur, plaques… | **Exclusion stricte** des recettes qui demandent un matériel absent |
-| Déjeuner à emporter | Oui/non | Si oui : le déjeuner doit être transportable et se manger froid ou réchauffé au micro-ondes |
+| Déjeuner à emporter | Oui/non, **jour par jour** (par exemple du lundi au vendredi seulement) | Les jours concernés, le déjeuner doit être transportable et se manger froid ou réchauffé au micro-ondes |
+
+*Choix du concepteur :* les réglages semaine et week-end évitent d'imposer un déjeuner froid à emporter le samedi, ou un dîner de 30 minutes maximum le dimanche.
 
 **Ce que l'appli apprend :**
 
@@ -136,14 +138,24 @@ Tout reste modifiable ensuite dans les Réglages. Quand le poids change, l'appli
 - **Actions possibles :**
   - **Autre chose** sur un repas : l'appli remplace ce repas seul, en tenant compte des autres repas du jour pour respecter les cibles de la journée.
   - **Régénérer la journée.**
-  - **Mangé ailleurs**, avec des kcal estimées facultatives : les repas restants **non encore passés** sont rééquilibrés.
-  - **Désactiver ce repas aujourd'hui** (par exemple pas de petit-déjeuner ce jour-là) : son énergie est redistribuée, dans les limites de tolérance de chaque repas.
+  - **Mangé ailleurs**, avec des kcal estimées facultatives : les repas restants **non encore passés** sont rééquilibrés selon les règles du §5.2.
+  - **Désactiver ce repas aujourd'hui** (par exemple pas de petit-déjeuner ce jour-là) : son énergie est redistribuée selon les règles du §5.2.
 - **Quand aucune combinaison ne respecte toutes les contraintes,** l'appli relâche les contraintes souples dans cet ordre et **le signale à l'utilisateur** :
   1. variété ;
   2. tolérance de budget (jusqu'à +25 %) ;
   3. tolérance de calories par repas (jusqu'à ±20 %).
 
   Les exclusions strictes ne sont **jamais** relâchées. Si rien ne convient malgré tout, l'appli affiche un message clair et propose de lancer la génération de nouvelles recettes (V2).
+- **Recalcul des jours déjà planifiés après un changement de réglage.** Un jour est **approvisionné** quand ses courses sont faites (§4.6).
+
+  | Changement | Jours futurs non approvisionnés | Jours approvisionnés |
+  |---|---|---|
+  | Nouvelle exclusion stricte (allergie, aliment refusé, régime, matériel) ou plat exclu | Recalculés immédiatement | Seuls les repas devenus interdits sont remplacés, avec la liste des achats en plus |
+  | Cible calorique, répartition, poids | Recalculés | Mêmes recettes, portions recalculées (entre ×0,75 et ×1,5) |
+  | Budgets | Recalculés | Inchangés |
+  | Préférences « aimé », cuisines | Prises en compte aux prochains calculs, sans tout recalculer | Inchangés |
+
+  Un repas **déjà passé** n'est jamais modifié.
 
 ### 4.5 Fiche recette
 
@@ -160,7 +172,9 @@ La fiche recette affiche :
 
 ### 4.6 Liste de courses
 
-- **Générée à partir des repas planifiés** sur l'horizon choisi (par défaut les N jours planifiés, ou une plage choisie).
+- **Une liste correspond à une sortie de courses.** L'utilisateur choisit la plage de jours. Par défaut : du premier jour pas encore approvisionné jusqu'à la fin de l'horizon.
+- **Quand il marque la liste « courses faites »,** les jours couverts passent à l'état **approvisionné**. La liste suivante ne reprend que les jours non approvisionnés. On n'achète donc jamais deux fois pour le même jour, même quand les sorties se chevauchent.
+- **Sur un jour approvisionné,** « Autre chose » et « Régénérer » favorisent fortement les recettes dont les ingrédients sont déjà achetés. S'il faut acheter quelque chose en plus, l'appli l'affiche.
 - **Les quantités sont additionnées par ingrédient,** puis converties en conditionnements à acheter quand l'information existe.
 - **Regroupée par rayon :** fruits et légumes, frais, épicerie, surgelés, boucherie et poisson, boulangerie…
 - **Cases à cocher.** Elle fonctionne **hors connexion** (en magasin).
@@ -242,13 +256,18 @@ Le résultat est arrondi à 10 kcal près.
 
 L'utilisateur peut régler ces parts ; la somme doit faire 100 %.
 
-**Repas désactivé ou mangé ailleurs :**
+**Repas sauté ou mangé ailleurs.** C'est un choix du concepteur, déduit du but anti-fringales : mieux vaut un repas qui cale qu'une journée pile à la cible. Les règles s'appliquent dans cet ordre de priorité :
 
-- un repas désactivé de façon permanente voit sa part redistribuée au prorata des autres ;
-- un repas « mangé ailleurs » avec des kcal saisies : ces kcal sont déduites de la cible du jour, et le reste est réparti sur les repas restants ;
-- « mangé ailleurs » sans kcal saisies : l'appli considère que ce repas a consommé sa part.
+1. **Chaque repas restant reste un vrai repas.** Il ne descend jamais sous **70 % de sa cible normale**.
+2. **Aucun repas ne dépasse 45 % de la cible de la journée.**
+3. **La cible de la journée vient ensuite.** Un jour modifié peut finir au-dessus ou en dessous ; l'écran l'indique sans culpabiliser. Il n'y a **jamais de compensation les jours suivants**.
 
-**Limite par repas.** Aucun repas ne dépasse 45 % de la journée. Au-delà, l'appli signale que la journée ne pourra pas être équilibrée.
+**Comment ça s'applique :**
+
+- **Repas désactivé pour la journée** (par exemple pas de petit-déjeuner) : sa part est redistribuée au prorata des repas restants, sans dépasser 45 % chacun. Avec la répartition par défaut, sauter le petit-déjeuner donne environ 45 % au déjeuner, 14 % à la collation et 41 % au dîner : la journée reste à la cible. Si le plafond empêche de tout répartir et que la collation est désactivée, l'appli propose de l'activer. Sinon, la journée finit en dessous de la cible et l'écran l'indique (« journée allégée d'environ X kcal »).
+- **« Mangé ailleurs » avec des kcal saisies :** ces kcal sont déduites de la cible du jour, et les repas restants se partagent le reste au prorata, sans descendre sous 70 % de leur cible normale. Après un déjeuner au restaurant de 1 500 kcal, le dîner reste donc un vrai dîner, et la journée peut dépasser la cible.
+- **« Mangé ailleurs » sans kcal saisies :** l'appli considère que ce repas a consommé sa part.
+- **Repas désactivé de façon permanente** (dans les Réglages) : sa part est redistribuée au prorata. Si une part dépasse alors 45 %, l'appli refuse la configuration et propose d'ajuster la répartition à la main.
 
 ### 5.3 Tolérances
 
@@ -258,7 +277,9 @@ L'utilisateur peut régler ces parts ; la somme doit faire 100 %.
 | Calories de la journée | ±5 % | ±10 % |
 | Budget d'un repas | jusqu'à +10 % | jusqu'à +25 % |
 
-**Budget de la journée.** Il est respecté si la somme des coûts reste ≤ budget journalier + 10 %. Un repas moins cher libère une marge réutilisable par un autre repas du même jour.
+- **Le budget se contrôle repas par repas**, comme l'utilisateur l'a demandé. Le budget de la journée est la somme des budgets des repas actifs, et il est respecté automatiquement. Un repas « mangé ailleurs » ne compte pas dans le budget.
+- **Le budget se mesure sur le coût estimé des portions,** c'est-à-dire ce que l'algorithme contrôle. Le total de la liste de courses est affiché à part, avec l'explication de l'écart (on achète des paquets entiers).
+- **Les tolérances de la journée** (calories ±5 %) ne s'appliquent qu'aux jours non modifiés. Les jours avec un repas sauté ou mangé ailleurs suivent le §5.2.
 
 ### 5.4 Satiété (cœur du « anti-fringales »)
 
@@ -268,7 +289,7 @@ L'utilisateur peut régler ces parts ; la somme doit faire 100 %.
 |---|---|---|---|
 | Petit-déjeuner | ≥ 15 g | ≥ 5 g | |
 | Déjeuner et dîner | ≥ 25 g | ≥ 7 g | Au moins une portion de légumes (≥ 150 g) |
-| Collation | ≥ 8 g, **ou** fibres ≥ 4 g | — | 120 à 250 kcal |
+| Collation | ≥ 8 g, **ou** fibres ≥ 4 g | — | Sa part de la journée (10 % par défaut), 120 kcal minimum |
 | Journée | ≥ 1,2 g par kg de poids | ≥ 30 g | |
 
 - **Sucres :** les repas dont l'essentiel de l'énergie vient de sucres sans protéines ni fibres associées (viennoiserie seule, jus de fruits, biscuits…) sont pénalisés.
@@ -405,7 +426,9 @@ Liste indicative. Le schéma exact est laissé au constructeur.
 
   Une erreur de l'IA ne doit **jamais** empêcher l'affichage d'un plan : l'appli retombe sur la base existante.
 - **Coût :** un plafond mensuel configurable (par défaut 5 €/mois). Au-delà, plus de génération jusqu'au mois suivant, et une notification l'indique. La consommation est visible dans les Réglages.
-- **Amorçage (V1) :** un script exécuté une fois par le développeur (et relançable) génère environ 200 recettes réparties entre les 4 types de repas et plusieurs cuisines. Elles passent par la même validation. Le résultat est **versionné dans le dépôt** comme fichier de données d'amorçage, relu à la main par échantillonnage, puis chargé en base.
+- **Amorçage (V1) :** environ 200 recettes, réparties entre les 4 types de repas et plusieurs cuisines. Elles sont pensées pour le **profil réel de l'utilisateur** (§14), avec au moins 30 recettes compatibles par type de repas, tout en restant assez variées pour supporter un changement de goûts. Ces recettes sont **rédigées pendant les sessions de développement avec Claude Code**, donc sans coût d'API, puis passent par **le même script de validation** que la génération à la volée. Le résultat est **versionné dans le dépôt** comme fichier de données d'amorçage, relu à la main par échantillonnage, puis chargé en base. La table des prix et la liste des ingrédients suivent le même chemin.
+
+  *Choix du concepteur :* avec cette méthode, la V1 n'a **pas besoin de clé API Anthropic**. La clé et le plafond mensuel ne concernent que la génération à la volée de la V2. Si des allergies sérieuses sont déclarées, les étiquettes d'allergènes des ingrédients sont vérifiées à la main.
 
 ---
 
@@ -445,7 +468,8 @@ C'est le choix du concepteur, fait à la place de l'utilisateur ; on peut le rev
   - **pg_cron**, ou un équivalent planifié, pour :
     - générer chaque soir les plans manquants de l'horizon ;
     - déclencher la notification du matin.
-  - **Région** UE (par exemple Paris ou Francfort), parce que les données de poids et d'objectif sont des données de santé.
+  - **Région** UE (par exemple Paris ou Francfort), parce que les données de poids et d'objectif sont des données de santé. On crée un **projet dédié** à l'appli.
+  - **Mise en pause de l'offre gratuite :** Supabase peut mettre en pause un projet gratuit inactif. L'usage quotidien suffit normalement à l'éviter. Si une pause arrive quand même, la PWA affiche le dernier plan en cache, et la relance se fait depuis le tableau de bord Supabase.
 - **Algorithme :** un module TypeScript **pur** (sans accès réseau ni base), partagé entre le serveur et les tests. Il prend en entrée le profil, les recettes et l'historique, et produit en sortie un plan. Il est développé en TDD.
 - **Hébergement de l'interface :** un hébergeur statique gratuit (Vercel, Netlify ou Cloudflare Pages). Laissé au constructeur.
 - **Coût de fonctionnement visé :** 0 € d'infrastructure (offres gratuites), plus l'API Claude sous le plafond mensuel (§7).
@@ -481,7 +505,8 @@ C'est le choix du concepteur, fait à la place de l'utilisateur ; on peut le rev
 - Écran du jour et jours à venir ; actions « Autre chose », « Mangé ailleurs », « Désactiver aujourd'hui », « Régénérer ».
 - Fiche recette.
 - 👍/👎, favoris, exclusion, et leur effet sur le score.
-- Liste de courses (hors connexion, par rayon, coût estimé).
+- Liste de courses (hors connexion, par rayon, coût estimé), jours approvisionnés sans double achat.
+- Réglages semaine et week-end (temps de préparation, déjeuner à emporter).
 - PWA installable et notification du matin.
 - Correction des prix par l'utilisateur.
 - Export et suppression des données ; avertissement ; page « À propos » (source Ciqual).
@@ -507,17 +532,22 @@ C'est le choix du concepteur, fait à la place de l'utilisateur ; on peut le rev
 
 ## 12. Critères d'acceptation (V1)
 
+Les critères 2 à 6 se vérifient sur deux profils de test :
+
+- **profil A :** le profil réel de l'utilisateur (§14) ;
+- **profil B, volontairement contraint :** végétarien, allergie aux fruits à coque, pas de four, budget serré (1,20 € / 3 € / 0,80 € / 3 €).
+
 1. **Besoin calorique.** Pour un homme de 30 ans, 180 cm, 80 kg, activité modérée, objectif maintien, l'appli affiche **2 760 kcal**.
 
    Calcul : métabolisme de base = 800 + 1 125 − 150 + 5 = 1 780 kcal, ×1,55 = 2 759, arrondi à 2 760. Pour le même profil avec l'objectif « perte » (−15 %), elle affiche **2 350 kcal** (2 759 × 0,85 = 2 345,15, arrondi à 10 kcal près). Une saisie manuelle inférieure au métabolisme de base (1 780 kcal) est refusée avec une explication.
-2. **Calories de la journée.** Sur un jeu de tests de 30 jours générés avec la base d'amorçage et un profil type, **100 % des jours** respectent la cible de la journée à ±5 %, ou signalent explicitement un relâchement (dans la limite de ±10 %).
+2. **Calories de la journée.** Sur un jeu de tests de 30 jours non modifiés, générés avec la base d'amorçage pour chacun des deux profils, **100 % des jours** respectent la cible de la journée à ±5 %, ou signalent explicitement un relâchement (dans la limite de ±10 %).
 3. **Budget.** Sur le même jeu, aucun repas ne dépasse son budget de plus de 10 % sans qu'un relâchement soit signalé, et jamais de plus de 25 %.
 4. **Exclusions.** Avec une allergie déclarée (par exemple fruits à coque), **aucune** recette contenant un ingrédient de cette famille n'est proposée, quels que soient les relâchements.
 5. **Variété.** Sur 14 jours planifiés, aucun plat non favori n'apparaît deux fois à moins de 7 jours d'écart, et aucune protéine principale n'apparaît à deux repas principaux consécutifs. Exception : un relâchement signalé.
 6. **Satiété.** Sur 30 jours générés, au moins 90 % des déjeuners et dîners atteignent ≥ 25 g de protéines et ≥ 7 g de fibres, et au moins 80 % des journées atteignent ≥ 30 g de fibres.
 7. **Autre chose.** Le remplacement d'un repas répond en moins de 1 s et laisse la journée dans les tolérances.
-8. **Mangé ailleurs.** Marquer le déjeuner « mangé ailleurs, 900 kcal » recalcule la collation et le dîner pour que la journée reste dans la tolérance, ou signale que c'est impossible.
-9. **Liste de courses.** Elle additionne correctement les quantités d'un même ingrédient sur 4 jours, s'affiche et se coche **en mode avion**, et retrouve les coches après synchronisation.
+8. **Mangé ailleurs.** Marquer le déjeuner « mangé ailleurs, 900 kcal » recalcule la collation et le dîner pour qu'ils se partagent le reste de la journée, sans jamais descendre sous 70 % de leur cible normale. Si la journée dépasse, l'écran l'indique. Sauter le petit-déjeuner avec la répartition par défaut garde la journée à la cible, sans qu'aucun repas dépasse 45 %.
+9. **Liste de courses.** Elle additionne correctement les quantités d'un même ingrédient sur 4 jours, s'affiche et se coche **en mode avion**, et retrouve les coches après synchronisation. Après « courses faites » sur lundi–jeudi, la liste suivante (jeudi–dimanche) ne contient aucun ingrédient pour jeudi.
 10. **Notification.** Sur un iPhone avec l'appli ajoutée à l'écran d'accueil et sur Android, la notification du matin arrive à l'heure réglée (±5 min) et ouvre l'écran du jour.
 11. **Recettes amorcées.** 100 % des recettes en base ont tous leurs ingrédients reliés à Ciqual et à un prix ; aucune ne dépasse le temps maximal par défaut de son type de repas.
 12. **Données.** L'export produit un JSON complet. La suppression efface toutes les données de l'utilisateur.
@@ -541,8 +571,21 @@ Elles sont à confirmer par l'utilisateur, mais ne bloquent pas le démarrage.
 - **H1. Plateforme.** Une PWA suffit, sans appli native.
 - **H2. Notification et horizon.** Notification à 7 h 30 et horizon de 4 jours par défaut.
 - **H3. Budgets.** Les budgets par repas sont saisis par l'utilisateur, sans valeur imposée.
-- **H4. Modèle IA.** Opus 5.5 par défaut, plafond IA de 5 €/mois. Le passage à un modèle moins cher reste possible.
+- **H4. Modèle IA (V2).** Opus 5.5 par défaut, plafond IA de 5 €/mois. Le passage à un modèle moins cher reste possible. La V1 n'a pas besoin de clé API (§7).
 - **H5. Valeurs nutritionnelles.** Les valeurs du §5.4 sont des repères généraux. Si l'utilisateur suit un avis médical ou diététique, celui-ci prime et les valeurs doivent être réglées en conséquence.
+
+**En attente de réponse de l'utilisateur** (nécessaire avant l'amorçage des recettes) :
+
+- **Q1. Profil réel :**
+  - régime, allergies (et leur gravité), aliments détestés ;
+  - matériel de cuisine ;
+  - déjeuner à emporter, et quels jours ;
+  - budget approximatif par repas ;
+  - cuisines préférées ;
+  - objectif.
+
+  C'est le profil A des tests, et la base de recettes est pensée pour lui.
+- **Q2. Téléphone :** iPhone ou Android ? Sur iPhone, les notifications exigent d'ajouter l'appli à l'écran d'accueil, et le guidage de ce premier lancement est prioritaire.
 
 ---
 
