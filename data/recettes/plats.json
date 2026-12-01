@@ -11631,5 +11631,553 @@
     "portionsMax": 1,
     "conservationJours": 0,
     "source": "amorcage"
+  },
+  {
+    "id": "plat-salade-lyonnaise-lentilles-oeufs-mollets",
+    "nom": "Salade lyonnaise aux lentilles et œufs mollets",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 210,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_vin",
+        "quantite": 12,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pomme_de_terre",
+        "quantite": 155,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Plonger les œufs 6 minutes dans l'eau bouillante, les refroidir et les écaler.",
+      "Préparer la vinaigrette avec la moutarde, le vinaigre, l'huile et l'échalote hachée.",
+      "Cuire la pomme de terre en cubes 10 minutes à l'eau salée et réchauffer les lentilles.",
+      "Mélanger la salade, le concombre, la tomate en quartiers, les lentilles et la pomme de terre tiède.",
+      "Napper de vinaigrette, poser les œufs coupés en deux."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-poelee-cassoulet-tofu-haricots-blancs",
+    "nom": "Poêlée façon cassoulet de tofu et haricots blancs",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 225,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poireau",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "thym",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "laurier",
+        "quantite": 0.5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concentre_tomate",
+        "quantite": 9,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "bouillon_legumes",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper le tofu en cubes et les dorer 6 minutes dans l'huile avec le paprika fumé, les réserver.",
+      "Faire revenir l'oignon, la carotte et le poireau, 6 minutes.",
+      "Ajouter l'ail, le concentré, les tomates, le thym, le laurier, les haricots blancs et 150 ml d'eau avec le bouillon.",
+      "Mijoter 12 minutes, remettre le tofu 3 minutes avant la fin.",
+      "Servir avec le pain complet."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-curry-halloumi-pois-chiches-petits-pois-riz",
+    "nom": "Curry de halloumi, pois chiches et petits pois",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "halloumi",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 145,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_basmati",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "petits_pois_surgeles",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 165,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "garam_masala",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et le gingembre dans l'huile avec le garam masala et le curcuma, 3 minutes.",
+      "Ajouter les tomates, les pois chiches et 100 ml d'eau, mijoter 8 minutes.",
+      "Ajouter les petits pois et les épinards, cuire 5 minutes.",
+      "Dorer le halloumi en dés à la poêle 3 minutes, l'ajouter au curry.",
+      "Cuire le riz basmati à l'eau salée et servir avec la coriandre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-riz-biryani-oeufs-lentilles-petits-pois",
+    "nom": "Riz façon biryani aux œufs, lentilles et petits pois",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_basmati",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "petits_pois_surgeles",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "garam_masala",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les œufs 9 minutes dans l'eau bouillante, les refroidir et les écaler.",
+      "Faire revenir l'oignon, l'ail et la carotte en petits dés dans l'huile avec les épices, 5 minutes.",
+      "Ajouter le riz, couvrir de 150 ml d'eau, cuire 10 minutes à couvert.",
+      "Ajouter les lentilles, les petits pois et les épinards, chauffer 4 minutes.",
+      "Servir avec les œufs coupés en deux, le yaourt et la coriandre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-pates-completes-haricots-blancs-courgettes-ricotta",
+    "nom": "Pâtes complètes, haricots blancs, courgettes et ricotta au citron",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 135,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pates_completes",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ricotta",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 250,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "basilic_seche",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "parmesan",
+        "quantite": 9,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les pâtes complètes à l'eau bouillante salée.",
+      "Faire revenir l'oignon, l'ail et la courgette en dés dans l'huile, 7 minutes.",
+      "Ajouter les épinards et les haricots blancs, chauffer 4 minutes.",
+      "Mélanger la ricotta avec le jus et un peu de zeste de citron, le basilic et le poivre.",
+      "Mélanger aux pâtes et aux légumes, servir avec le parmesan."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
   }
 ]
