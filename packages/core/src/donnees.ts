@@ -16,3 +16,18 @@ export function chargerIngredients(
   }
   return out;
 }
+
+/**
+ * Lit une teneur Ciqual : virgule décimale, `traces` → 0, `< x` → x / 2.
+ * Retourne `null` pour une valeur absente (`-`, vide) ou illisible.
+ */
+export function lireTeneur(s: string): number | null {
+  const t = s.trim().toLowerCase();
+  if (t === 'traces') return 0;
+  const inf = t.startsWith('<');
+  const num = /^\d+(?:\.\d+)?$/.test(t.slice(inf ? 1 : 0).trim().replace(',', '.'))
+    ? Number(t.slice(inf ? 1 : 0).trim().replace(',', '.'))
+    : null;
+  if (num === null) return null;
+  return inf ? num / 2 : num;
+}
