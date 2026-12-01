@@ -1853,7 +1853,10 @@
     },
     "rayon": "epicerie",
     "placard": true,
-    "familles": []
+    "familles": [
+      "viande",
+      "boeuf"
+    ]
   },
   {
     "id": "bouillon_legumes",
@@ -1883,7 +1886,10 @@
     },
     "rayon": "epicerie",
     "placard": true,
-    "familles": []
+    "familles": [
+      "viande",
+      "poulet"
+    ]
   },
   {
     "id": "boulgour",

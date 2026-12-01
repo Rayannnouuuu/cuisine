@@ -194,7 +194,7 @@
     "proteinePrincipale": "poulet",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -299,8 +299,8 @@
     ],
     "proteinePrincipale": "poulet",
     "transportable": true,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -691,8 +691,8 @@
     ],
     "proteinePrincipale": "poulet",
     "transportable": true,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -1177,7 +1177,7 @@
     "proteinePrincipale": "poulet",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -1690,7 +1690,7 @@
     "proteinePrincipale": "boeuf",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -1880,7 +1880,7 @@
       }
     ],
     "etapes": [
-      "Cuire les pommes de terre épluchées 20 minutes dans l'eau salée, puis les écraser avec le lait et la muscade.",
+      "Cuire les pommes de terre épluchées 20 minutes dans l'eau salée, puis les écraser avec le lait demi-écrémé et la muscade.",
       "Pendant ce temps, faire revenir l'oignon et la carotte en petits dés dans l'huile.",
       "Ajouter le bœuf, les tomates, le thym et les flageolets, cuire 8 minutes.",
       "Étaler la viande dans un plat, couvrir de purée et d'emmental.",
@@ -2934,8 +2934,8 @@
     ],
     "proteinePrincipale": "oeuf",
     "transportable": true,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -3679,8 +3679,8 @@
     ],
     "proteinePrincipale": "pst",
     "transportable": true,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -3781,7 +3781,7 @@
     "proteinePrincipale": "pst",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -3865,7 +3865,7 @@
         "ajustable": false
       },
       {
-        "ingredientId": "bouillon_boeuf",
+        "ingredientId": "bouillon_legumes",
         "quantite": 3,
         "unite": "g",
         "ajustable": false
@@ -3873,7 +3873,7 @@
     ],
     "etapes": [
       "Réhydrater les protéines de soja texturées : verser 100 ml de bouillon chaud sur 50 g de PST sèches, laisser gonfler 10 minutes, puis les essorer fermement à la main ou dans un torchon propre (environ 130 g réhydratées).",
-      "Cuire les pommes de terre épluchées 20 minutes dans l'eau salée, les écraser avec le lait et la muscade.",
+      "Cuire les pommes de terre épluchées 20 minutes dans l'eau salée, les écraser avec le lait demi-écrémé et la muscade.",
       "Faire revenir l'oignon et la carotte en dés dans l'huile, ajouter les protéines essorées, les tomates, le thym et les flageolets, cuire 8 minutes.",
       "Étaler dans un plat, couvrir de purée et d'emmental, gratiner 10 minutes à 200 °C.",
       "Servir avec les haricots verts cuits à l'eau."
@@ -4090,7 +4090,7 @@
         "ajustable": false
       },
       {
-        "ingredientId": "bouillon_boeuf",
+        "ingredientId": "bouillon_legumes",
         "quantite": 4,
         "unite": "g",
         "ajustable": false
@@ -4212,7 +4212,7 @@
       "Réhydrater les protéines de soja texturées : verser 100 ml de bouillon chaud sur 50 g de PST sèches, laisser gonfler 10 minutes, puis les essorer fermement à la main ou dans un torchon propre (environ 120 g réhydratées).",
       "Cuire le riz complet à l'avance et le laisser refroidir.",
       "Sauter l'oignon, l'ail et la carotte en dés dans l'huile 3 minutes, ajouter les protéines essorées et dorer 4 minutes.",
-      "Ajouter les légumes surgelés et les edamame, cuire 4 minutes.",
+      "Ajouter les petits pois, les légumes surgelés et les edamame, cuire 4 minutes.",
       "Verser l'œuf battu, brouiller 1 minute, puis ajouter le riz et la sauce soja et chauffer 2 minutes."
     ],
     "tempsPreparationMin": 10,
@@ -4546,7 +4546,7 @@
       "riche_fibres"
     ],
     "proteinePrincipale": "poulet",
-    "transportable": true,
+    "transportable": false,
     "portionsMax": 4,
     "conservationJours": 3,
     "source": "amorcage"
@@ -4754,7 +4754,7 @@
     "proteinePrincipale": "poulet",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -5087,7 +5087,7 @@
       "riche_fibres"
     ],
     "proteinePrincipale": "boeuf",
-    "transportable": true,
+    "transportable": false,
     "portionsMax": 4,
     "conservationJours": 3,
     "source": "amorcage"
@@ -5274,7 +5274,7 @@
       "riche_fibres"
     ],
     "proteinePrincipale": "oeuf",
-    "transportable": true,
+    "transportable": false,
     "portionsMax": 1,
     "conservationJours": 0,
     "source": "amorcage"
@@ -5381,8 +5381,8 @@
     ],
     "proteinePrincipale": "oeuf",
     "transportable": true,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -6030,7 +6030,7 @@
     "proteinePrincipale": "legumineuse",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -6356,7 +6356,7 @@
     "proteinePrincipale": "legumineuse",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -6446,8 +6446,8 @@
     ],
     "proteinePrincipale": "legumineuse",
     "transportable": true,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -6543,7 +6543,7 @@
       "riche_fibres"
     ],
     "proteinePrincipale": "legumineuse",
-    "transportable": true,
+    "transportable": false,
     "portionsMax": 4,
     "conservationJours": 3,
     "source": "amorcage"
@@ -6977,7 +6977,7 @@
       "riche_fibres"
     ],
     "proteinePrincipale": "legumineuse",
-    "transportable": true,
+    "transportable": false,
     "portionsMax": 4,
     "conservationJours": 3,
     "source": "amorcage"
@@ -7936,7 +7936,7 @@
       "Cuire le riz complet à l'eau salée.",
       "Dorer le tofu en cubes dans l'huile 6 minutes, le réserver.",
       "Faire revenir l'oignon, l'ail, le gingembre et le curry, ajouter les légumes surgelés et le poivron.",
-      "Verser le lait de coco et 100 ml d'eau, ajouter le chou émincé et les edamame, cuire 6 minutes.",
+      "Verser le lait de coco et 100 ml d'eau, ajouter le pak choï et les edamame, cuire 6 minutes.",
       "Remettre le tofu, ajouter la sauce soja et le citron vert, servir sur le riz."
     ],
     "tempsPreparationMin": 10,
@@ -8392,7 +8392,7 @@
     "proteinePrincipale": "tofu",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -8702,7 +8702,7 @@
       "Enrober le tofu en cubes et le laisser mariner 5 minutes.",
       "Gonfler la semoule dans l'eau chaude salée.",
       "Dorer le tofu 6 minutes, puis le réserver.",
-      "Poêler les légumes en dés avec les pois chiches 8 minutes, servir avec la semoule et le tofu."
+      "Poêler la courgette, le poivron, la tomate et la carotte en dés avec les pois chiches 8 minutes, servir avec la semoule et le tofu."
     ],
     "tempsPreparationMin": 10,
     "tempsCuissonMin": 15,
@@ -8821,8 +8821,8 @@
     ],
     "proteinePrincipale": "laitier",
     "transportable": true,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -9025,7 +9025,7 @@
     "proteinePrincipale": "laitier",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -9749,8 +9749,8 @@
     ],
     "proteinePrincipale": "oeuf",
     "transportable": false,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -9868,13 +9868,13 @@
     "lignes": [
       {
         "ingredientId": "blanc_poulet",
-        "quantite": 180,
+        "quantite": 140,
         "unite": "g",
         "ajustable": true
       },
       {
         "ingredientId": "lentilles_corail",
-        "quantite": 70,
+        "quantite": 90,
         "unite": "g",
         "ajustable": true
       },
@@ -10050,7 +10050,7 @@
       "Saisir le poulet en lanières avec le paprika fumé, 7 minutes.",
       "Cuire le brocoli en fleurettes 6 minutes à l'eau ou à la vapeur.",
       "Râper la carotte et émincer le chou rouge.",
-      "Dresser le tout avec le houmous, les pois chiches, le citron et les graines de courge."
+      "Dresser le tout avec le houmous, les pois chiches, le citron."
     ],
     "tempsPreparationMin": 10,
     "tempsCuissonMin": 20,
@@ -10287,8 +10287,8 @@
     ],
     "proteinePrincipale": "poulet",
     "transportable": false,
-    "portionsMax": 2,
-    "conservationJours": 1,
+    "portionsMax": 1,
+    "conservationJours": 0,
     "source": "amorcage"
   },
   {
@@ -10601,7 +10601,7 @@
       }
     ],
     "etapes": [
-      "Couper les légumes en gros morceaux et les mélanger aux pois chiches, à l'ail, à l'huile et aux herbes.",
+      "Couper la courgette, le poivron, l'aubergine, la tomate et l'oignon rouge en gros morceaux et les mélanger aux pois chiches, à l'ail, à l'huile et aux herbes.",
       "Assaisonner le poulet avec le paprika.",
       "Cuire le poulet 20 minutes à l'airfryer à 190 °C.",
       "Cuire les légumes 15 minutes à l'airfryer en remuant à mi-cuisson.",
@@ -11165,7 +11165,7 @@
     "proteinePrincipale": "boeuf",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -11388,7 +11388,7 @@
     "proteinePrincipale": "pst",
     "transportable": true,
     "portionsMax": 2,
-    "conservationJours": 1,
+    "conservationJours": 2,
     "source": "amorcage"
   },
   {
@@ -11601,7 +11601,7 @@
         "ajustable": true
       },
       {
-        "ingredientId": "bouillon_volaille",
+        "ingredientId": "bouillon_legumes",
         "quantite": 3,
         "unite": "g",
         "ajustable": false
