@@ -17,7 +17,8 @@ const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.
  * Règle 4 (cuisine) : ne porte que sur les repas principaux (déjeuner, dîner). Les « plats » du §5.5
  * sont ceux qui ont une identité culinaire ; les petits-déjeuners et collations, presque tous
  * « française », bloqueraient sinon tout plat français chaque jour. Un petit-déjeuner ou une
- * collation ne la déclenche jamais, et leurs cuisines ne comptent pas.
+ * collation ne la déclenche jamais, et leurs cuisines ne comptent pas. Avec deux créneaux principaux
+ * seulement, elle ne peut en pratique pas se déclencher ; elle est gardée par fidélité au §5.5.
  */
 export function violeVariete(
   r: Recette, c: Creneau, date: string, deja: readonly RepasPlanifie[],

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { evaluerRecette } from '../src/nutrition.ts';
+import { evaluerRecette, facteurPourCible } from '../src/nutrition.ts';
 import { construireRepas, planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
-import { scoreSatiete } from '../src/satiete.ts';
+import { objectifsJour, scoreSatiete } from '../src/satiete.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
-import type { PlanJour, Profil, Recette } from '../src/types.ts';
+import type { Creneau, PlanJour, Profil, Recette } from '../src/types.ts';
 import { ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
 
 const DATE = '2026-12-01';
@@ -19,6 +19,22 @@ const entree = (o: Partial<EntreeJour> = {}): EntreeJour => ({
 });
 const budgets = (v: number): Profil['budgets'] => ({ petit_dejeuner: v, dejeuner: v, collation: v, diner: v });
 const totalKcal = (p: PlanJour): number => p.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
+
+const CIBLES: Record<Creneau, number> = { petit_dejeuner: 690, dejeuner: 966, collation: 276, diner: 828 };
+const recette = (id: string): Recette => recettesFixture().find((r) => r.id === id) as Recette;
+const proteineDe = (p: PlanJour, c: Creneau, recettes: readonly Recette[]): string | undefined =>
+  recettes.find((r) => r.id === p.repas.find((m) => m.creneau === c)?.recetteId)?.proteinePrincipale;
+
+/** Recette locale d'un seul ingrédient non ajustable : kcal fixes, sans temps ni matériel, protéine et cuisine propres. */
+function fixe(id: string, c: Creneau, kcal: number, ingredientId: 'lentilles' | 'pates' = 'lentilles'): Recette {
+  const kcal100 = ING.get(ingredientId)?.pour100g.kcal ?? 1;
+  return {
+    id, nom: id, creneaux: [c], lignes: [{ ingredientId, quantite: (100 * kcal) / kcal100, unite: 'g', ajustable: false }],
+    etapes: [], tempsPreparationMin: 0, tempsCuissonMin: 0, materiel: [], cuisine: id, etiquettes: [], proteinePrincipale: id,
+    transportable: true, portionsMax: 1, conservationJours: 0, source: 'manuelle',
+  };
+}
+const favoris = (ids: string[]) => ({ ...GOUT_VIDE, recette: Object.fromEntries(ids.map((id) => [id, 10])) });
 
 /** 300 recettes : les fixtures recopiées avec de nouveaux id. */
 function recettesDupliquees(n: number): Recette[] {
@@ -64,9 +80,11 @@ describe('planifierJour', () => {
   });
 
   it('les exclusions strictes ne sont jamais relâchées', () => {
+    // Viande à prix cassé : seule l'exclusion, et non le budget, écarte les plats de viande.
     const ctx = contexte({
       preferences: { ...PREFS_TEST, famillesExclues: ['viande'] },
-      profil: { ...PROFIL_TEST, budgets: budgets(1.5) },
+      profil: { ...PROFIL_TEST, budgets: budgets(1) },
+      prixUtilisateur: { poulet: 0.5, boeuf: 0.5 },
     });
     const p = planifierJour(ctx, entree());
     expect(p.repas.length).toBeGreaterThan(0);
@@ -74,6 +92,7 @@ describe('planifierJour', () => {
     for (const m of p.repas) {
       for (const l of recettes.get(m.recetteId)?.lignes ?? []) expect(ING.get(l.ingredientId)?.familles).not.toContain('viande');
     }
+    expect(p.relachements).toContain('budget');
   });
 
   it('budget relâché : au plus budget × 1,25', () => {
@@ -119,13 +138,74 @@ describe('planifierJour', () => {
     expect(p.relachements).toEqual(['variete', 'budget', 'calories']);
   });
 
-  it('un reste imposé au déjeuner n’est pas remplacé ; seuls les 3 autres créneaux sont planifiés', () => {
-    const ctx = contexte({ recettes: [...recettesFixture(), bowlPoulet] });
-    const reste = construireRepas(ctx, bowlPoulet, 'dejeuner', DATE, 1.2, 'reste', 'bowl-poulet@2026-11-30');
-    const p = planifierJour(ctx, entree({ imposes: [reste] }));
-    expect(p.repas.map((m) => m.creneau)).toEqual(CRENEAUX);
-    expect(p.repas[1]).toEqual(reste);
-    expect(p.repas.filter((m) => m.origine === 'cuisine').map((m) => m.creneau)).toEqual(['petit_dejeuner', 'collation', 'diner']);
+  it('un reste imposé au déjeuner n’est pas remplacé ; seuls les 3 autres créneaux sont planifiés, la journée reste à ±5 %', () => {
+    for (let graine = 1; graine <= 5; graine++) {
+      const ctx = contexte({ recettes: [...recettesFixture(), bowlPoulet], rng: creerRng(graine) });
+      const reste = construireRepas(ctx, bowlPoulet, 'dejeuner', DATE, 1.2, 'reste', 'bowl-poulet@2026-11-30');
+      const p = planifierJour(ctx, entree({ imposes: [reste] }));
+      expect(p.repas.map((m) => m.creneau)).toEqual(CRENEAUX);
+      expect(p.repas[1]).toEqual(reste);
+      expect(p.repas.filter((m) => m.origine === 'cuisine').map((m) => m.creneau)).toEqual(['petit_dejeuner', 'collation', 'diner']);
+      expect(p.relachements).toEqual([]);
+      expect(Math.abs(totalKcal(p) - 2760)).toBeLessThanOrEqual(138);
+    }
+  });
+
+  it('variété vers l’avant : pas de déjeuner de la même protéine qu’un dîner imposé', () => {
+    const recettes = recettesFixture().filter((r) => !r.creneaux.includes('dejeuner') || r.proteinePrincipale === 'poulet');
+    const diner = recette('plat-poulet-pates-brocoli');
+    for (let graine = 1; graine <= 5; graine++) {
+      const ctx = contexte({ recettes, rng: creerRng(graine) });
+      const reste = construireRepas(ctx, diner, 'diner', DATE, facteurPourCible(diner, ING, 828), 'reste', 'p');
+      const p = planifierJour(ctx, entree({ imposes: [reste] }));
+      if (p.relachements.length === 0) expect(proteineDe(p, 'dejeuner', recettes)).not.toBe('poulet');
+      expect(p.relachements).toContain('variete'); // seuls des plats au poulet : le niveau 0 est impossible
+    }
+  });
+
+  it('variété vers l’avant : pas de dîner de la même protéine que le déjeuner du lendemain', () => {
+    const boeuf = recette('plat-boeuf-riz_complet-brocoli');
+    const poulet = recette('plat-poulet-pates-brocoli');
+    const recettes = [...recettesFixture().filter((r) => !r.creneaux.includes('diner') || r.proteinePrincipale === 'poulet'), boeuf];
+    for (let graine = 1; graine <= 5; graine++) {
+      const ctx = contexte({ recettes, rng: creerRng(graine) });
+      const imposes = [construireRepas(ctx, boeuf, 'dejeuner', DATE, facteurPourCible(boeuf, ING, 966), 'reste', 'b')];
+      const lendemain = [construireRepas(ctx, poulet, 'dejeuner', '2026-12-02', 1, 'reste', 'p')];
+      const p = planifierJour(ctx, entree({ imposes, lendemain }));
+      if (p.relachements.length === 0) expect(proteineDe(p, 'diner', recettes)).not.toBe('poulet');
+      expect(p.relachements).toContain('variete'); // dîner : bœuf après bœuf ou poulet avant poulet
+    }
+  });
+
+  it('contrôle de la journée : les passes d’amélioration ramènent la journée à ±5 % sans relâchement', () => {
+    // Le glouton prend les favoris à +9 % (Σ = +248 kcal) ; deux passes remplacent le déjeuner puis le dîner.
+    const recettes = CRENEAUX.flatMap((c) => [fixe(`${c}-favori`, c, 1.09 * CIBLES[c]), fixe(`${c}-juste`, c, CIBLES[c])]);
+    const p = planifierJour(contexte({ recettes, gout: favoris(CRENEAUX.map((c) => `${c}-favori`)) }), entree());
+    expect(p.relachements).toEqual([]);
+    expect(Math.abs(totalKcal(p) - 2760)).toBeLessThanOrEqual(138);
+    expect(p.repas.map((m) => m.recetteId)).toEqual(['petit_dejeuner-favori', 'dejeuner-juste', 'collation-favori', 'diner-juste']);
+    expect(p.avertissements).toEqual([]);
+  });
+
+  it('objectifs de satiété du jour : les passes remplacent les repas les moins contributifs', () => {
+    // Le glouton prend les pâtes favorites (92 g de protéines, 23 g de fibres < 96 g / 30 g).
+    const recettes = CRENEAUX.flatMap((c) => [fixe(`${c}-pates`, c, CIBLES[c], 'pates'), fixe(`${c}-lentilles`, c, CIBLES[c])]);
+    const p = planifierJour(contexte({ recettes, gout: favoris(CRENEAUX.map((c) => `${c}-pates`)) }), entree());
+    expect(objectifsJour(p.repas, PROFIL_TEST.poidsKg)).toEqual({ proteines: true, fibres: true });
+    expect(p.repas.map((m) => m.recetteId)).toEqual(['petit_dejeuner-lentilles', 'dejeuner-pates', 'collation-lentilles', 'diner-pates']);
+    expect(p.relachements).toEqual([]);
+    for (const m of p.repas) {
+      expect(Math.abs(m.nutriments.kcal - CIBLES[m.creneau])).toBeLessThanOrEqual(0.1 * CIBLES[m.creneau]);
+      expect(m.coutEur).toBeLessThanOrEqual(5.5);
+    }
+  });
+
+  it('journée encore hors ±10 % après tous les relâchements : avertissement journee_hors_tolerance', () => {
+    const recettes = CRENEAUX.map((c) => fixe(`${c}-leger`, c, 0.85 * CIBLES[c]));
+    const p = planifierJour(contexte({ recettes }), entree());
+    expect(p.repas).toHaveLength(4);
+    expect(p.relachements).toEqual(['variete', 'budget', 'calories']);
+    expect(p.avertissements).toEqual(['journee_hors_tolerance:-414']);
   });
 
   it('avertissements journee_depassee / journee_allegee (écart des cibles arrondi)', () => {

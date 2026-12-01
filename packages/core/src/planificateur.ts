@@ -21,6 +21,7 @@ export interface EntreeJour {
   date: string; ajustements: AjustementsJour;
   historique: readonly RepasPlanifie[];   // repas avant `date`
   imposes: readonly RepasPlanifie[];      // repas déjà fixés ce jour (restes placés, repas passés) : leurs créneaux ne sont pas planifiés
+  lendemain?: readonly RepasPlanifie[];   // repas déjà fixés à date + 1 (variété vers l'avant)
 }
 
 /** Niveau de relâchement (§4.4) : les relâchements se cumulent. */
@@ -32,11 +33,12 @@ interface Niveau {
   toleranceJour: number;  // |Σ kcal − cible du jour| ≤ tolérance × cible du jour
 }
 
+const TOLERANCE_JOUR_RELACHEE = 0.1;
 const NIVEAUX: readonly [Niveau, ...Niveau[]] = [
   { relachements: [], variete: true, budget: 1.1, toleranceRepas: 0.1, toleranceJour: 0.05 },
   { relachements: ['variete'], variete: false, budget: 1.1, toleranceRepas: 0.1, toleranceJour: 0.05 },
   { relachements: ['variete', 'budget'], variete: false, budget: 1.25, toleranceRepas: 0.1, toleranceJour: 0.05 },
-  { relachements: ['variete', 'budget', 'calories'], variete: false, budget: 1.25, toleranceRepas: 0.2, toleranceJour: 0.1 },
+  { relachements: ['variete', 'budget', 'calories'], variete: false, budget: 1.25, toleranceRepas: 0.2, toleranceJour: TOLERANCE_JOUR_RELACHEE },
 ];
 const PASSES_JOUR = 10;
 const PASSES_SATIETE = 2;
@@ -92,27 +94,32 @@ function repasDuJour(p: Planif, choix: Choix): RepasPlanifie[] {
   return [...p.e.imposes, ...p.ordre.flatMap((c) => choix[c]?.repas ?? [])];
 }
 
+const totalKcal = (ms: readonly RepasPlanifie[]): number => ms.reduce((s, m) => s + m.nutriments.kcal, 0);
+
 function ecartJour(p: Planif, choix: Choix): number {
-  return Math.abs(repasDuJour(p, choix).reduce((s, m) => s + m.nutriments.kcal, 0) - p.cibles.cibleJourKcal);
+  return Math.abs(totalKcal(repasDuJour(p, choix)) - p.cibles.cibleJourKcal);
 }
 
-/** Tolérances de calories et de budget du niveau. */
-function admissible(p: Planif, c: Creneau, x: Candidat, niv: Niveau): boolean {
-  const cible = p.cibles.cibles[c] ?? 0;
-  return Math.abs(x.repas.nutriments.kcal - cible) <= niv.toleranceRepas * cible
-    && x.repas.coutEur <= p.ctx.profil.budgets[c] * niv.budget;
+/** Repas principal suivant déjà fixé : dîner imposé pour un déjeuner, déjeuner du lendemain pour un dîner. */
+function suivantFixe(p: Planif, c: Creneau): RepasPlanifie | undefined {
+  if (c === 'dejeuner') return p.e.imposes.find((m) => m.creneau === 'diner' && actif(m));
+  if (c === 'diner') return p.e.lendemain?.find((m) => m.creneau === 'dejeuner' && actif(m));
+  return undefined;
 }
 
 /**
  * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais deux cuissons de la même
  * recette le même jour (R7) et, si la variété est active, aucun repas nouvellement cuisiné du jour
- * ne viole la variété (historique, imposés et choix du jour comptent).
+ * ne viole la variété (historique, imposés et choix du jour comptent), ni vers l'avant : pas la même
+ * protéine principale que le repas principal suivant déjà fixé (violeVariete ne regarde qu'en arrière).
  */
 function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
   const autres = p.ordre.flatMap((k) => (k === c ? [] : choix[k] ?? []));
   const jour = [...p.e.imposes, ...autres.map((a) => a.repas)];
   if (jour.some((m) => m.origine === 'cuisine' && m.recetteId === x.recette.id)) return false;
   if (!niv.variete) return true;
+  const suivant = suivantFixe(p, c);
+  if (suivant && p.recettes.get(suivant.recetteId)?.proteinePrincipale === x.recette.proteinePrincipale) return false;
   const deja = [...p.e.historique, ...jour, x.repas];
   const viole = (y: Candidat): boolean => violeVariete(
     y.recette, y.repas.creneau, p.e.date, deja.filter((m) => m !== y.repas), p.recettes, p.ctx.preferences, p.ctx.gout,
@@ -120,8 +127,11 @@ function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Nivea
   return !viole(x) && !autres.some(viole);
 }
 
+/** Tolérances de calories et de budget du niveau, puis compatibilité avec le reste du jour. */
 function valide(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
-  return admissible(p, c, x, niv) && compatible(p, choix, c, x, niv);
+  const cible = p.cibles.cibles[c] ?? 0;
+  return Math.abs(x.repas.nutriments.kcal - cible) <= niv.toleranceRepas * cible
+    && x.repas.coutEur <= p.ctx.profil.budgets[c] * niv.budget && compatible(p, choix, c, x, niv);
 }
 
 /** Choix glouton : chaque créneau, par cible décroissante, reçoit son meilleur candidat valide. */
@@ -196,8 +206,17 @@ function essayer(p: Planif, niv: Niveau): { choix: Choix; ok: boolean } {
   return { choix, ok: p.cibles.modifie || ajusterJour(p, choix, niv) };
 }
 
+/** Les kcal des repas imposés comptent comme des repas passés (R10), sauf créneau désactivé ou mangé ailleurs. */
+function ajustementsAvecImposes(e: EntreeJour): AjustementsJour {
+  const aj = e.ajustements;
+  const passes = { ...aj.passes };
+  const imposes = e.imposes.filter((m) => !aj.desactives.includes(m.creneau) && aj.mangeAilleurs[m.creneau] === undefined);
+  for (const c of new Set(imposes.map((m) => m.creneau))) passes[c] = totalKcal(imposes.filter((m) => m.creneau === c));
+  return { ...aj, passes };
+}
+
 export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
-  const cibles = ciblesRepas(besoinCalorique(ctx.profil).cible, ctx.profil.repartition, e.ajustements);
+  const cibles = ciblesRepas(besoinCalorique(ctx.profil).cible, ctx.profil.repartition, ajustementsAvecImposes(e));
   const occupes = new Set(e.imposes.map((m) => m.creneau));
   const ordre = CRENEAUX
     .filter((c) => cibles.cibles[c] !== undefined && !occupes.has(c))
@@ -224,5 +243,10 @@ export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
   if (cibles.ecartKcal < -seuil) avertissements.push(`journee_allegee:${Math.round(-cibles.ecartKcal)}`);
   if (cibles.ecartKcal > seuil) avertissements.push(`journee_depassee:${Math.round(cibles.ecartKcal)}`);
 
-  return { date: e.date, cibles, repas: parCreneau(repasDuJour(p, choix)), relachements: [...niv.relachements], avertissements };
+  const repas = parCreneau(repasDuJour(p, choix));
+  const ecartFinal = totalKcal(repas) - cibles.cibleJourKcal;
+  if (!cibles.modifie && Math.abs(ecartFinal) > TOLERANCE_JOUR_RELACHEE * cibles.cibleJourKcal) {
+    avertissements.push(`journee_hors_tolerance:${Math.round(ecartFinal)}`);
+  }
+  return { date: e.date, cibles, repas, relachements: [...niv.relachements], avertissements };
 }
