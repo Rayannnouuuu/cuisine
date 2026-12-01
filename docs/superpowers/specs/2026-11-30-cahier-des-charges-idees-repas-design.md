@@ -1,6 +1,6 @@
 # Cahier des charges — Appli d'idées de repas anti-fringales
 
-*Date : 30/11/2026 · Statut : validé le 01/12/2026 (profil réel à compléter avant l'amorçage des recettes) · Nom de code : `cuisine`*
+*Date : 30/11/2026 · Statut : validé le 01/12/2026 · Nom de code : `cuisine`*
 
 ---
 
@@ -161,7 +161,7 @@ Tout reste modifiable ensuite dans les Réglages. Quand le poids change, l'appli
 
 La fiche recette affiche :
 
-- le nom, le type de repas et le nombre de portions (toujours ramené à **1 portion pour l'utilisateur**, avec un bouton « ×2 pour les restes » en V2) ;
+- le nom, le type de repas et la portion de l'utilisateur. Pour un plat cuisiné en plusieurs portions : la quantité totale à cuisiner et le poids de chaque boîte (§4.11) ;
 - les ingrédients avec leurs quantités en grammes, ou en unités quand c'est naturel (1 œuf) ;
 - les étapes numérotées, courtes ;
 - le temps de préparation, le temps de cuisson et le matériel ;
@@ -209,6 +209,26 @@ Voir §7 pour le détail. En résumé :
 - **Indicateurs légers sur 7 ou 30 jours :** nombre de jours avec fringale, budget moyen dépensé (estimé), taux de plans suivis.
 
   Un plan est compté comme « suivi » quand aucun repas n'a été marqué « mangé ailleurs » ou désactivé.
+
+### 4.11 Plats en plusieurs portions (restes planifiés)
+
+C'est une demande de l'utilisateur : un plat peut servir plusieurs jours.
+
+- **Réglages :**
+  - activé (oui par défaut) ;
+  - portions par cuisson : 2 par défaut, de 2 à 4 ;
+  - conservation maximale : 3 jours.
+- **Concerne seulement le déjeuner et le dîner,** et les recettes marquées comme se prêtant aux restes (nombre de portions maximal ≥ 2 et durée de conservation indiquée).
+- **Quand le planificateur choisit une telle recette pour un repas principal,** il la cuisine en plusieurs portions s'il existe, dans la fenêtre de conservation, des repas principaux compatibles (créneau autorisé, transportable si c'est un déjeuner à emporter).
+- **Placement des portions restantes :**
+  - sur les prochains repas principaux compatibles ;
+  - **jamais deux fois le même jour** ;
+  - en priorité sur les déjeuners à emporter.
+- **Chaque portion a sa propre taille,** calculée selon la cible de son repas (facteur entre ×0,75 et ×1,5). La fiche recette indique la quantité totale à cuisiner et le poids de chaque boîte.
+- **Coût :** chaque repas compte le coût de sa portion.
+- **Liste de courses :** elle reprend la quantité totale cuisinée.
+- **« Autre chose » sur une portion de reste :** la portion est déplacée sur le prochain repas compatible de la fenêtre. Sinon, elle est perdue et l'appli l'indique.
+- **Variété :** les portions d'une même cuisson ne comptent pas dans la règle des 7 jours.
 
 ---
 
@@ -311,6 +331,7 @@ Les objectifs par repas sont des **contraintes souples à forte pondération**. 
 - **Le même plat** ne revient pas avant **7 jours** (réglable). Un favori peut revenir après 4 jours.
 - **La même protéine principale** (poulet, bœuf, œufs, lentilles…) n'apparaît pas à deux repas principaux consécutifs.
 - **Sur l'horizon planifié,** l'appli limite à 2 les plats d'une même cuisine par jour.
+- **Les portions d'une même cuisson** (§4.11) sont exemptées de ces règles.
 
 ### 5.6 Algorithme de sélection
 
@@ -383,7 +404,8 @@ Liste indicative. Le schéma exact est laissé au constructeur.
 | `recette` | Nom, types de repas possibles, étapes, temps, matériel, étiquettes, transportable, source (amorçage / IA / manuelle), statut (active / exclue), date |
 | `recette_ingredient` | Recette, ingrédient, quantité pour 1 portion (g ou unité), ajustable oui/non |
 | `plan_jour` | Date, cibles du jour, totaux calculés, relâchements appliqués |
-| `repas_planifie` | Plan, créneau (petit-déj, déjeuner, collation, dîner), recette, facteur de portion, kcal, macros, coût, statut (prévu / mangé / mangé ailleurs / désactivé), kcal saisies si mangé ailleurs |
+| `preparation` | Recette, date de cuisson, nombre de portions, date limite de consommation (plats en plusieurs portions, §4.11) |
+| `repas_planifie` | Plan, créneau (petit-déj, déjeuner, collation, dîner), recette, préparation (si le plat est cuisiné en plusieurs portions), origine (cuisiné ce jour / reste), facteur de portion, kcal, macros, coût, statut (prévu / mangé / mangé ailleurs / désactivé), kcal saisies si mangé ailleurs |
 | `retour` | Recette, date, type (👍 / 👎 / autre chose / favori / exclusion) |
 | `fringale` | Date, réponse (aucune / matin / après-midi / soir) |
 | `liste_courses` + `article_liste` | Plage de dates, ingrédient, quantité, conditionnements, coché, masqué |
@@ -426,7 +448,7 @@ Liste indicative. Le schéma exact est laissé au constructeur.
 
   Une erreur de l'IA ne doit **jamais** empêcher l'affichage d'un plan : l'appli retombe sur la base existante.
 - **Coût :** un plafond mensuel configurable (par défaut 5 €/mois). Au-delà, plus de génération jusqu'au mois suivant, et une notification l'indique. La consommation est visible dans les Réglages.
-- **Amorçage (V1) :** environ 200 recettes, réparties entre les 4 types de repas et plusieurs cuisines. Elles sont pensées pour le **profil réel de l'utilisateur** (§14), avec au moins 30 recettes compatibles par type de repas, tout en restant assez variées pour supporter un changement de goûts. Ces recettes sont **rédigées pendant les sessions de développement avec Claude Code**, donc sans coût d'API, puis passent par **le même script de validation** que la génération à la volée. Le résultat est **versionné dans le dépôt** comme fichier de données d'amorçage, relu à la main par échantillonnage, puis chargé en base. La table des prix et la liste des ingrédients suivent le même chemin.
+- **Amorçage (V1) :** environ 200 recettes, réparties entre les 4 types de repas et plusieurs cuisines. Elles sont pensées pour le **profil réel de l'utilisateur** (§14), avec au moins 30 recettes compatibles par type de repas (dont une dizaine de recettes « découverte » aux protéines de soja texturées), tout en restant assez variées pour supporter un changement de goûts. Ces recettes sont **rédigées pendant les sessions de développement avec Claude Code**, donc sans coût d'API, puis passent par **le même script de validation** que la génération à la volée. Le résultat est **versionné dans le dépôt** comme fichier de données d'amorçage, relu à la main par échantillonnage, puis chargé en base. La table des prix et la liste des ingrédients suivent le même chemin.
 
   *Choix du concepteur :* avec cette méthode, la V1 n'a **pas besoin de clé API Anthropic**. La clé et le plafond mensuel ne concernent que la génération à la volée de la V2. Si des allergies sérieuses sont déclarées, les étiquettes d'allergènes des ingrédients sont vérifiées à la main.
 
@@ -507,6 +529,7 @@ C'est le choix du concepteur, fait à la place de l'utilisateur ; on peut le rev
 - 👍/👎, favoris, exclusion, et leur effet sur le score.
 - Liste de courses (hors connexion, par rayon, coût estimé), jours approvisionnés sans double achat.
 - Réglages semaine et week-end (temps de préparation, déjeuner à emporter).
+- Plats en plusieurs portions (restes planifiés, §4.11).
 - PWA installable et notification du matin.
 - Correction des prix par l'utilisateur.
 - Export et suppression des données ; avertissement ; page « À propos » (source Ciqual).
@@ -518,7 +541,6 @@ C'est le choix du concepteur, fait à la place de l'utilisateur ; on peut le rev
 - Rappel de collation.
 - Écran « Ce que l'appli a compris de tes goûts ».
 - Ajout manuel de recettes.
-- « ×2 pour les restes » : cuisiner le dîner en double pour le déjeuner du lendemain, ce qui fait économiser temps et argent.
 - Historique et indicateurs sur 7 ou 30 jours.
 
 ### Plus tard (idées, non engagées)
@@ -534,7 +556,7 @@ C'est le choix du concepteur, fait à la place de l'utilisateur ; on peut le rev
 
 Les critères 2 à 6 se vérifient sur deux profils de test :
 
-- **profil A :** le profil réel de l'utilisateur (§14) ;
+- **profil A :** le profil réel de l'utilisateur (§14), avec les mensurations du critère 1, qui sont des données de test ;
 - **profil B, volontairement contraint :** végétarien, allergie aux fruits à coque, pas de four, budget serré (1,20 € / 3 € / 0,80 € / 3 €).
 
 1. **Besoin calorique.** Pour un homme de 30 ans, 180 cm, 80 kg, activité modérée, objectif maintien, l'appli affiche **2 760 kcal**.
@@ -551,6 +573,11 @@ Les critères 2 à 6 se vérifient sur deux profils de test :
 10. **Notification.** Sur l'iPhone de l'utilisateur, avec l'appli ajoutée à l'écran d'accueil, la notification du matin arrive à l'heure réglée (±5 min) et ouvre l'écran du jour. Le premier lancement explique pas à pas comment ajouter l'appli à l'écran d'accueil et autoriser les notifications.
 11. **Recettes amorcées.** 100 % des recettes en base ont tous leurs ingrédients reliés à Ciqual et à un prix ; aucune ne dépasse le temps maximal par défaut de son type de repas.
 12. **Données.** L'export produit un JSON complet. La suppression efface toutes les données de l'utilisateur.
+13. **Restes.** Avec les restes activés (2 portions, 3 jours), sur 14 jours planifiés pour le profil A :
+    - chaque portion de reste est placée dans les 3 jours qui suivent sa cuisson ;
+    - jamais deux portions de la même cuisson le même jour ;
+    - chaque portion respecte la cible de son repas à ±10 % ;
+    - la liste de courses compte une seule fois la quantité totale cuisinée.
 
 ---
 
@@ -574,19 +601,17 @@ Elles sont à confirmer par l'utilisateur, mais ne bloquent pas le démarrage.
 - **H4. Modèle IA (V2).** Opus 5.5 par défaut, plafond IA de 5 €/mois. Le passage à un modèle moins cher reste possible. La V1 n'a pas besoin de clé API (§7).
 - **H5. Valeurs nutritionnelles.** Les valeurs du §5.4 sont des repères généraux. Si l'utilisateur suit un avis médical ou diététique, celui-ci prime et les valeurs doivent être réglées en conséquence.
 
-**En attente de réponse de l'utilisateur** (nécessaire avant l'amorçage des recettes) :
-
-- **Q1. Profil réel :**
-  - régime, allergies (et leur gravité), aliments détestés ;
-  - matériel de cuisine ;
-  - déjeuner à emporter, et quels jours ;
-  - budget approximatif par repas ;
-  - cuisines préférées ;
-  - objectif.
-
-  C'est le profil A des tests, et la base de recettes est pensée pour lui.
 **Réponses reçues :**
 
+- **Profil réel (reçu le 01/12).** Il sera aussi demandé dans l'appli au premier lancement (§4.1), et tout reste modifiable.
+  - **Allergies :** aucune.
+  - **Poisson :** non mangé. *Choix du concepteur :* les fruits de mer sont exclus aussi, à confirmer.
+  - **Viandes :** surtout le poulet et le bœuf. La base d'amorçage n'utilise que ces deux viandes ; les autres en sont absentes.
+  - **Protéines de soja texturées :** à découvrir. Une dizaine de recettes « découverte », avec la réhydratation expliquée pas à pas.
+  - **Matériel :** complet.
+  - **Budget :** environ 5 € par repas. C'est un plafond par repas.
+  - **Plats sur plusieurs jours :** oui (§4.11).
+  - **Cuisines préférées et objectif :** saisis dans l'appli.
 - **Téléphone : iPhone.** L'appli vise d'abord Safari sur iOS. Les notifications exigent d'ajouter l'appli à l'écran d'accueil (iOS 16.4 ou plus), donc le **guidage de cette étape au premier lancement est une exigence de la V1**. Android n'est pas une cible de test.
 
 ---
