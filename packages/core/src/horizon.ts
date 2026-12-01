@@ -49,7 +49,10 @@ export function portionPour(
 export function reglesRestes(ctx: ContextePlan, r: Recette): { portions: number; fenetre: number } | undefined {
   const p = ctx.preferences.restes;
   if (!p.actif || r.portionsMax < 2) return undefined;
-  return { portions: Math.min(p.portionsParCuisson, r.portionsMax), fenetre: Math.min(r.conservationJours, p.conservationMaxJours) };
+  return {
+    portions: Math.min(p.portionsParCuisson, r.portionsMax),
+    fenetre: Math.min(r.conservationJours, p.conservationMaxJours),
+  };
 }
 
 /** Identifiant de préparation libre : `base`, sinon `base#2`, `base#3`… */
@@ -94,7 +97,8 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
   const aPlanifier = new Set(e.dates.filter((d) => !appro.has(d)));
   const cuissons = new Map<string, RepasPlanifie>();
   for (const m of [...e.historique, ...e.conserves]) {
-    if (m.origine === 'cuisine' && m.preparationId !== undefined && !cuissons.has(m.preparationId)) cuissons.set(m.preparationId, m);
+    const id = m.preparationId;
+    if (m.origine === 'cuisine' && id !== undefined && !cuissons.has(id)) cuissons.set(id, m);
   }
   const gardees = new Map<string, Preparation>();
   for (const p of e.preparations) if (cuissons.has(p.id) && !gardees.has(p.id)) gardees.set(p.id, p);
@@ -158,7 +162,8 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     const prep = m.preparationId === undefined ? undefined : gardees.get(m.preparationId);
     const regles = r && reglesRestes(ctx, r);
     const portions = prep ? connus.filter((x) => x.origine === 'reste' && x.preparationId === prep.id) : [];
-    const extensible = regles !== undefined && aPlanifier.has(m.date) && m.statut === 'prevu' && CRENEAUX_PRINCIPAUX.includes(m.creneau);
+    const extensible = regles !== undefined && aPlanifier.has(m.date) && m.statut === 'prevu'
+      && CRENEAUX_PRINCIPAUX.includes(m.creneau);
     const cuite = m.statut === 'prevu' || m.statut === 'mange';
     const capacite = extensible ? regles.portions : (prep?.facteurs.length ?? 0);
     const limite = prep?.dateLimite ?? (regles ? ajouterJours(m.date, regles.fenetre) : m.date);

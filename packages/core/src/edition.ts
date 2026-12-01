@@ -51,7 +51,9 @@ function jourDe(h: PlanHorizon, date: string): PlanJour {
   return jour;
 }
 
-const inchange = (h: PlanHorizon, avertissements: string[]): ResultatEdition => ({ horizon: h, achatsEnPlus: [], avertissements });
+const inchange = (h: PlanHorizon, avertissements: string[]): ResultatEdition => (
+  { horizon: h, achatsEnPlus: [], avertissements }
+);
 
 function demarrer(ctx: ContextePlan, h: PlanHorizon, historique: readonly RepasPlanifie[], options: OptionsEdition): Etat {
   return {
@@ -121,8 +123,9 @@ function reaffecter(e: Etat, prepId: string, nouveau: RepasPlanifie | undefined)
       devient.set(p, { ...sansPreparation(p), origine: 'cuisine' });
       continue;
     }
-    const q = r && regles && p.date <= limite && !e.appro.has(p.date) && lot.length < regles.portions - 1
-      && !lot.some((x) => x.date === p.date) ? portionPour(e.ctx, r, p.creneau, p.date, ajustements(e, p.date), id) : undefined;
+    const accepte = r && regles && p.date <= limite && !e.appro.has(p.date) && lot.length < regles.portions - 1
+      && !lot.some((x) => x.date === p.date);
+    const q = accepte ? portionPour(e.ctx, r, p.creneau, p.date, ajustements(e, p.date), id) : undefined;
     devient.set(p, q);
     if (q) lot.push(q);
     else aReplanifier.push(p);
@@ -133,8 +136,9 @@ function reaffecter(e: Etat, prepId: string, nouveau: RepasPlanifie | undefined)
     if (m === nouveau && cuisson) return [cuisson];
     return [m.preparationId === prepId ? sansPreparation(m) : m];
   };
+  const facteurs = nouveau ? [nouveau.facteur, ...lot.map((m) => m.facteur)] : [];
   const nouvelle: Preparation[] = r && nouveau && lot.length > 0
-    ? [{ id, recetteId: r.id, dateCuisson: nouveau.date, facteurs: [nouveau.facteur, ...lot.map((m) => m.facteur)], dateLimite: limite }]
+    ? [{ id, recetteId: r.id, dateCuisson: nouveau.date, facteurs, dateLimite: limite }]
     : [];
   e.h = {
     jours: e.h.jours.map((j) => ({ ...j, repas: j.repas.flatMap(remplacer) })),
