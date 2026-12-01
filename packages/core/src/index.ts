@@ -12,3 +12,5 @@ export * from './planificateur.ts';
 export * from './horizon.ts';
 export * from './remplacement.ts';
 export * from './courses.ts';
+export * from './donnees.ts';
+export * from './validation.ts';
