@@ -89,6 +89,25 @@ describe('remplacerRepas', () => {
     expect(r.achatsEnPlus).toEqual([]);
   });
 
+  it('repas lié à une préparation (cuisson ou reste) : refusé, repas_non_modifiable', () => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree());
+    for (const [c, o] of [['diner', 'cuisine'], ['dejeuner', 'reste']] as const) {
+      const lie = { ...repasDe(jour, c), origine: o, preparationId: 'p@2026-11-30' };
+      const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === c ? lie : m)) };
+      const r = remplacerRepas(ctx, j2, c, []);
+      expect(r.jour.repas).toEqual(j2.repas);
+      expect(r.jour.avertissements).toContain(`repas_non_modifiable:${c}`);
+    }
+  });
+
+  it('garde les relâchements antérieurs du jour (M1)', () => {
+    const ctx = contexte();
+    const jour = { ...planifierJour(ctx, entree()), relachements: ['budget' as const] };
+    expect(remplacerRepas(ctx, jour, 'diner', []).jour.relachements).toEqual(['budget']);
+    expect(regenererJour(ctx, jour, []).jour.relachements).toEqual(['budget']);
+  });
+
   it('rien ne convient : jour inchangé avec aucune_recette:<creneau>', () => {
     const ctx = contexte({ recettes: [bowlPoulet] });
     const jour = planifierJour(ctx, entree());
@@ -116,10 +135,11 @@ describe('regenererJour', () => {
     const imp: RepasPlanifie = { ...base, recetteId: 'bowl-poulet', origine: 'reste', preparationId: 'p1' };
     const jour = planifierJour(ctx, entree({ imposes: [imp] }));
     const r = regenererJour(ctx, jour, []);
-    expect(r.repas.map((m) => m.creneau)).toEqual(CRENEAUX);
+    expect(r.jour.repas.map((m) => m.creneau)).toEqual(CRENEAUX);
     const avant = new Set(jour.repas.filter((m) => m.origine === 'cuisine').map((m) => m.recetteId));
-    for (const m of r.repas.filter((x) => x.origine === 'cuisine')) expect(avant.has(m.recetteId)).toBe(false);
-    expect(repasDe(r, 'diner')).toEqual(imp);
+    for (const m of r.jour.repas.filter((x) => x.origine === 'cuisine')) expect(avant.has(m.recetteId)).toBe(false);
+    expect(repasDe(r.jour, 'diner')).toEqual(imp);
+    expect(r.achatsEnPlus).toEqual([]);
   });
 
   it('les repas non prévus restent imposés', () => {
@@ -127,6 +147,38 @@ describe('regenererJour', () => {
     const jour = planifierJour(ctx, entree());
     const mange = { ...repasDe(jour, 'petit_dejeuner'), statut: 'mange' as const };
     const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === 'petit_dejeuner' ? mange : m)) };
-    expect(repasDe(regenererJour(ctx, j2, []), 'petit_dejeuner')).toEqual(mange);
+    expect(repasDe(regenererJour(ctx, j2, []).jour, 'petit_dejeuner')).toEqual(mange);
+  });
+
+  it('une cuisson liée à une préparation est gardée, avec repas_non_modifiable', () => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree());
+    const lie = { ...repasDe(jour, 'diner'), preparationId: 'p@2026-12-01' };
+    const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === 'diner' ? lie : m)) };
+    const r = regenererJour(ctx, j2, []);
+    expect(repasDe(r.jour, 'diner')).toEqual(lie);
+    expect(repasDe(r.jour, 'dejeuner').recetteId).not.toBe(repasDe(jour, 'dejeuner').recetteId);
+    expect(r.jour.avertissements).toContain('repas_non_modifiable:diner');
+  });
+
+  it('privilégie les ingrédients déjà achetés et liste les achats en plus (I5)', () => {
+    const jour = planifierJour(contexte(), entree());
+    const achetes = new Set(['poulet', 'riz_complet']);
+    const part = (j: PlanJour): number => j.repas.flatMap((m) => recette(m.recetteId).lignes).filter((l) => achetes.has(l.ingredientId)).length;
+    const sans = regenererJour(contexte(), jour, []);
+    const r = regenererJour(contexte(), jour, [], { ingredientsAchetes: achetes });
+    expect(part(r.jour)).toBeGreaterThan(part(sans.jour));
+    const attendu = [...new Set(r.jour.repas.flatMap((m) => recette(m.recetteId).lignes.map((l) => l.ingredientId))
+      .filter((i) => !ING.get(i)?.placard && !achetes.has(i)))];
+    expect(r.achatsEnPlus).toEqual(attendu);
+    expect(sans.achatsEnPlus).toEqual([]);
+  });
+
+  it('transmet les ajustements', () => {
+    const ajustements = { ...AJUSTEMENTS_VIDES, desactives: ['collation' as const] };
+    const jour = planifierJour(contexte(), entree({ ajustements }));
+    const r = regenererJour(contexte(), jour, [], { ajustements });
+    expect(r.jour.repas.map((m) => m.creneau)).toEqual(['petit_dejeuner', 'dejeuner', 'diner']);
+    expect(r.jour.cibles.modifie).toBe(true);
   });
 });

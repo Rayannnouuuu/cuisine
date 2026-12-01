@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   AJUSTEMENTS_VIDES, GOUT_VIDE, besoinCalorique, chargerIngredients, ciblesRepas,
   creerRng, ecartJours, famillesExclues, ajouterJours, grammes, listeCourses, objectifsJour,
-  planifierHorizon, planifierJour, validerIngredient, validerRecette, verifierHorizon,
+  planifierHorizon, planifierJour, regenererJour, remplacerRepas, validerIngredient, validerRecette, verifierHorizon,
 } from '../src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils-acceptation.ts';
 import type {
@@ -301,5 +301,26 @@ describe('critère 13 en mode nocturne : 4 jours, puis 14 nuits d’un jour de p
         expect(Math.abs(m.nutriments.kcal - cible), `${p.id} ${m.date}`).toBeLessThanOrEqual(0.1 * cible);
       }
     }
+  });
+});
+
+describe('C1 (exp2 E7/E8) : l’API d’un jour isolé ne laisse jamais de reste orphelin', () => {
+  const ctx = (): ContextePlan => ({
+    profil: PROFIL_A, preferences: PREFS_A, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(2026),
+  });
+  const h = planifierHorizon(ctx(), { dates: DATES.slice(0, 6), historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+  const idx = h.jours.findIndex((j) => j.repas.some((m) => m.origine === 'cuisine' && m.preparationId !== undefined));
+  const jour = h.jours[idx] as PlanJour;
+  const cuisson = jour.repas.find((m) => m.origine === 'cuisine' && m.preparationId !== undefined) as RepasPlanifie;
+  const histo = h.jours.slice(0, idx).flatMap((j) => j.repas);
+  const avec = (j: PlanJour): PlanHorizon => ({ ...h, jours: h.jours.map((x, i) => (i === idx ? j : x)) });
+
+  it('« Autre chose » (remplacerRepas) sur la cuisson', () => {
+    expect(idx).toBeGreaterThanOrEqual(0);
+    expect(verifierHorizon(avec(remplacerRepas(ctx(), jour, cuisson.creneau, histo).jour))).toEqual([]);
+  });
+
+  it('« Régénérer » (regenererJour) le jour de la cuisson', () => {
+    expect(verifierHorizon(avec(regenererJour(ctx(), jour, histo).jour))).toEqual([]);
   });
 });
