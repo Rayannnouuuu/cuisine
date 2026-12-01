@@ -181,6 +181,7 @@ export interface AjustementsJour { desactives: Creneau[]; mangeAilleurs: Partial
 export interface CiblesJour { cibleJourKcal: number; cibles: Partial<Record<Creneau, number>>; ecartKcal: number; modifie: boolean }
 export interface PlanJour { date: string; cibles: CiblesJour; repas: RepasPlanifie[]; relachements: Relachement[]; avertissements: string[] }
 export const AJUSTEMENTS_VIDES: AjustementsJour = { desactives: [], mangeAilleurs: {}, passes: {} };
+export const GOUT_VIDE: ModeleGout = { recette: {}, ingredient: {}, etiquette: {}, favoris: [], exclues: [], ecarteesJusquAu: {} };
 ```
 
 - [ ] **Step 1 : créer le socle**
@@ -260,7 +261,7 @@ expect(() => besoinCalorique({ ...PROFIL_TEST, tailleCm: 0 })).toThrow(/tailleCm
 - [ ] **Step 2 :** `npx vitest run test/calories.test.ts` (dans `packages/core`). Attendu : FAIL.
 - [ ] **Step 3 : implémenter `calories.ts`.** `besoinCalorique` lève `RangeError(\`Profil invalide : ${champs.join(', ')}\`)` si `validerProfil` n'est pas vide.
 - [ ] **Step 4 :** relancer le test. Attendu : PASS.
-- [ ] **Step 5 :** `git commit -am "feat(core): besoin calorique (Mifflin-St Jeor, plancher MB)"` après `git add`.
+- [ ] **Step 5 :** `git add -A && git commit -m "feat(core): besoin calorique (Mifflin-St Jeor, plancher MB)"`
 
 ---
 
@@ -289,7 +290,7 @@ expect(() => besoinCalorique({ ...PROFIL_TEST, tailleCm: 0 })).toThrow(/tailleCm
 7. `modifie = desactives.length > 0 || Object.keys(mangeAilleurs).length > 0`.
 8. Les cibles sont arrondies à l'entier en fin de calcul.
 
-- [ ] **Step 1 : écrire les tests qui échouent** (cible 2760, `REPARTITION_DEFAUT`)
+- [ ] **Step 1 : écrire les tests qui échouent** (cible 2760, `R = REPARTITION_DEFAUT`)
 
 ```ts
 expect(ciblesRepas(2760, R, AJUSTEMENTS_VIDES)).toEqual({ cibleJourKcal: 2760, cibles: { petit_dejeuner: 690, dejeuner: 966, collation: 276, diner: 828 }, ecartKcal: 0, modifie: false });
@@ -353,7 +354,10 @@ expect(validerRepartition(R).ok).toBe(true);
 | amandes | 600 | 21 | 8 | 52 | 4 | 12 | 15 | kg | | fruits_a_coque | epicerie |
 | pain_complet | 240 | 9 | 41 | 2.5 | 3 | 7 | 4 | kg | | feculent, gluten | boulangerie |
 
+**Constantes de fixtures :** `ZERO: Nutriments` (tout à 0), `ING: Map<string, Ingredient>`, `PROFIL_TEST`, `PREFS_TEST` (ci-dessous).
+
 **Recettes de fixtures :**
+- `recetteDeuxOeufs` : oeuf 2 unités (ajustable), créneau `petit_dejeuner`.
 - `bowlPoulet` : poulet 150 g (ajustable), riz_complet 80 g (ajustable), brocoli 200 g, huile_olive 10 ml.
 - `patesBeurre` : pates 120 g (ajustable), beurre 20 g (ajustable).
 - `recettesFixture()` génère :
@@ -475,7 +479,6 @@ expect(scoreSatiete({ ...ZERO }, 0)).toBe(0);
 
 **Interfaces :**
 - Produces :
-  - `GOUT_VIDE: ModeleGout`
   - `construireModeleGout(retours: readonly Retour[], recettes: ReadonlyMap<string, Recette>, ings: ReadonlyMap<string, Ingredient>): ModeleGout`
   - `scoreGout(r: Recette, g: ModeleGout, p: Preferences): number`, dans [−1, 1]
 - **Poids,** choix fixés par ce plan :
@@ -733,6 +736,7 @@ export function listeCourses(repas: readonly RepasPlanifie[], preparations: read
 
 **Règles :**
 - **Repas retenus :** `du ≤ date ≤ au`, date non approvisionnée, statut `prevu`, origine `cuisine`.
+- **Repas sans `preparationId` :** lignes ajustables × `facteur` du repas ; lignes fixes × 1.
 - **Repas avec `preparationId` :** quantité des lignes ajustables = grammes × Σ facteurs de la préparation ; lignes fixes = grammes × nombre de portions.
 - **Portions `reste` :** jamais recomptées. Elles ont été achetées avec leur cuisson.
 - **Agrégation par ingrédient :**
@@ -744,7 +748,7 @@ export function listeCourses(repas: readonly RepasPlanifie[], preparations: read
 
 - [ ] **Step 1 : écrire les tests qui échouent.**
   - Deux repas sur 4 jours utilisant 150 g et 195 g de poulet donnent une ligne poulet à 345 g.
-  - Le riz avec un conditionnement de 500 g et 900 g utilisés donne 2 conditionnements, coûtés 2 × 1,30 €.
+  - Le riz, avec un conditionnement de 500 g fixé localement dans le test et 900 g utilisés, donne 2 conditionnements, coûtés 2 × 1,30 €.
   - Une préparation `facteurs [1,2, 1,1]` dont la recette contient 150 g de poulet ajustable et 200 g de brocoli fixe donne poulet 345 g et brocoli 400 g. Sa portion `reste` n'ajoute rien.
   - **Critère 9 :** après approvisionnement du lundi au jeudi (2026-12-07 → 2026-12-10), la liste du jeudi au dimanche ne contient aucun ingrédient des repas du jeudi.
   - La ligne `huile_olive` a `placard: true` et n'est pas comptée dans `totalEur`.
