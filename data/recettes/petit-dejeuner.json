@@ -1,0 +1,2892 @@
+[
+  {
+    "id": "pdj-porridge-banane-cannelle",
+    "nom": "Porridge banane et cannelle",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Verser les flocons et le lait dans une casserole.",
+      "Cuire 4 à 5 minutes à feu moyen en remuant.",
+      "Ajouter la banane en rondelles, la cannelle et les graines de lin."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "vegetale",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-porridge-pomme-cannelle",
+    "nom": "Porridge pomme, cannelle et fromage blanc",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Cuire les flocons dans le lait 5 minutes en remuant.",
+      "Couper la pomme en dés et l'ajouter hors du feu.",
+      "Servir avec le yaourt grec et la cannelle."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-porridge-cacao-banane",
+    "nom": "Porridge cacao et banane",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cacao_poudre",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mélanger flocons, lait et cacao dans une casserole.",
+      "Cuire 5 minutes en remuant.",
+      "Ajouter la banane écrasée et les graines de courge."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "vegetale",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-porridge-beurre-cacahuete",
+    "nom": "Porridge beurre de cacahuète et banane",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "beurre_cacahuete",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les flocons dans le lait 5 minutes.",
+      "Ajouter le beurre de cacahuète et mélanger.",
+      "Garnir de rondelles de banane."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "vegetale",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-porridge-micro-ondes-pomme",
+    "nom": "Porridge express au micro-ondes",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mettre flocons et lait dans un grand bol.",
+      "Chauffer 3 minutes au micro-ondes en mélangeant à mi-cuisson.",
+      "Ajouter la pomme en dés, le fromage blanc et la cannelle."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 3,
+    "materiel": [
+      "micro_ondes"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-porridge-sale-oeuf-epinards",
+    "nom": "Porridge salé oeuf et épinards",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_frais",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "emmental_rape",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "sel",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les flocons 4 minutes dans de l'eau salée.",
+      "Ajouter les épinards, laisser flétrir 1 minute.",
+      "Faire cuire l'oeuf au plat à part, ou le pocher.",
+      "Servir avec l'emmental et du poivre."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 7,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-overnight-oats-skyr",
+    "nom": "Overnight oats skyr et fruits rouges",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fruits_rouges_surgeles",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "La veille, mélanger flocons, skyr, lait et chia dans un bocal.",
+      "Laisser reposer au frais toute la nuit.",
+      "Ajouter les fruits rouges au moment de servir."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-overnight-oats-kiwi",
+    "nom": "Overnight oats banane et yaourt",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "La veille, mélanger flocons, yaourt, lait et graines de lin dans un bocal.",
+      "Réserver au frais toute la nuit.",
+      "Ajouter la banane en rondelles au moment de servir."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-overnight-oats-pomme-fb",
+    "nom": "Overnight oats pomme et fromage blanc",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_3",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 80,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "raisins_secs",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "La veille, mélanger flocons, fromage blanc, lait et cannelle.",
+      "Laisser reposer au frais toute la nuit.",
+      "Ajouter la pomme râpée et les raisins secs au moment de servir."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-bol-skyr-flocons-banane",
+    "nom": "Bol de fromage blanc, flocons et banane",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le skyr dans un bol.",
+      "Ajouter les flocons et la banane en rondelles.",
+      "Parsemer de graines de courge et d'un filet de miel."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-bol-fromage-blanc-kiwi",
+    "nom": "Bol de fromage blanc, kiwi et graines",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_3",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "kiwi",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_tournesol",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mettre le fromage blanc dans un bol.",
+      "Ajouter les kiwis en morceaux et les flocons.",
+      "Parsemer de graines de tournesol et de miel."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-bol-yaourt-grec-poire",
+    "nom": "Bol de yaourt, pomme et graines de lin",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le yaourt dans un bol.",
+      "Ajouter la pomme en dés et les flocons.",
+      "Terminer avec les graines de lin, la cannelle et le miel."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-bol-skyr-abricots-secs",
+    "nom": "Bol de skyr, abricots secs et flocons",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "abricots_secs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_tournesol",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper les abricots secs en petits morceaux.",
+      "Mélanger skyr, flocons et abricots.",
+      "Parsemer de graines de tournesol et de cannelle."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-muesli-maison-yaourt",
+    "nom": "Muesli maison sans fruits à coque",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "raisins_secs",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_tournesol",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mélanger flocons, raisins secs et graines.",
+      "Verser le yaourt et le lait.",
+      "Laisser ramollir 2 minutes avant de déguster."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-pancakes-flocons-banane",
+    "nom": "Pancakes de flocons à la banane",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "levure_chimique",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 80,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_colza",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mixer flocons, banane, oeuf, lait et levure en une pâte.",
+      "Cuire 3 petits pancakes 2 à 3 minutes par face dans une poêle légèrement huilée.",
+      "Servir tels quels ou avec un peu de cannelle."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 7,
+    "materiel": [
+      "plaques",
+      "mixeur"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-crepes-flocons-fromage-blanc",
+    "nom": "Crêpes de flocons au fromage blanc",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 120,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "confiture",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mixer flocons, oeufs et lait en une pâte fluide.",
+      "Cuire 2 crêpes dans une poêle antiadhésive.",
+      "Garnir de fromage blanc et d'un peu de confiture."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 7,
+    "materiel": [
+      "plaques",
+      "mixeur"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-pain-perdu-complet",
+    "nom": "Pain perdu complet à la poêle",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Battre les oeufs avec le lait et la cannelle.",
+      "Tremper les tranches de pain dans le mélange.",
+      "Dorer 3 à 4 minutes par face à la poêle.",
+      "Servir avec la pomme en lamelles."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 7,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-smoothie-bowl-banane-epinards",
+    "nom": "Bol smoothie banane, épinards et fromage blanc",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_frais",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mixer la banane, les épinards, le fromage blanc et le lait.",
+      "Verser dans un bol.",
+      "Garnir de flocons et de graines de lin."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-smoothie-bowl-fruits-rouges",
+    "nom": "Bol smoothie fruits rouges et fromage blanc",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fruits_rouges_surgeles",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mixer fruits rouges, banane et fromage blanc.",
+      "Verser dans un bol.",
+      "Garnir de flocons et de graines de lin."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-smoothie-mangue-kefir",
+    "nom": "Smoothie mangue, kéfir et flocons",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "mangue_surgelee",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "kefir",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_chia",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mixer la mangue, le kéfir, la banane et les flocons.",
+      "Ajouter le chia et laisser épaissir 2 minutes.",
+      "Boire à la cuillère ou à la paille."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-smoothie-proteine-cacao",
+    "nom": "Smoothie protéiné cacao et banane",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "lait_soja",
+        "quantite": 300,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "isolat_soja",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cacao_poudre",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "beurre_cacahuete",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mettre tous les ingrédients dans le mixeur.",
+      "Mixer 1 minute jusqu'à obtenir une texture lisse.",
+      "Servir aussitôt."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-bol-yaourt-soja-fruits",
+    "nom": "Bol yaourt de soja, flocons et fruits",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_soja",
+        "quantite": 250,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poire",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "isolat_soja",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le yaourt de soja dans un bol.",
+      "Ajouter les flocons, la poire en dés et l'isolat de soja.",
+      "Parsemer de graines."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tartines-ricotta-poire",
+    "nom": "Tartines ricotta, poire et miel",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ricotta",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poire",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper 3 tranches de pain complet.",
+      "Tartiner de ricotta.",
+      "Garnir de poire en lamelles, de graines de courge et de miel."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tartines-cacahuete-banane",
+    "nom": "Tartines beurre de cacahuète et banane",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "beurre_cacahuete",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain complet de beurre de cacahuète.",
+      "Garnir de rondelles de banane.",
+      "Accompagner d'un bol de fromage blanc."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "vegetale",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tartines-fromage-frais-confiture",
+    "nom": "Tartines fromage blanc, banane et confiture",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_3",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "confiture",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain du fromage blanc égoutté.",
+      "Garnir de rondelles de banane.",
+      "Terminer avec un peu de confiture."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-omelette-fromage-epinards",
+    "nom": "Omelette fromage et épinards",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_frais",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "emmental_rape",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Battre les oeufs avec sel et poivre.",
+      "Faire tomber les épinards 1 minute à la poêle huilée.",
+      "Verser les oeufs, ajouter le fromage et plier à mi-cuisson.",
+      "Servir avec le pain complet."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 6,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-omelette-champignons",
+    "nom": "Omelette aux champignons",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ciboulette_fraiche",
+        "quantite": 0.1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir les champignons émincés 4 minutes.",
+      "Verser les oeufs battus et cuire 2 minutes.",
+      "Parsemer de ciboulette et servir avec le pain."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 7,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-oeufs-brouilles-tartine",
+    "nom": "Oeufs brouillés et tartine complète",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "beurre",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ciboulette_fraiche",
+        "quantite": 0.1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate_cerise",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire fondre le beurre à feu doux.",
+      "Ajouter les oeufs battus et remuer 2 à 3 minutes.",
+      "Servir sur le pain grillé avec les tomates cerises."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-oeufs-plat-tomate",
+    "nom": "Oeufs au plat, tomate et pain complet",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "herbes_provence",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper la tomate en rondelles et la poêler 2 minutes.",
+      "Casser les oeufs à côté et cuire 3 minutes.",
+      "Saupoudrer d'herbes et servir avec le pain."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-shakshuka-express",
+    "nom": "Shakshuka express",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir poivron et oignon en dés 3 minutes.",
+      "Ajouter les tomates concassées et le cumin, cuire 3 minutes.",
+      "Creuser des puits, y casser les oeufs et couvrir 4 minutes.",
+      "Servir avec le pain complet."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-frittata-courgette",
+    "nom": "Frittata courgette et feta",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "feta",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Râper la courgette et la faire revenir 3 minutes.",
+      "Verser les oeufs battus, ajouter la feta émiettée.",
+      "Cuire 4 minutes à couvert puis servir avec le pain."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 7,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-pita-houmous-oeuf",
+    "nom": "Pita houmous et oeuf",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_pita",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 0.25,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate_cerise",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les oeufs au plat 3 à 4 minutes.",
+      "Ouvrir le pita et le tartiner de houmous.",
+      "Garnir de concombre, de tomates cerises et des oeufs."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tartine-avocat-oeuf",
+    "nom": "Tartine avocat et oeuf",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "avocat",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "piment_poudre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Écraser l'avocat avec le citron, le sel et le piment.",
+      "Faire cuire les oeufs au plat 3 minutes.",
+      "Étaler l'avocat sur le pain grillé et poser les oeufs."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tartine-houmous-tomate",
+    "nom": "Tartines houmous, tomate et feta",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "feta",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "za_atar",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "roquette",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain complet de houmous.",
+      "Ajouter la tomate en rondelles, la feta émiettée et la roquette.",
+      "Saupoudrer de za'atar."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tartine-fromage-frais-radis",
+    "nom": "Tartines fromage frais, concombre et radis",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_frais_ail_herbes",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "radis",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de fromage frais.",
+      "Garnir de concombre et de radis en rondelles.",
+      "Accompagner du skyr salé et poivré."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-bol-fromage-blanc-sale",
+    "nom": "Bol de fromage blanc salé et pain complet",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 220,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "radis",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ciboulette_fraiche",
+        "quantite": 0.1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mélanger le fromage blanc avec sel, poivre et ciboulette.",
+      "Ajouter concombre et radis en dés.",
+      "Parsemer de graines de courge et servir avec le pain."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tofu-brouille-curcuma",
+    "nom": "Tofu brouillé au curcuma",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate_cerise",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Émietter le tofu dans une poêle huilée.",
+      "Ajouter curcuma et sauce soja, cuire 5 minutes.",
+      "Servir avec les tomates cerises et le pain grillé."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 6,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-tofu-brouille-poivron",
+    "nom": "Tofu brouillé poivron et oignon",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir poivron et oignon en dés 4 minutes.",
+      "Ajouter le tofu émietté et le paprika fumé, cuire 3 minutes.",
+      "Servir avec le pain grillé."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 6,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-pst-brouille-tomate",
+    "nom": "Brouillé de PST, tomate et oeuf",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pst",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_poudre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Réhydrater la PST à l'eau chaude 5 minutes si elle ne l'est pas.",
+      "La faire dorer dans l'huile avec paprika et oignon en poudre.",
+      "Ajouter la tomate en dés puis les oeufs battus, remuer 2 minutes.",
+      "Servir avec le pain."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 6,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "pst",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-pst-tartine-epicee",
+    "nom": "Tartines de PST épicée et fromage frais",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pst",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_frais_nature",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir la PST réhydratée avec cumin et paprika fumé 5 minutes.",
+      "Tartiner le pain de fromage frais.",
+      "Garnir de PST chaude et de tomate."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 6,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "pst",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-galette-pois-chiche-oeuf",
+    "nom": "Galette de pois chiche et oeuf",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "farine_pois_chiche",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mélanger farine, oeufs, courgette râpée, cumin et sel avec un peu d'eau.",
+      "Cuire en petites galettes 3 à 4 minutes par face.",
+      "Servir avec le fromage blanc."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 6,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-wrap-poulet-fromage-frais",
+    "nom": "Wrap poulet et fromage frais",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tortilla_ble",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_frais_ail_herbes",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper le poulet en lanières et le faire dorer 5 à 6 minutes.",
+      "Tartiner les tortillas de fromage frais.",
+      "Garnir de poulet, de salade et de tomate puis rouler."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 6,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-overnight-oats-fb-fruits-rouges",
+    "nom": "Overnight oats fromage blanc et fruits rouges",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fruits_rouges_surgeles",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "La veille, mélanger flocons, fromage blanc, lait et graines de lin.",
+      "Laisser reposer au frais toute la nuit.",
+      "Ajouter les fruits rouges au moment de servir."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-bol-yaourt-banane-chia",
+    "nom": "Bol de yaourt, banane et flocons croustillants",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire dorer les flocons à sec 3 minutes dans une poêle.",
+      "Verser le yaourt dans un bol.",
+      "Ajouter la banane en rondelles, les flocons grillés, la cannelle et les graines de courge."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 3,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "pdj-porridge-pomme-raisins",
+    "nom": "Porridge pomme, raisins secs et lin",
+    "creneaux": [
+      "petit_dejeuner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "raisins_secs",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les flocons dans le lait 5 minutes.",
+      "Ajouter la pomme en dés et les raisins secs.",
+      "Parsemer de graines de lin et de cannelle."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "vegetale",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  }
+]

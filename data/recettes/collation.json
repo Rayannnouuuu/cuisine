@@ -1,0 +1,1713 @@
+[
+  {
+    "id": "col-skyr-pomme-cannelle",
+    "nom": "Skyr, pomme et flocons",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le skyr dans un bol.",
+      "Ajouter la pomme en dés et les flocons.",
+      "Saupoudrer de cannelle."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-skyr-fruits-rouges-chia",
+    "nom": "Skyr, fruits rouges et chia",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fruits_rouges_surgeles",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_chia",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Décongeler les fruits rouges 2 minutes.",
+      "Verser le skyr dans un bol.",
+      "Ajouter les fruits, le chia et les flocons."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-fromage-blanc-banane",
+    "nom": "Fromage blanc et banane",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mettre le fromage blanc dans un bol.",
+      "Ajouter la banane en rondelles et la cannelle."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-fromage-blanc-kiwi-lin",
+    "nom": "Fromage blanc, kiwi et graines de lin",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_3",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "kiwi",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 12,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mettre le fromage blanc dans un bol.",
+      "Ajouter le kiwi en dés et les flocons.",
+      "Parsemer de graines de lin."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-yaourt-grec-poire-miel",
+    "nom": "Yaourt grec, poire et miel",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poire",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le yaourt grec dans un bol.",
+      "Ajouter la poire en dés.",
+      "Napper d'un filet de miel."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-yaourt-flocons-compote",
+    "nom": "Yaourt, flocons et compote",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "compote_pomme",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mélanger le yaourt et les flocons.",
+      "Ajouter la compote."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-yaourt-muesli",
+    "nom": "Yaourt et muesli",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "muesli",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le yaourt dans un bol.",
+      "Ajouter le muesli et la demi-pomme en dés."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-kefir-banane",
+    "nom": "Kéfir, banane et flocons",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "kefir",
+        "quantite": 140,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mixer le kéfir, la banane et les flocons.",
+      "Boire frais."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-smoothie-kefir-fruits-rouges",
+    "nom": "Smoothie kéfir et fruits rouges",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "kefir",
+        "quantite": 200,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fruits_rouges_surgeles",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mixer le kéfir, les fruits rouges et les flocons.",
+      "Boire aussitôt."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-smoothie-banane-soja",
+    "nom": "Smoothie banane et lait de soja",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "lait_soja",
+        "quantite": 180,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "isolat_soja",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mixer tous les ingrédients 1 minute.",
+      "Servir frais."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-smoothie-mangue-skyr",
+    "nom": "Smoothie mangue et skyr",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "mangue_surgelee",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_demi_ecreme",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mixer la mangue, le skyr, le lait et les flocons.",
+      "Servir frais."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-houmous-crudites",
+    "nom": "Houmous et crudités",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "houmous",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 0.25,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper carotte et concombre en bâtonnets.",
+      "Tremper dans le houmous."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-houmous-poivron-celeri",
+    "nom": "Houmous, poivron et céleri",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "houmous",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "celeri_branche",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper poivron et céleri en bâtonnets.",
+      "Tremper dans le houmous."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-pain-complet-fromage-frais-concombre",
+    "nom": "Pain complet, fromage frais et concombre",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_frais_ail_herbes",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 0.25,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de fromage frais.",
+      "Garnir de rondelles de concombre."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-pain-complet-houmous-tomate",
+    "nom": "Pain complet, houmous et tomate",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 0.4,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de houmous.",
+      "Garnir de tomate en rondelles et de poivre."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-pain-complet-ricotta-miel",
+    "nom": "Pain complet, ricotta et miel",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ricotta",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de ricotta.",
+      "Napper de miel et saupoudrer de cannelle."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-pain-complet-banane-cacahuete",
+    "nom": "Pain complet, banane et beurre de cacahuète",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "beurre_cacahuete",
+        "quantite": 12,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de beurre de cacahuète.",
+      "Garnir de rondelles de banane."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "vegetale",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-galettes-riz-fromage-blanc",
+    "nom": "Galettes de riz et fromage blanc",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "galette_riz",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "confiture",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Étaler le fromage blanc sur les galettes.",
+      "Ajouter un peu de confiture."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-biscottes-fromage-blanc-radis",
+    "nom": "Biscottes, fromage blanc et radis",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "biscottes_completes",
+        "quantite": 4,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "radis",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner les biscottes de fromage blanc.",
+      "Garnir de radis en rondelles, sel et poivre."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-tomates-cerises-mozzarella",
+    "nom": "Tomates cerises, mozzarella et basilic",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "mozzarella",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate_cerise",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "basilic_frais",
+        "quantite": 0.1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper la mozzarella et les tomates cerises.",
+      "Ajouter basilic, huile d'olive, sel et poivre."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-fromage-blanc-dattes",
+    "nom": "Fromage blanc et dattes",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "dattes",
+        "quantite": 1.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Dénoyauter et couper les dattes.",
+      "Les mélanger au fromage blanc avec la cannelle."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-clementines-skyr",
+    "nom": "Clémentines, skyr et flocons",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "clementine",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Peler les clémentines.",
+      "Les déguster avec le skyr et les flocons."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-poire-comte",
+    "nom": "Poire et comté",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "poire",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "comte",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Couper la poire en quartiers.",
+      "Servir avec des cubes de comté."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-fromage-blanc-cacao-banane",
+    "nom": "Fromage blanc cacao et banane",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cacao_poudre",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mélanger le fromage blanc et le cacao.",
+      "Ajouter la banane en rondelles."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-mousse-tofu-cacao",
+    "nom": "Mousse de tofu soyeux au cacao",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_soyeux",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cacao_poudre",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mixer le tofu, le cacao, le miel et la banane.",
+      "Verser dans un verre et servir frais."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-edamame-sel",
+    "nom": "Edamame au sel",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mettre les edamame dans un bol avec 2 cuillères d'eau.",
+      "Chauffer 3 minutes au micro-ondes.",
+      "Saler légèrement."
+    ],
+    "tempsPreparationMin": 1,
+    "tempsCuissonMin": 3,
+    "materiel": [
+      "micro_ondes"
+    ],
+    "cuisine": "japonaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-pois-chiches-paprika",
+    "nom": "Pois chiches épicés",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Égoutter et rincer les pois chiches.",
+      "Assaisonner de paprika fumé, huile, citron et sel."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-skyr-abricots-secs",
+    "nom": "Skyr et abricots secs",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "abricots_secs",
+        "quantite": 4,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper les abricots secs.",
+      "Les mélanger au skyr."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-kiwi-fromage-blanc",
+    "nom": "Kiwi, fromage blanc et flocons",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_3",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "kiwi",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Peler et couper les kiwis.",
+      "Les servir avec le fromage blanc et les flocons."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-skyr-sale-concombre",
+    "nom": "Skyr salé, concombre et pain complet",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ciboulette_fraiche",
+        "quantite": 0.1,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mélanger le skyr avec sel, poivre et ciboulette.",
+      "Servir avec les bâtonnets de concombre et le pain."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-tortilla-houmous-crudites",
+    "nom": "Mini-wrap houmous et crudités",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tortilla_ble",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner la tortilla de houmous.",
+      "Garnir de carotte râpée et de salade puis rouler."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-skyr-noix",
+    "nom": "Skyr aux noix",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "noix",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le skyr dans un bol.",
+      "Ajouter les noix concassées et la cannelle."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "fruits_a_coque",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-pomme-amandes",
+    "nom": "Pomme et amandes",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pomme",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "amandes",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper la pomme en quartiers.",
+      "Servir avec les amandes et le fromage blanc."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "fruits_a_coque",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-orange-fromage-blanc",
+    "nom": "Orange et fromage blanc",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "orange",
+        "quantite": 0.75,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 6,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Peler l'orange et la couper en morceaux.",
+      "Mélanger avec le fromage blanc.",
+      "Parsemer de graines de courge."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-yaourt-soja-fruits",
+    "nom": "Yaourt de soja et fruits",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_soja",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Verser le yaourt de soja dans un bol.",
+      "Ajouter la banane et les flocons."
+    ],
+    "tempsPreparationMin": 2,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  }
+]
