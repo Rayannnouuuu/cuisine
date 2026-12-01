@@ -57,14 +57,16 @@ export function construireModeleGout(
 }
 
 /**
- * Score de goût dans [-1, 1]. Sans accès aux ingrédients, la moyenne porte sur
- * les ingrédients distincts de la recette (score 0 si inconnus, donc les
- * ingrédients « placard », jamais appris, comptent comme neutres).
+ * Score de goût dans [-1, 1]. La moyenne des ingrédients porte sur les
+ * ingrédients distincts non « placard » (un id absent de `ings` compte comme non placard).
  */
-export function scoreGout(r: Recette, g: ModeleGout, p: Preferences): number {
+export function scoreGout(
+  r: Recette, g: ModeleGout, p: Preferences, ings: ReadonlyMap<string, Ingredient>,
+): number {
   const ids = [...new Set(r.lignes.map((l) => l.ingredientId))];
+  const nonPlacard = ids.filter((i) => !ings.get(i)?.placard);
   let brut = g.recette[r.id] ?? 0;
-  brut += moyenne(ids.map((i) => g.ingredient[i] ?? 0));
+  brut += moyenne(nonPlacard.map((i) => g.ingredient[i] ?? 0));
   brut += moyenne(clesEtiquettes(r).map((k) => g.etiquette[k] ?? 0));
   if (p.cuisinesPreferees.includes(r.cuisine)) brut += 1;
   if (ids.some((i) => p.ingredientsAimes.includes(i))) brut += 1;

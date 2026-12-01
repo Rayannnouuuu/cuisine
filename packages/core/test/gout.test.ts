@@ -16,12 +16,15 @@ describe('construireModeleGout', () => {
     expect(g.recette[A.id]).toBe(3);
     expect(g.ingredient['poulet']).toBe(1);
     expect(g.ingredient['huile_olive']).toBeUndefined();
-    expect(scoreGout(A, g, PREFS_TEST)).toBeGreaterThan(scoreGout(NEUTRE, g, PREFS_TEST));
-    expect(scoreGout(PARTAGE, g, PREFS_TEST)).toBeGreaterThan(0);
+    expect(scoreGout(A, g, PREFS_TEST, ING)).toBeGreaterThan(scoreGout(NEUTRE, g, PREFS_TEST, ING));
+    expect(scoreGout(PARTAGE, g, PREFS_TEST, ING)).toBeGreaterThan(0);
   });
   it('dislike donne un score négatif', () => {
     const g = construireModeleGout([r('dislike')], recettes, ING);
-    expect(scoreGout(A, g, PREFS_TEST)).toBeLessThan(0);
+    expect(scoreGout(A, g, PREFS_TEST, ING)).toBeLessThan(0);
+    expect(g.recette[A.id]).toBe(-3);
+    expect(g.ingredient['poulet']).toBe(-1);
+    expect(g.etiquette[`cuisine:${A.cuisine}`]).toBe(-0.5);
   });
   it('autre_chose écarte 3 jours et garde la dernière date', () => {
     expect(construireModeleGout([r('autre_chose')], recettes, ING).ecarteesJusquAu[A.id]).toBe('2026-12-04');
@@ -61,16 +64,23 @@ describe('construireModeleGout', () => {
     for (const rs of [[], likes, dislikes, [...likes, r('favori')]]) {
       const g = construireModeleGout(rs, recettes, ING);
       for (const rec of recettes.values()) {
-        const s = scoreGout(rec, g, { ...PREFS_TEST, ingredientsAimes: ['poulet'], cuisinesPreferees: [rec.cuisine] });
+        const s = scoreGout(rec, g, { ...PREFS_TEST, ingredientsAimes: ['poulet'], cuisinesPreferees: [rec.cuisine] }, ING);
         expect(s).toBeGreaterThanOrEqual(-1);
         expect(s).toBeLessThanOrEqual(1);
       }
     }
   });
+  it('un ingrédient placard ne dilue pas la moyenne des ingrédients', () => {
+    const sansHuile = { ...A, id: 'sans-huile', lignes: A.lignes.filter((l) => l.ingredientId !== 'huile_olive') };
+    expect(sansHuile.lignes.length).toBe(A.lignes.length - 1);
+    const g = { ...GOUT_VIDE, ingredient: { poulet: 1, riz_complet: 1, brocoli: 1 } };
+    expect(scoreGout(A, g, PREFS_TEST, ING)).toBeCloseTo(Math.tanh(1 / 5));
+    expect(scoreGout(A, g, PREFS_TEST, ING)).toBeCloseTo(scoreGout(sansHuile, g, PREFS_TEST, ING));
+  });
   it('bonus préférences et favori', () => {
-    const base = scoreGout(A, GOUT_VIDE, PREFS_TEST);
+    const base = scoreGout(A, GOUT_VIDE, PREFS_TEST, ING);
     expect(base).toBe(0);
-    expect(scoreGout(A, GOUT_VIDE, { ...PREFS_TEST, cuisinesPreferees: [A.cuisine] })).toBeCloseTo(Math.tanh(0.2));
-    expect(scoreGout(A, { ...GOUT_VIDE, favoris: [A.id] }, PREFS_TEST)).toBeCloseTo(Math.tanh(0.4));
+    expect(scoreGout(A, GOUT_VIDE, { ...PREFS_TEST, cuisinesPreferees: [A.cuisine] }, ING)).toBeCloseTo(Math.tanh(0.2));
+    expect(scoreGout(A, { ...GOUT_VIDE, favoris: [A.id] }, PREFS_TEST, ING)).toBeCloseTo(Math.tanh(0.4));
   });
 });
