@@ -24,12 +24,16 @@ const rang = (c: Creneau): number => CRENEAUX.indexOf(c);
 const cibleCreneau = (ctx: ContextePlan, aj: AjustementsJour | undefined, c: Creneau): number | undefined =>
   ciblesRepas(besoinCalorique(ctx.profil).cible, ctx.profil.repartition, aj ?? AJUSTEMENTS_VIDES).cibles[c];
 
-/** Portion de reste de `r` au créneau `c` de `date` si elle est autorisée, à ±10 % de la cible et dans le budget. */
-function portionPour(
+/**
+ * Portion de reste de `r` au créneau `c` de `date` si elle est autorisée, à ±10 % de la cible et dans le budget.
+ * Le temps de préparation ne compte pas : une boîte se réchauffe (§4.11, I4) ; toutes les autres règles valent.
+ */
+export function portionPour(
   ctx: ContextePlan, r: Recette, c: Creneau, date: string, aj: AjustementsJour | undefined, prepId: string,
 ): RepasPlanifie | undefined {
   const cible = cibleCreneau(ctx, aj, c);
-  if (cible === undefined || !estAutorisee(r, c, date, ctx.preferences, ctx.ingredients, ctx.gout).ok) return undefined;
+  const raisons = estAutorisee(r, c, date, ctx.preferences, ctx.ingredients, ctx.gout).raisons.filter((x) => x !== 'temps');
+  if (cible === undefined || raisons.length > 0) return undefined;
   const m = construireRepas(ctx, r, c, date, facteurPourCible(r, ctx.ingredients, cible), 'reste', prepId);
   const ok = Math.abs(m.nutriments.kcal - cible) <= TOLERANCE_PORTION * cible && m.coutEur <= ctx.profil.budgets[c] * BUDGET_PORTION;
   return ok ? m : undefined;

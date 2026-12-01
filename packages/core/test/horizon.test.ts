@@ -100,6 +100,15 @@ describe('planifierHorizon : règles de placement', () => {
     expect(restes.length).toBeGreaterThan(0);
   });
 
+  it('une portion de reste ignore le temps de préparation du créneau où elle est mangée (I4)', () => {
+    // Plats de 30 min : trop longs pour un déjeuner de semaine (20 min), mais une boîte se réchauffe.
+    const recettes = recettesFixture().map((r) => (r.creneaux.includes('diner') ? { ...r, tempsCuissonMin: 20, transportable: true } : r));
+    const r = planifierHorizon(contexte({ recettes }), entree({ dates: DATES.slice(0, 3) }));
+    const dejeuners = repas(r).filter((m) => m.creneau === 'dejeuner');
+    expect(dejeuners.length).toBeGreaterThan(0);
+    expect(dejeuners.every((m) => m.origine === 'reste')).toBe(true);
+  });
+
   it('conserve les préparations existantes passées en entrée', () => {
     const existante = { id: 'x@2026-11-30', recetteId: 'x', dateCuisson: '2026-11-30', facteurs: [1, 1], dateLimite: '2026-12-02' };
     const r = planifierHorizon(contexte(), entree({ preparations: [existante] }));
@@ -190,6 +199,18 @@ describe('deplacerReste', () => {
     const aj = { [D3]: { ...AJUSTEMENTS_VIDES, desactives: ['dejeuner' as const] } };
     expect(deplacerReste(ctx, h, D1, 'dejeuner', new Set(), aj).perdue).toBe(true);
     expect(deplacerReste(ctx, h, D1, 'dejeuner', new Set()).perdue).toBe(false);
+  });
+
+  it('déplace une portion vers un déjeuner de semaine même si la recette dépasse son temps maximal (I4)', () => {
+    const long = { ...r, tempsCuissonMin: 20, transportable: true };
+    const ctxLong = contexte({ recettes: [...recettes.filter((x) => x.id !== r.id), long] });
+    const cuisine = construireRepas(ctxLong, long, 'diner', D0, f('diner'), 'cuisine', id0);
+    const p1 = construireRepas(ctxLong, long, 'dejeuner', D1, f('dejeuner'), 'reste', id0);
+    const c3 = m(autre, D3, 'dejeuner', 'cuisine');
+    const h = horizonDe([cuisine, p1, c3], prep0(D3, [cuisine.facteur, p1.facteur]));
+    const res = deplacerReste(ctxLong, h, D1, 'dejeuner', new Set());
+    expect(res.perdue).toBe(false);
+    expect(repas(res.horizon).find((x) => x.date === D3 && x.creneau === 'dejeuner')).toMatchObject({ origine: 'reste', recetteId: r.id });
   });
 
   it('lève une erreur pour un repas qui n’est pas un reste', () => {
