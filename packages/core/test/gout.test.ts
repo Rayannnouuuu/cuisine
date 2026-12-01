@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { construireModeleGout, scoreGout } from '../src/gout.ts';
+import { GOUT_VIDE } from '../src/types.ts';
+import type { Retour } from '../src/types.ts';
+import { ING, PREFS_TEST, recettesFixture } from './fixtures.ts';
+
+const recettes = new Map(recettesFixture().map((r) => [r.id, r]));
+const A = recettes.get('plat-poulet-riz_complet-brocoli')!;
+const PARTAGE = recettes.get('plat-poulet-pates-courgette')!;
+const NEUTRE = recettes.get('plat-boeuf-pates-courgette')!;
+const r = (type: Retour['type'], date = '2026-12-01', recetteId = A.id): Retour => ({ recetteId, date, type });
+
+describe('construireModeleGout', () => {
+  it('like : score recette, ingrédients non placard et partage', () => {
+    const g = construireModeleGout([r('like')], recettes, ING);
+    expect(g.recette[A.id]).toBe(3);
+    expect(g.ingredient['poulet']).toBe(1);
+    expect(g.ingredient['huile_olive']).toBeUndefined();
+    expect(scoreGout(A, g, PREFS_TEST)).toBeGreaterThan(scoreGout(NEUTRE, g, PREFS_TEST));
+    expect(scoreGout(PARTAGE, g, PREFS_TEST)).toBeGreaterThan(0);
+  });
+  it('dislike donne un score négatif', () => {
+    const g = construireModeleGout([r('dislike')], recettes, ING);
+    expect(scoreGout(A, g, PREFS_TEST)).toBeLessThan(0);
+  });
+  it('autre_chose écarte 3 jours et garde la dernière date', () => {
+    expect(construireModeleGout([r('autre_chose')], recettes, ING).ecarteesJusquAu[A.id]).toBe('2026-12-04');
+    const g = construireModeleGout([r('autre_chose', '2026-12-05'), r('autre_chose', '2026-12-01')], recettes, ING);
+    expect(g.ecarteesJusquAu[A.id]).toBe('2026-12-08');
+    expect(g.recette[A.id]).toBe(-1);
+  });
+  it('favori puis retrait laisse favoris vide', () => {
+    expect(construireModeleGout([r('favori', '2026-12-01'), r('retrait_favori', '2026-12-02')], recettes, ING).favoris).toEqual([]);
+    expect(construireModeleGout([r('retrait_favori', '2026-12-02'), r('favori', '2026-12-01')], recettes, ING).favoris).toEqual([]);
+  });
+  it('exclusion', () => {
+    expect(construireModeleGout([r('exclusion')], recettes, ING).exclues).toContain(A.id);
+  });
+  it('bornes : 10 likes', () => {
+    const g = construireModeleGout(Array.from({ length: 10 }, () => r('like')), recettes, ING);
+    expect(g.recette[A.id]).toBe(10);
+    expect(g.ingredient['poulet']).toBe(5);
+    expect(g.etiquette[`cuisine:${A.cuisine}`]).toBe(5);
+  });
+  it('recette inconnue : favoris et score mis à jour, pas d ingrédients', () => {
+    const g = construireModeleGout([r('like', '2026-12-01', 'inconnue'), r('favori', '2026-12-01', 'inconnue')], recettes, ING);
+    expect(g.recette['inconnue']).toBe(3);
+    expect(g.favoris).toEqual(['inconnue']);
+    expect(g.ingredient).toEqual({});
+  });
+  it('ne mute pas les entrées ni GOUT_VIDE', () => {
+    const rs = [r('like', '2026-12-02'), r('dislike', '2026-12-01')];
+    const copie = structuredClone(rs);
+    construireModeleGout(rs, recettes, ING);
+    expect(rs).toEqual(copie);
+    expect(GOUT_VIDE).toEqual({ recette: {}, ingredient: {}, etiquette: {}, favoris: [], exclues: [], ecarteesJusquAu: {} });
+  });
+  it('score toujours dans [-1, 1]', () => {
+    const likes = Array.from({ length: 50 }, () => r('like'));
+    const dislikes = Array.from({ length: 50 }, () => r('dislike'));
+    for (const rs of [[], likes, dislikes, [...likes, r('favori')]]) {
+      const g = construireModeleGout(rs, recettes, ING);
+      for (const rec of recettes.values()) {
+        const s = scoreGout(rec, g, { ...PREFS_TEST, ingredientsAimes: ['poulet'], cuisinesPreferees: [rec.cuisine] });
+        expect(s).toBeGreaterThanOrEqual(-1);
+        expect(s).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+  it('bonus préférences et favori', () => {
+    const base = scoreGout(A, GOUT_VIDE, PREFS_TEST);
+    expect(base).toBe(0);
+    expect(scoreGout(A, GOUT_VIDE, { ...PREFS_TEST, cuisinesPreferees: [A.cuisine] })).toBeCloseTo(Math.tanh(0.2));
+    expect(scoreGout(A, { ...GOUT_VIDE, favoris: [A.id] }, PREFS_TEST)).toBeCloseTo(Math.tanh(0.4));
+  });
+});
