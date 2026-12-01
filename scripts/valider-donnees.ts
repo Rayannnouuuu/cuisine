@@ -14,15 +14,12 @@ function lire<T>(chemin: string, defaut: T): T {
   return existsSync(chemin) ? (JSON.parse(readFileSync(chemin, 'utf8')) as T) : defaut;
 }
 
-/** R18 : jamais d'entrée Ciqual entièrement à zéro, sauf assaisonnement de placard sans famille (sel, eau…). */
-export function erreurToutZero(i: IngredientSource, extrait: ExtraitCiqual): string | null {
+/** R18 : jamais d'entrée Ciqual à 0 kcal, sauf assaisonnement de placard sans famille (sel, eau…). */
+function erreurKcalZero(i: IngredientSource, extrait: ExtraitCiqual): string | null {
   const c = extrait[i.ciqualCode];
-  if (!c) return null; // déjà signalé par validerIngredient
-  const p = c.pour100g;
-  const tout0 = p.kcal === 0 && p.proteines === 0 && p.glucides === 0 && p.lipides === 0 && p.sucres === 0 && p.fibres === 0;
-  if (!tout0) return null;
+  if (!c || c.pour100g.kcal !== 0) return null; // code absent : déjà signalé par validerIngredient
   if (i.placard && i.familles.length === 0) return null;
-  return `${i.id} : l'entrée Ciqual ${i.ciqualCode} (${c.nom}) est entièrement à zéro ; autorisé seulement pour un assaisonnement de placard sans famille`;
+  return `${i.id} : l'entrée Ciqual ${i.ciqualCode} (${c.nom}) est à 0 kcal ; autorisé seulement pour un assaisonnement de placard sans famille`;
 }
 
 const erreurs = new Map<string, string[]>();
@@ -39,7 +36,7 @@ for (const i of sources) {
   if (vus.has(i.id)) ajouter(fIng, [`${i.id} : identifiant en double`]);
   vus.add(i.id);
   ajouter(fIng, validerIngredient(i, extrait));
-  const z = erreurToutZero(i, extrait);
+  const z = erreurKcalZero(i, extrait);
   if (z) ajouter(fIng, [z]);
 }
 
