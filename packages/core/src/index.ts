@@ -9,3 +9,4 @@ export * from './regles.ts';
 export * from './gout.ts';
 export * from './variete.ts';
 export * from './planificateur.ts';
+export * from './horizon.ts';
