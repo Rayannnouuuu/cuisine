@@ -3,14 +3,14 @@ import type { Ingredient, LigneRecette, Nutriments, Recette } from './types.ts';
 export const FACTEUR_MIN = 0.75;
 export const FACTEUR_MAX = 1.5;
 
+function poidsUnitaire(ing: Ingredient): number {
+  const p = ing.poidsUnitaireG;
+  if (p === undefined || !Number.isFinite(p) || p <= 0) throw new Error(`poidsUnitaireG manquant ou invalide pour l'ingrédient ${ing.id}`);
+  return p;
+}
+
 export function grammes(l: LigneRecette, ing: Ingredient): number {
-  if (l.unite === 'unite') {
-    if (ing.poidsUnitaireG === undefined || !Number.isFinite(ing.poidsUnitaireG) || ing.poidsUnitaireG <= 0) {
-      throw new Error(`poidsUnitaireG manquant pour l'ingrédient ${ing.id}`);
-    }
-    return l.quantite * ing.poidsUnitaireG;
-  }
-  return l.quantite;
+  return l.unite === 'unite' ? l.quantite * poidsUnitaire(ing) : l.quantite;
 }
 
 export function prixEffectif(ing: Ingredient, prixUtilisateur?: Readonly<Record<string, number>>): number {
@@ -19,12 +19,7 @@ export function prixEffectif(ing: Ingredient, prixUtilisateur?: Readonly<Record<
 }
 
 function coutLigne(ing: Ingredient, g: number, prix: number): number {
-  if (ing.unitePrix === 'unite') {
-    if (ing.poidsUnitaireG === undefined || !(ing.poidsUnitaireG > 0)) {
-      throw new Error(`poidsUnitaireG manquant pour l'ingrédient ${ing.id}`);
-    }
-    return (prix * g) / ing.poidsUnitaireG;
-  }
+  if (ing.unitePrix === 'unite') return (prix * g) / poidsUnitaire(ing);
   return (prix * g) / 1000;
 }
 

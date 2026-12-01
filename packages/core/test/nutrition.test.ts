@@ -47,8 +47,27 @@ describe('nutrition', () => {
     expect(() => evaluerRecette(recetteDeuxOeufs, sansPoids, 1)).toThrow(/oeuf/);
     expect(() => grammes(recetteDeuxOeufs.lignes[0]!, sansPoids.get('oeuf') as Ingredient)).toThrow(/oeuf/);
   });
+  it('poids unitaire infini rejeté, y compris pour le coût', () => {
+    const inf = new Map(ING);
+    inf.set('oeuf', { ...(ING.get('oeuf') as Ingredient), poidsUnitaireG: Number.POSITIVE_INFINITY });
+    expect(() => evaluerRecette(recetteDeuxOeufs, inf, 1)).toThrow(/oeuf/);
+    const gramme = { ...recetteDeuxOeufs, lignes: [{ ingredientId: 'oeuf', quantite: 100, unite: 'g' as const, ajustable: true }] };
+    expect(() => evaluerRecette(gramme, inf, 1)).toThrow(/oeuf/);
+  });
   it('ml vaut 1 g', () => {
-    expect(evaluerRecette(patesBeurre, ING, 1).poidsG).toBe(140);
+    expect(grammes({ ingredientId: 'lait', quantite: 250, unite: 'ml', ajustable: true }, ING.get('lait') as Ingredient)).toBe(250);
+  });
+  it('unité pèse quantité × poidsUnitaireG', () => {
+    expect(grammes({ ingredientId: 'oeuf', quantite: 2, unite: 'unite', ajustable: true }, ING.get('oeuf') as Ingredient)).toBe(120);
+    expect(grammes({ ingredientId: 'banane', quantite: 1, unite: 'unite', ajustable: false }, ING.get('banane') as Ingredient)).toBe(120);
+  });
+  it('coût, poids et légumes suivent le facteur sur les lignes ajustables', () => {
+    const e = evaluerRecette(bowlPoulet, ING, 1.2);
+    expect(e.coutEur).toBeCloseTo(2.548 + 0.2 * (1.65 + 0.208), 4);
+    expect(e.poidsG).toBeCloseTo(486, 6);
+    expect(e.legumesG).toBe(200);
+    const courgette = { ...bowlPoulet, lignes: [{ ingredientId: 'courgette', quantite: 200, unite: 'g' as const, ajustable: true }] };
+    expect(evaluerRecette(courgette, ING, 1.5).legumesG).toBeCloseTo(300, 6);
   });
 });
 
