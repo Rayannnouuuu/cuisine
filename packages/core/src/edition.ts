@@ -3,7 +3,7 @@ import { chronologique, deplacerReste, idPreparation, portionPour, reglesRestes,
 import type { PlanHorizon } from './horizon.ts';
 import { planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
-import { achatsEnPlus, bonusAchetes, unionRelachements } from './remplacement.ts';
+import { achatsEnPlus, bonusAchetes, reajusterJour, unionRelachements } from './remplacement.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, CRENEAUX_PRINCIPAUX } from './types.ts';
 import type { AjustementsJour, Creneau, PlanJour, Preparation, RepasPlanifie, StatutRepas } from './types.ts';
 
@@ -214,6 +214,30 @@ export function changerStatutRepas(
   if (m.origine === 'cuisine' && m.preparationId !== undefined && cuisinait && statut !== 'mange') {
     reaffecter(e, m.preparationId, undefined);
   }
+  return resultat(e);
+}
+
+/**
+ * Mêmes recettes, portions recalculées (reajusterJour) pour un jour de l'horizon, avec ses ajustements enregistrés ;
+ * les facteurs des préparations touchées suivent (les portions absentes de l'horizon et de l'historique gardent les
+ * leurs, en tête). Lève une Error si la date n'est pas dans l'horizon.
+ */
+export function reajusterJourDansHorizon(
+  ctx: ContextePlan, h: PlanHorizon, date: string, historique: readonly RepasPlanifie[], options: OptionsEdition = {},
+): ResultatEdition {
+  const e = demarrer(ctx, h, historique, options);
+  const jour = reajusterJour(ctx, jourDe(h, date), ajustements(e, date));
+  majJour(e, jour);
+  const connus = tousLesRepas(e.h, e.historique);
+  const touchees = new Set(jour.repas.flatMap((m) => (m.preparationId === undefined ? [] : [m.preparationId])));
+  const facteurs = (p: Preparation): number[] => {
+    const liees = connus.filter((m) => m.preparationId === p.id);
+    const portions = liees.filter((m) => m.origine === 'reste');
+    const absentes = Math.max(0, p.facteurs.length - 1 - portions.length);
+    const cuisson = liees.find((m) => m.origine === 'cuisine')?.facteur ?? p.facteurs[0] ?? 1;
+    return [cuisson, ...p.facteurs.slice(1, 1 + absentes), ...portions.map((m) => m.facteur)];
+  };
+  e.h = { ...e.h, preparations: e.h.preparations.map((p) => (touchees.has(p.id) ? { ...p, facteurs: facteurs(p) } : p)) };
   return resultat(e);
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { listeCourses } from '../src/courses.ts';
 import { ajouterJours } from '../src/dates.ts';
 import {
-  changerStatutRepas, regenererJourDansHorizon, remplacerDansHorizon, verifierHorizon,
+  changerStatutRepas, reajusterJourDansHorizon, regenererJourDansHorizon, remplacerDansHorizon, verifierHorizon,
 } from '../src/edition.ts';
 import { deplacerReste, planifierHorizon } from '../src/horizon.ts';
 import type { PlanHorizon } from '../src/horizon.ts';
@@ -278,5 +278,21 @@ describe('changerStatutRepas', () => {
     expect(de(r.horizon, D2, 'dejeuner')?.preparationId).toBeUndefined();
     expect(r.avertissements).toEqual([]);
     expect(verifierHorizon(r.horizon)).toEqual([]);
+  });
+});
+
+describe('reajusterJourDansHorizon', () => {
+  it('cible changée : mêmes recettes, facteurs recalculés, facteurs des préparations mis à jour', () => {
+    const ctx = ctxE({ profil: { ...PROFIL_TEST, poidsKg: 95 } });
+    const cuisson = reajusterJourDansHorizon(ctx, H, D1, []);
+    expect(de(cuisson.horizon, D1, 'diner')?.facteur).not.toBe(de(H, D1, 'diner')?.facteur);
+    expect(cuisson.horizon.preparations[0]?.facteurs[0]).toBe(de(cuisson.horizon, D1, 'diner')?.facteur);
+    expect(verifierHorizon(cuisson.horizon)).toEqual([]);
+    const portion = reajusterJourDansHorizon(ctx, cuisson.horizon, D2, []);
+    expect(portion.horizon.preparations[0]?.facteurs).toEqual([de(cuisson.horizon, D1, 'diner')?.facteur, de(portion.horizon, D2, 'dejeuner')?.facteur]);
+    expect(portion.horizon.jours.find((j) => j.date === D2)?.repas.map((m) => m.recetteId))
+      .toEqual(H.jours.find((j) => j.date === D2)?.repas.map((m) => m.recetteId));
+    expect(verifierHorizon(portion.horizon)).toEqual([]);
+    expect(portion.achatsEnPlus).toEqual([]);
   });
 });

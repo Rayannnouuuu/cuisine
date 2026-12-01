@@ -1,5 +1,8 @@
-import { planifierJour } from './planificateur.ts';
+import { besoinCalorique } from './calories.ts';
+import { facteurPourCible } from './nutrition.ts';
+import { avertissementsJournee, construireRepas, planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
+import { ciblesRepas } from './repartition.ts';
 import { AJUSTEMENTS_VIDES } from './types.ts';
 import type { AjustementsJour, Creneau, PlanJour, Recette, Relachement, RepasPlanifie } from './types.ts';
 
@@ -94,4 +97,31 @@ export function regenererJour(
   const repas = [...plan.repas, ...manquants].sort((a, b) => place(a.creneau) - place(b.creneau));
   const nouveaux = plan.repas.filter((m) => !jour.repas.includes(m));
   return { jour: refus({ ...plan, repas }), achatsEnPlus: achetes ? achatsEnPlus(ctx, nouveaux, achetes) : [] };
+}
+
+/**
+ * Mêmes recettes, portions recalculées pour les cibles actuelles (§4.4 : cible, répartition ou poids changés sur un
+ * jour approvisionné ; rééquilibrage après « mangé ailleurs »). Les repas non prévus restent tels quels ; les kcal
+ * d'un repas mangé comptent comme passées (R10). Chaque repas prévu reçoit le facteur de sa nouvelle cible
+ * (×0,75 à ×1,5), restes compris, qui gardent leur préparation : `reajusterJourDansHorizon` en met les facteurs à jour.
+ */
+export function reajusterJour(ctx: ContextePlan, jour: PlanJour, ajustements: AjustementsJour = AJUSTEMENTS_VIDES): PlanJour {
+  const passes = { ...ajustements.passes };
+  for (const m of jour.repas) {
+    if (m.statut === 'mange' && !ajustements.desactives.includes(m.creneau) && ajustements.mangeAilleurs[m.creneau] === undefined) {
+      passes[m.creneau] = m.nutriments.kcal;
+    }
+  }
+  const cibles = ciblesRepas(besoinCalorique(ctx.profil).cible, ctx.profil.repartition, { ...ajustements, passes });
+  const repas = jour.repas.map((m) => {
+    const r = ctx.recettes.find((x) => x.id === m.recetteId);
+    const cible = cibles.cibles[m.creneau];
+    if (m.statut !== 'prevu' || !r || cible === undefined) return m;
+    return construireRepas(ctx, r, m.creneau, m.date, facteurPourCible(r, ctx.ingredients, cible), m.origine, m.preparationId);
+  });
+  const avertissements = [
+    ...jour.avertissements.filter((a) => !a.startsWith('journee_')),
+    ...avertissementsJournee(ctx, cibles, ajustements, repas),
+  ];
+  return { ...jour, cibles, repas, avertissements };
 }

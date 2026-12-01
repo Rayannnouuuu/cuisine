@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
-import { regenererJour, remplacerRepas } from '../src/remplacement.ts';
+import { reajusterJour, regenererJour, remplacerRepas } from '../src/remplacement.ts';
 import { besoinCalorique } from '../src/calories.ts';
+import { facteurPourCible } from '../src/nutrition.ts';
 import { ciblesRepas } from '../src/repartition.ts';
 import { creerRng } from '../src/rng.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
@@ -180,5 +181,51 @@ describe('regenererJour', () => {
     const r = regenererJour(contexte(), jour, [], { ajustements });
     expect(r.jour.repas.map((m) => m.creneau)).toEqual(['petit_dejeuner', 'dejeuner', 'diner']);
     expect(r.jour.cibles.modifie).toBe(true);
+  });
+});
+
+describe('reajusterJour', () => {
+  it('mêmes recettes, portions recalculées pour la nouvelle cible (§4.4)', () => {
+    const jour = planifierJour(contexte(), entree());
+    const profil = { ...PROFIL_TEST, poidsKg: 95 };
+    const r = reajusterJour(contexte({ profil }), jour);
+    const cibles = ciblesRepas(besoinCalorique(profil).cible, profil.repartition, AJUSTEMENTS_VIDES);
+    expect(r.cibles).toEqual(cibles);
+    expect(r.repas.map((m) => m.recetteId)).toEqual(jour.repas.map((m) => m.recetteId));
+    for (const m of r.repas) {
+      expect(m.facteur).toBe(facteurPourCible(recette(m.recetteId), ING, cibles.cibles[m.creneau] as number));
+      expect(m.facteur).toBeGreaterThanOrEqual(0.75);
+      expect(m.facteur).toBeLessThanOrEqual(1.5);
+    }
+    expect(r.repas.some((m, i) => m.facteur !== jour.repas[i]?.facteur)).toBe(true);
+    expect(r.relachements).toEqual(jour.relachements);
+  });
+
+  it('mangé ailleurs : les repas prévus restants sont rééquilibrés, les repas passés ne bougent pas', () => {
+    const jour = planifierJour(contexte(), entree());
+    const pdj = { ...repasDe(jour, 'petit_dejeuner'), statut: 'mange' as const };
+    const dej = { ...repasDe(jour, 'dejeuner'), statut: 'mange_ailleurs' as const };
+    const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === 'petit_dejeuner' ? pdj : m.creneau === 'dejeuner' ? dej : m)) };
+    const ajustements = { ...AJUSTEMENTS_VIDES, mangeAilleurs: { dejeuner: 1500 } };
+    const r = reajusterJour(contexte(), j2, ajustements);
+    const cibles = ciblesRepas(2760, PROFIL_TEST.repartition, { ...ajustements, passes: { petit_dejeuner: pdj.nutriments.kcal } });
+    expect(r.cibles).toEqual(cibles);
+    expect(repasDe(r, 'petit_dejeuner')).toBe(pdj);
+    expect(repasDe(r, 'dejeuner')).toBe(dej);
+    for (const c of ['collation', 'diner'] as const) {
+      expect(repasDe(r, c).recetteId).toBe(repasDe(jour, c).recetteId);
+      expect(repasDe(r, c).facteur).toBe(facteurPourCible(recette(repasDe(jour, c).recetteId), ING, cibles.cibles[c] as number));
+    }
+    const total = r.repas.filter((m) => m.statut !== 'mange_ailleurs').reduce((s, m) => s + m.nutriments.kcal, 0) + 1500;
+    expect(r.avertissements).toEqual([`journee_depassee:${Math.round(total - 2760)}`]);
+  });
+
+  it('un reste garde son origine et sa préparation', () => {
+    const jour = planifierJour(contexte(), entree());
+    const reste = { ...repasDe(jour, 'diner'), origine: 'reste' as const, preparationId: 'p@2026-11-30' };
+    const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === 'diner' ? reste : m)) };
+    const r = reajusterJour(contexte({ profil: { ...PROFIL_TEST, poidsKg: 95 } }), j2);
+    expect(repasDe(r, 'diner')).toMatchObject({ origine: 'reste', preparationId: 'p@2026-11-30', recetteId: reste.recetteId });
+    expect(repasDe(r, 'diner').facteur).not.toBe(reste.facteur);
   });
 });
