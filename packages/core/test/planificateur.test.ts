@@ -5,7 +5,7 @@ import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
 import { objectifsJour, scoreSatiete } from '../src/satiete.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
-import type { Creneau, PlanJour, Profil, Recette } from '../src/types.ts';
+import type { Creneau, PlanJour, Profil, Recette, RepasPlanifie } from '../src/types.ts';
 import { ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
 
 const DATE = '2026-12-01';
@@ -175,6 +175,21 @@ describe('planifierJour', () => {
       if (p.relachements.length === 0) expect(proteineDe(p, 'diner', recettes)).not.toBe('poulet');
       expect(p.relachements).toContain('variete'); // dîner : bœuf après bœuf ou poulet avant poulet
     }
+  });
+
+  it('variété vers l’avant : aucun plat déjà cuisiné dans les jours planifiés après la date (futurs)', () => {
+    const sans = planifierJour(contexte(), entree());
+    const plat = (c: Creneau) => sans.repas.find((m) => m.creneau === c) as RepasPlanifie;
+    const futurs = [{ ...plat('dejeuner'), date: '2026-12-04' }, { ...plat('diner'), date: '2026-12-07' }];
+    const avec = planifierJour(contexte(), entree({ futurs }));
+    expect(avec.relachements).toEqual([]);
+    expect(avec.repas.find((m) => m.creneau === 'dejeuner')?.recetteId).not.toBe(plat('dejeuner').recetteId);
+    expect(avec.repas.find((m) => m.creneau === 'diner')?.recetteId).not.toBe(plat('diner').recetteId);
+    // à 7 jours ou plus, ou en reste, le plat redevient possible
+    const loin = planifierJour(contexte(), entree({
+      futurs: [{ ...plat('dejeuner'), date: '2026-12-08' }, { ...plat('diner'), date: '2026-12-02', origine: 'reste' }],
+    }));
+    expect(loin).toEqual(sans);
   });
 
   it('contrôle de la journée : les passes d’amélioration ramènent la journée à ±5 % sans relâchement', () => {

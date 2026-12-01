@@ -22,6 +22,7 @@ export interface EntreeJour {
   historique: readonly RepasPlanifie[];   // repas avant `date`
   imposes: readonly RepasPlanifie[];      // repas déjà fixés ce jour (restes placés, repas passés) : leurs créneaux ne sont pas planifiés
   lendemain?: readonly RepasPlanifie[];   // repas déjà fixés à date + 1 (variété vers l'avant)
+  futurs?: readonly RepasPlanifie[];      // repas déjà planifiés après `date` (règle 1 vers l'avant)
   bonus?: (r: Recette) => number;         // bonus de score ajouté à chaque candidat (ex. ingrédients déjà achetés)
 }
 
@@ -114,8 +115,8 @@ function suivantFixe(p: Planif, c: Creneau): RepasPlanifie | undefined {
 /**
  * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais deux cuissons de la même
  * recette le même jour (R7) et, si la variété est active, aucun repas nouvellement cuisiné du jour
- * ne viole la variété (historique, imposés et choix du jour comptent), ni vers l'avant : pas la même
- * protéine principale que le repas principal suivant déjà fixé (violeVariete ne regarde qu'en arrière).
+ * ne viole la variété (historique, imposés, choix du jour et `futurs` comptent), ni vers l'avant : pas la
+ * même protéine principale que le repas principal suivant déjà fixé.
  */
 function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
   const autres = p.ordre.flatMap((k) => (k === c ? [] : choix[k] ?? []));
@@ -127,6 +128,7 @@ function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Nivea
   const deja = [...p.e.historique, ...jour, x.repas];
   const viole = (y: Candidat): boolean => violeVariete(
     y.recette, y.repas.creneau, p.e.date, deja.filter((m) => m !== y.repas), p.recettes, p.ctx.preferences, p.ctx.gout,
+    p.e.futurs,
   );
   return !viole(x) && !autres.some(viole);
 }

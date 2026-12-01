@@ -14,6 +14,10 @@ const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.
  * face à un nouveau candidat. Pour réévaluer un créneau, l'appelant retire d'abord le repas
  * actuel de ce créneau de `deja`.
  *
+ * `deja` ne regarde qu'en arrière (repas datés après `date` ignorés). `futurs` porte les repas déjà
+ * planifiés STRICTEMENT après `date` : la règle 1 vaut aussi vers l'avant (même plat cuisiné moins de
+ * `seuil` jours après). La règle 3 vers l'avant passe par le `lendemain` du planificateur.
+ *
  * Règle 4 (cuisine) : ne porte que sur les repas principaux (déjeuner, dîner). Les « plats » du §5.5
  * sont ceux qui ont une identité culinaire ; les petits-déjeuners et collations, presque tous
  * « française », bloqueraient sinon tout plat français chaque jour. Un petit-déjeuner ou une
@@ -22,12 +26,14 @@ const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.
  */
 export function violeVariete(
   r: Recette, c: Creneau, date: string, deja: readonly RepasPlanifie[],
-  recettes: ReadonlyMap<string, Recette>, p: Preferences, g: ModeleGout,
+  recettes: ReadonlyMap<string, Recette>, p: Preferences, g: ModeleGout, futurs: readonly RepasPlanifie[] = [],
 ): boolean {
-  // 1. même plat trop proche (les restes d'une même cuisson sont exemptés)
+  // 1. même plat trop proche, avant ou après (les restes d'une même cuisson sont exemptés)
   const seuil = g.favoris.includes(r.id) ? p.varieteJoursFavori : p.varieteJours;
   if (deja.some((m) => m.recetteId === r.id && m.origine === 'cuisine'
     && m.date <= date && ecartJours(m.date, date) < seuil)) return true;
+  if (futurs.some((m) => m.recetteId === r.id && m.origine === 'cuisine'
+    && m.date > date && ecartJours(date, m.date) < seuil)) return true;
 
   // 2. recette écartée temporairement
   const jusquAu = g.ecarteesJusquAu[r.id];

@@ -17,8 +17,8 @@ const repas = (date: string, creneau: Creneau, recetteId: string, extra: Partial
   date, creneau, recetteId, facteur: 1, nutriments: ZERO, coutEur: 0, poidsG: 0, legumesG: 0, satiete: 0,
   origine: 'cuisine', statut: 'prevu', ...extra,
 });
-const viole = (r: Recette, c: Creneau, date: string, deja: RepasPlanifie[], g: ModeleGout = GOUT_VIDE) =>
-  violeVariete(r, c, date, deja, recettes, PREFS_TEST, g);
+const viole = (r: Recette, c: Creneau, date: string, deja: RepasPlanifie[], g: ModeleGout = GOUT_VIDE, futurs: RepasPlanifie[] = []) =>
+  violeVariete(r, c, date, deja, recettes, PREFS_TEST, g, futurs);
 
 describe('violeVariete', () => {
   it('règle 1 : même recette < 7 jours', () => {
@@ -63,6 +63,18 @@ describe('violeVariete', () => {
   });
   it('règle 1 : un repas cuisiné daté après `date` ne viole pas', () => {
     expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-12', 'collation', 'poulet')])).toBe(false);
+  });
+  it('règle 1 : un plat cuisiné dans `futurs` strictement après `date`, à moins de 7 jours, viole', () => {
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [], GOUT_VIDE, [repas('2026-12-16', 'diner', 'poulet')])).toBe(true);
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [], GOUT_VIDE, [repas('2026-12-17', 'diner', 'poulet')])).toBe(false);
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [], GOUT_VIDE, [repas('2026-12-10', 'diner', 'poulet')])).toBe(false);
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [], GOUT_VIDE, [repas('2026-12-11', 'diner', 'poulet', { origine: 'reste' })])).toBe(false);
+    expect(viole(boeuf, 'dejeuner', '2026-12-10', [], GOUT_VIDE, [repas('2026-12-11', 'diner', 'poulet')])).toBe(false);
+  });
+  it('règle 1 : favori dans `futurs`, seuil 4 jours', () => {
+    const g = { ...GOUT_VIDE, favoris: ['poulet'] };
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [], g, [repas('2026-12-13', 'diner', 'poulet')])).toBe(true);
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [], g, [repas('2026-12-14', 'diner', 'poulet')])).toBe(false);
   });
   it('règle 4 : ne compte que les repas principaux du jour, hors créneau évalué', () => {
     // Cas limite : deux repas italiens au même créneau principal (un seul en pratique).
