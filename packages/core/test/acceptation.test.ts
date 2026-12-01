@@ -5,12 +5,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   AJUSTEMENTS_VIDES, GOUT_VIDE, besoinCalorique, chargerIngredients, ciblesRepas,
   creerRng, ecartJours, famillesExclues, ajouterJours, grammes, listeCourses, objectifsJour,
-  planifierHorizon, planifierJour, validerIngredient, validerRecette,
+  planifierHorizon, planifierJour, validerIngredient, validerRecette, verifierHorizon,
 } from '../src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils-acceptation.ts';
 import type {
-  ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, LigneRecette, ModeleGout, PlanHorizon, Preferences, Profil, Recette,
-  RepasPlanifie,
+  ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, LigneRecette, ModeleGout, PlanHorizon, PlanJour, Preferences,
+  Preparation, Profil, Recette, RepasPlanifie,
 } from '../src/index.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data');
@@ -209,6 +209,7 @@ describe.each([
     ciblesRepas(besoinCalorique(PROFIL_A).cible, PROFIL_A.repartition, AJUSTEMENTS_VIDES).cibles[cr] ?? 0;
 
   it('produit des restes', () => {
+    expect(verifierHorizon(h)).toEqual([]);
     expect(h.preparations.length).toBeGreaterThan(0);
     expect(tous.some((m) => m.origine === 'reste')).toBe(true);
   });
@@ -248,5 +249,57 @@ describe.each([
     const gFixe = grammes(fixe, ingredients.get(fixe.ingredientId) as Ingredient);
     expect(obtenu(fixe.ingredientId)).toBeCloseTo(gFixe * p.facteurs.length, 6);
     expect(liees.length).toBeGreaterThanOrEqual(minLiees);
+  });
+});
+
+describe('critère 13 en mode nocturne : 4 jours, puis 14 nuits d’un jour de plus (profil A)', () => {
+  const cibleCreneau = (cr: 'dejeuner' | 'diner'): number =>
+    ciblesRepas(besoinCalorique(PROFIL_A).cible, PROFIL_A.repartition, AJUSTEMENTS_VIDES).cibles[cr] ?? 0;
+  const ctx = (graine: number): ContextePlan => ({
+    profil: PROFIL_A, preferences: PREFS_A, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(graine),
+  });
+  const jours = new Map<string, PlanJour>();
+  let preparations: Preparation[] = [];
+  let creees = 0;
+  beforeAll(() => {
+    const init = planifierHorizon(ctx(0), { dates: DATES.slice(0, 4), historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+    for (const j of init.jours) jours.set(j.date, j);
+    preparations = init.preparations;
+    for (let nuit = 1; nuit <= 14; nuit++) {
+      // Chaque soir : horizon de 4 jours à partir du lendemain, jours déjà planifiés conservés, lendemain approvisionné.
+      const fenetre = DATES.slice(nuit, nuit + 4);
+      const debut = fenetre[0] as string;
+      const avant = new Set(preparations.map((p) => p.id));
+      const r = planifierHorizon(ctx(nuit), {
+        dates: fenetre, ajustementsParDate: {}, preparations,
+        historique: [...jours.values()].filter((j) => j.date < debut).flatMap((j) => j.repas),
+        conserves: fenetre.flatMap((d) => jours.get(d)?.repas ?? []),
+        joursApprovisionnes: new Set(DATES.slice(0, nuit + 1)),
+      });
+      for (const j of r.jours) jours.set(j.date, j);
+      preparations = r.preparations;
+      creees += preparations.filter((p) => !avant.has(p.id)).length;
+    }
+  });
+
+  it('des restes continuent d’apparaître : au moins une nouvelle préparation toutes les 3 nuits en moyenne', () => {
+    expect(jours.size).toBe(18);
+    expect(creees).toBeGreaterThanOrEqual(Math.ceil(14 / 3));
+  });
+
+  it('invariants des préparations sur les 18 jours', () => {
+    expect(verifierHorizon({ jours: [...jours.values()], preparations })).toEqual([]);
+  });
+
+  it('portions dans les 3 jours, à ±10 % de la cible de leur repas ; chaque jour a ses 4 repas', () => {
+    const tous = [...jours.values()].flatMap((j) => j.repas);
+    for (const j of jours.values()) expect(j.repas, j.date).toHaveLength(4);
+    for (const p of preparations) {
+      expect(ecartJours(p.dateCuisson, p.dateLimite)).toBeLessThanOrEqual(3);
+      for (const m of tous.filter((x) => x.preparationId === p.id && x.origine === 'reste')) {
+        const cible = cibleCreneau(m.creneau as 'dejeuner');
+        expect(Math.abs(m.nutriments.kcal - cible), `${p.id} ${m.date}`).toBeLessThanOrEqual(0.1 * cible);
+      }
+    }
   });
 });
