@@ -5,3 +5,4 @@ export * from './calories.ts';
 export * from './repartition.ts';
 export * from './nutrition.ts';
 export * from './satiete.ts';
+export * from './regles.ts';
