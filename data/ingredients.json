@@ -1,0 +1,3715 @@
+[
+  {
+    "id": "ail",
+    "nom": "Ail (gousse)",
+    "ciqualCode": "11000",
+    "prix": 12,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 5,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "ananas",
+    "nom": "Ananas",
+    "ciqualCode": "13002",
+    "prix": 2.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 900,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "asperge_verte",
+    "nom": "Asperges vertes",
+    "ciqualCode": "20279",
+    "prix": 12,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "aubergine",
+    "nom": "Aubergine",
+    "ciqualCode": "20053",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 300,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "avocat",
+    "nom": "Avocat",
+    "ciqualCode": "13004",
+    "prix": 1.1,
+    "unitePrix": "unite",
+    "poidsUnitaireG": 200,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "banane",
+    "nom": "Banane",
+    "ciqualCode": "13005",
+    "prix": 1.9,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 120,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "basilic_frais",
+    "nom": "Basilic frais",
+    "ciqualCode": "11033",
+    "prix": 1.6,
+    "unitePrix": "unite",
+    "poidsUnitaireG": 30,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "betterave_cuite",
+    "nom": "Betterave cuite",
+    "ciqualCode": "20003",
+    "prix": 3.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 100,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "brocoli",
+    "nom": "Brocoli",
+    "ciqualCode": "20057",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 400,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "carotte",
+    "nom": "Carotte",
+    "ciqualCode": "20009",
+    "prix": 1.6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 80,
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "celeri_branche",
+    "nom": "Céleri branche",
+    "ciqualCode": "20023",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 600,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "celeri_rave",
+    "nom": "Céleri-rave",
+    "ciqualCode": "20055",
+    "prix": 2.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 700,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "champignon_paris",
+    "nom": "Champignons de Paris",
+    "ciqualCode": "20056",
+    "prix": 5.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 20,
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "chou_blanc",
+    "nom": "Chou blanc",
+    "ciqualCode": "20116",
+    "prix": 1.6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 1000,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "chou_fleur",
+    "nom": "Chou-fleur",
+    "ciqualCode": "20016",
+    "prix": 2.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 800,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "chou_kale",
+    "nom": "Chou kale",
+    "ciqualCode": "20218",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "chou_rouge",
+    "nom": "Chou rouge",
+    "ciqualCode": "20014",
+    "prix": 2.1,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 1000,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "citron",
+    "nom": "Citron",
+    "ciqualCode": "13009",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 120,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "citron_vert",
+    "nom": "Citron vert",
+    "ciqualCode": "13067",
+    "prix": 6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 70,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "clementine",
+    "nom": "Clémentine",
+    "ciqualCode": "13024",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 80,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "concombre",
+    "nom": "Concombre",
+    "ciqualCode": "20019",
+    "prix": 2.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 350,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "coriandre_fraiche",
+    "nom": "Coriandre fraîche",
+    "ciqualCode": "11094",
+    "prix": 1.5,
+    "unitePrix": "unite",
+    "poidsUnitaireG": 30,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "courge_butternut",
+    "nom": "Courge butternut",
+    "ciqualCode": "20138",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 1000,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "courgette",
+    "nom": "Courgette",
+    "ciqualCode": "20020",
+    "prix": 2.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 250,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "echalote",
+    "nom": "Échalote",
+    "ciqualCode": "20097",
+    "prix": 6.9,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 25,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "epinards_frais",
+    "nom": "Épinards frais",
+    "ciqualCode": "20059",
+    "prix": 8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "fenouil",
+    "nom": "Fenouil",
+    "ciqualCode": "20028",
+    "prix": 3.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 300,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "fraise",
+    "nom": "Fraises",
+    "ciqualCode": "13014",
+    "prix": 8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 20,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "framboise",
+    "nom": "Framboises",
+    "ciqualCode": "13015",
+    "prix": 22,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 125,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "gingembre_frais",
+    "nom": "Gingembre frais",
+    "ciqualCode": "11074",
+    "prix": 9,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 30,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "haricots_verts",
+    "nom": "Haricots verts frais",
+    "ciqualCode": "20061",
+    "prix": 6.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "kiwi",
+    "nom": "Kiwi",
+    "ciqualCode": "13021",
+    "prix": 4.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 80,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "mache",
+    "nom": "Mâche",
+    "ciqualCode": "20099",
+    "prix": 16,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 125,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "mangue",
+    "nom": "Mangue",
+    "ciqualCode": "13025",
+    "prix": 5.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 400,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "melon",
+    "nom": "Melon",
+    "ciqualCode": "13026",
+    "prix": 2.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 800,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "menthe_fraiche",
+    "nom": "Menthe fraîche",
+    "ciqualCode": "11027",
+    "prix": 1.6,
+    "unitePrix": "unite",
+    "poidsUnitaireG": 30,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "myrtille",
+    "nom": "Myrtilles",
+    "ciqualCode": "13028",
+    "prix": 20,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 125,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "navet",
+    "nom": "Navet",
+    "ciqualCode": "20064",
+    "prix": 2.4,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 150,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "oignon",
+    "nom": "Oignon",
+    "ciqualCode": "20034",
+    "prix": 1.9,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 110,
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "oignon_rouge",
+    "nom": "Oignon rouge",
+    "ciqualCode": "20238",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 110,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "orange",
+    "nom": "Orange",
+    "ciqualCode": "13034",
+    "prix": 2.3,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 200,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "patate_douce",
+    "nom": "Patate douce",
+    "ciqualCode": "4101",
+    "prix": 3.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 250,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume",
+      "feculent"
+    ]
+  },
+  {
+    "id": "peche",
+    "nom": "Pêche",
+    "ciqualCode": "13043",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 150,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "persil_frais",
+    "nom": "Persil frais",
+    "ciqualCode": "11014",
+    "prix": 1.3,
+    "unitePrix": "unite",
+    "poidsUnitaireG": 40,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "piment_frais",
+    "nom": "Piment frais",
+    "ciqualCode": "20151",
+    "prix": 18,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 10,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "poire",
+    "nom": "Poire",
+    "ciqualCode": "13037",
+    "prix": 3,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 170,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "poireau",
+    "nom": "Poireau",
+    "ciqualCode": "20039",
+    "prix": 2.9,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 200,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "poivron_jaune",
+    "nom": "Poivron jaune",
+    "ciqualCode": "20168",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 180,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "poivron_rouge",
+    "nom": "Poivron rouge",
+    "ciqualCode": "20087",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 180,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "poivron_vert",
+    "nom": "Poivron vert",
+    "ciqualCode": "20085",
+    "prix": 3.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 170,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "pomme",
+    "nom": "Pomme",
+    "ciqualCode": "13039",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 150,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "pomme_de_terre",
+    "nom": "Pomme de terre",
+    "ciqualCode": "4008",
+    "prix": 1.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 150,
+    "conditionnement": {
+      "quantite": 2500,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume",
+      "feculent"
+    ]
+  },
+  {
+    "id": "potiron",
+    "nom": "Potiron",
+    "ciqualCode": "20044",
+    "prix": 2.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 1500,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "radis",
+    "nom": "Radis",
+    "ciqualCode": "20045",
+    "prix": 5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 15,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "raisin",
+    "nom": "Raisin",
+    "ciqualCode": "13395",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "roquette",
+    "nom": "Roquette",
+    "ciqualCode": "20217",
+    "prix": 14,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 100,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "salade_verte",
+    "nom": "Salade verte (laitue)",
+    "ciqualCode": "20031",
+    "prix": 4,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 300,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "tomate",
+    "nom": "Tomate",
+    "ciqualCode": "20385",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 150,
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "tomate_cerise",
+    "nom": "Tomates cerises",
+    "ciqualCode": "20172",
+    "prix": 6.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 15,
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "fruits_legumes",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "beurre",
+    "nom": "Beurre doux",
+    "ciqualCode": "16400",
+    "prix": 11,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "boisson_avoine",
+    "nom": "Boisson à l'avoine",
+    "ciqualCode": "18899",
+    "prix": 1.9,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "cheddar",
+    "nom": "Cheddar",
+    "ciqualCode": "12726",
+    "prix": 13,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "chevre_buche",
+    "nom": "Fromage de chèvre (bûche)",
+    "ciqualCode": "12812",
+    "prix": 14,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 150,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "comte",
+    "nom": "Comté",
+    "ciqualCode": "12110",
+    "prix": 19,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "creme_epaisse",
+    "nom": "Crème fraîche épaisse",
+    "ciqualCode": "19410",
+    "prix": 5.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "creme_legere",
+    "nom": "Crème fraîche légère",
+    "ciqualCode": "19431",
+    "prix": 4.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "creme_liquide",
+    "nom": "Crème liquide",
+    "ciqualCode": "19417",
+    "prix": 4.8,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "emmental_rape",
+    "nom": "Emmental râpé",
+    "ciqualCode": "12118",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "feta",
+    "nom": "Feta",
+    "ciqualCode": "12066",
+    "prix": 10,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "fromage_blanc_0",
+    "nom": "Fromage blanc 0 %",
+    "ciqualCode": "19644",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "fromage_blanc_3",
+    "nom": "Fromage blanc 3 %",
+    "ciqualCode": "19646",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "fromage_frais_ail_herbes",
+    "nom": "Fromage frais ail et fines herbes",
+    "ciqualCode": "12070",
+    "prix": 10,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 150,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "gnocchi",
+    "nom": "Gnocchi",
+    "ciqualCode": "26264",
+    "prix": 4.2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "houmous",
+    "nom": "Houmous",
+    "ciqualCode": "25621",
+    "prix": 7,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "legumineuse",
+      "sesame"
+    ]
+  },
+  {
+    "id": "jus_citron",
+    "nom": "Jus de citron",
+    "ciqualCode": "2028",
+    "prix": 4,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "jus_orange",
+    "nom": "Jus d'orange",
+    "ciqualCode": "2070",
+    "prix": 2,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "lait_amande",
+    "nom": "Lait d'amande",
+    "ciqualCode": "18107",
+    "prix": 2.4,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "lait_demi_ecreme",
+    "nom": "Lait demi-écrémé",
+    "ciqualCode": "19033",
+    "prix": 1.05,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "lait_entier",
+    "nom": "Lait entier",
+    "ciqualCode": "19023",
+    "prix": 1.15,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "lait_soja",
+    "nom": "Lait de soja nature",
+    "ciqualCode": "18900",
+    "prix": 1.8,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "soja"
+    ]
+  },
+  {
+    "id": "mascarpone",
+    "nom": "Mascarpone",
+    "ciqualCode": "19584",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "mozzarella",
+    "nom": "Mozzarella",
+    "ciqualCode": "19590",
+    "prix": 7,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 125,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "oeufs",
+    "nom": "Œufs",
+    "ciqualCode": "22000",
+    "prix": 0.4,
+    "unitePrix": "unite",
+    "poidsUnitaireG": 60,
+    "conditionnement": {
+      "quantite": 6,
+      "unite": "unite"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "oeuf"
+    ]
+  },
+  {
+    "id": "parmesan",
+    "nom": "Parmesan",
+    "ciqualCode": "12120",
+    "prix": 24,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 100,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "pate_brisee",
+    "nom": "Pâte brisée",
+    "ciqualCode": "23410",
+    "prix": 4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 230,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "laitier"
+    ]
+  },
+  {
+    "id": "pate_feuilletee",
+    "nom": "Pâte feuilletée",
+    "ciqualCode": "23420",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 230,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "laitier"
+    ]
+  },
+  {
+    "id": "pate_pizza",
+    "nom": "Pâte à pizza",
+    "ciqualCode": "23402",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 260,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "tempeh",
+    "nom": "Tempeh",
+    "ciqualCode": "20917",
+    "prix": 16,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "soja"
+    ]
+  },
+  {
+    "id": "tofu_ferme",
+    "nom": "Tofu ferme",
+    "ciqualCode": "20904",
+    "prix": 8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "soja"
+    ]
+  },
+  {
+    "id": "tofu_soyeux",
+    "nom": "Tofu soyeux",
+    "ciqualCode": "20906",
+    "prix": 7,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 300,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "soja"
+    ]
+  },
+  {
+    "id": "yaourt_grec",
+    "nom": "Yaourt grec",
+    "ciqualCode": "19860",
+    "prix": 4.4,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 150,
+    "conditionnement": {
+      "quantite": 450,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "yaourt_nature",
+    "nom": "Yaourt nature",
+    "ciqualCode": "19593",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 125,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "yaourt_soja",
+    "nom": "Yaourt au soja nature",
+    "ciqualCode": "19693",
+    "prix": 4.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 125,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "soja"
+    ]
+  },
+  {
+    "id": "blanc_poulet",
+    "nom": "Blanc de poulet",
+    "ciqualCode": "36017",
+    "prix": 10.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 150,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "poulet"
+    ]
+  },
+  {
+    "id": "boeuf_bourguignon",
+    "nom": "Bœuf à braiser (bourguignon)",
+    "ciqualCode": "6231",
+    "prix": 13.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 600,
+      "unite": "g"
+    },
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "boeuf"
+    ]
+  },
+  {
+    "id": "boeuf_hache_15",
+    "nom": "Bœuf haché 15 % MG",
+    "ciqualCode": "6254",
+    "prix": 11.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 350,
+      "unite": "g"
+    },
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "boeuf"
+    ]
+  },
+  {
+    "id": "boeuf_hache_5",
+    "nom": "Bœuf haché 5 % MG",
+    "ciqualCode": "6250",
+    "prix": 13.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 350,
+      "unite": "g"
+    },
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "boeuf"
+    ]
+  },
+  {
+    "id": "cuisse_poulet",
+    "nom": "Cuisse de poulet",
+    "ciqualCode": "36002",
+    "prix": 5.2,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 230,
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "poulet"
+    ]
+  },
+  {
+    "id": "haut_cuisse_poulet_desosse",
+    "nom": "Haut de cuisse de poulet désossé",
+    "ciqualCode": "36019",
+    "prix": 8.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 120,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "poulet"
+    ]
+  },
+  {
+    "id": "paleron_boeuf",
+    "nom": "Paleron de bœuf",
+    "ciqualCode": "6270",
+    "prix": 15,
+    "unitePrix": "kg",
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "boeuf"
+    ]
+  },
+  {
+    "id": "pilon_poulet",
+    "nom": "Pilon de poulet",
+    "ciqualCode": "36022",
+    "prix": 5.8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 120,
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "poulet"
+    ]
+  },
+  {
+    "id": "steak_boeuf",
+    "nom": "Steak de bœuf (rumsteck)",
+    "ciqualCode": "6206",
+    "prix": 21,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 140,
+    "rayon": "boucherie",
+    "placard": false,
+    "familles": [
+      "viande",
+      "boeuf"
+    ]
+  },
+  {
+    "id": "abricots_secs",
+    "nom": "Abricots secs",
+    "ciqualCode": "13001",
+    "prix": 12,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 10,
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "amandes",
+    "nom": "Amandes",
+    "ciqualCode": "15000",
+    "prix": 14,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "amandes_poudre",
+    "nom": "Poudre d'amande",
+    "ciqualCode": "15000",
+    "prix": 16,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "basilic_seche",
+    "nom": "Basilic séché",
+    "ciqualCode": "11032",
+    "prix": 60,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 12,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "beurre_cacahuete",
+    "nom": "Beurre de cacahuète",
+    "ciqualCode": "15202",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 350,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "arachide"
+    ]
+  },
+  {
+    "id": "biscottes_completes",
+    "nom": "Biscottes complètes",
+    "ciqualCode": "7300",
+    "prix": 5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 9,
+    "conditionnement": {
+      "quantite": 300,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "bouillon_boeuf",
+    "nom": "Bouillon cube de bœuf",
+    "ciqualCode": "11001",
+    "prix": 11,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 10,
+    "conditionnement": {
+      "quantite": 10,
+      "unite": "unite"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "bouillon_legumes",
+    "nom": "Bouillon cube de légumes",
+    "ciqualCode": "11041",
+    "prix": 11,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 10,
+    "conditionnement": {
+      "quantite": 10,
+      "unite": "unite"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "bouillon_volaille",
+    "nom": "Bouillon cube de volaille",
+    "ciqualCode": "11174",
+    "prix": 11,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 10,
+    "conditionnement": {
+      "quantite": 10,
+      "unite": "unite"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "boulgour",
+    "nom": "Boulgour",
+    "ciqualCode": "9690",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "cacahuetes",
+    "nom": "Cacahuètes",
+    "ciqualCode": "15001",
+    "prix": 7,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "arachide"
+    ]
+  },
+  {
+    "id": "cacao_poudre",
+    "nom": "Cacao en poudre non sucré",
+    "ciqualCode": "18100",
+    "prix": 15,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "cannelle",
+    "nom": "Cannelle moulue",
+    "ciqualCode": "11025",
+    "prix": 60,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 35,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "champignons_boite",
+    "nom": "Champignons en conserve",
+    "ciqualCode": "20079",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "chapelure",
+    "nom": "Chapelure",
+    "ciqualCode": "7500",
+    "prix": 3.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten"
+    ]
+  },
+  {
+    "id": "chocolat_noir",
+    "nom": "Chocolat noir 70 %",
+    "ciqualCode": "31074",
+    "prix": 12,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 100,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "laitier"
+    ]
+  },
+  {
+    "id": "cinq_epices",
+    "nom": "Mélange cinq-épices",
+    "ciqualCode": "11056",
+    "prix": 70,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 35,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "compote_pomme",
+    "nom": "Compote de pomme sans sucres ajoutés",
+    "ciqualCode": "13038",
+    "prix": 3,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 780,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "concentre_tomate",
+    "nom": "Concentré de tomate",
+    "ciqualCode": "20068",
+    "prix": 5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 140,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "confiture",
+    "nom": "Confiture de fruits",
+    "ciqualCode": "30990",
+    "prix": 5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 350,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "coquillettes",
+    "nom": "Coquillettes",
+    "ciqualCode": "9810",
+    "prix": 1.9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "coriandre_moulue",
+    "nom": "Coriandre moulue",
+    "ciqualCode": "11026",
+    "prix": 40,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 30,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "cornichons",
+    "nom": "Cornichons",
+    "ciqualCode": "11004",
+    "prix": 6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 10,
+    "conditionnement": {
+      "quantite": 350,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "couscous",
+    "nom": "Couscous (semoule de blé)",
+    "ciqualCode": "25029",
+    "prix": 3,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "creme_coco",
+    "nom": "Crème de coco",
+    "ciqualCode": "18041",
+    "prix": 6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "cumin",
+    "nom": "Cumin moulu",
+    "ciqualCode": "11042",
+    "prix": 40,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "curcuma",
+    "nom": "Curcuma",
+    "ciqualCode": "11089",
+    "prix": 45,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "curry_poudre",
+    "nom": "Curry en poudre",
+    "ciqualCode": "11005",
+    "prix": 38,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "dattes",
+    "nom": "Dattes",
+    "ciqualCode": "13011",
+    "prix": 9,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 25,
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "farine_ble",
+    "nom": "Farine de blé T55",
+    "ciqualCode": "9436",
+    "prix": 1.3,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "farine_complete",
+    "nom": "Farine de blé complète",
+    "ciqualCode": "9415",
+    "prix": 2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "flageolets_boite",
+    "nom": "Flageolets en conserve",
+    "ciqualCode": "20508",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "flocons_avoine",
+    "nom": "Flocons d'avoine",
+    "ciqualCode": "32140",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "fusilli",
+    "nom": "Fusilli",
+    "ciqualCode": "9810",
+    "prix": 1.9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "galette_riz",
+    "nom": "Galettes de riz soufflé",
+    "ciqualCode": "7352",
+    "prix": 8,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 9,
+    "conditionnement": {
+      "quantite": 130,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "garam_masala",
+    "nom": "Garam masala",
+    "ciqualCode": "11005",
+    "prix": 55,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "gingembre_moulu",
+    "nom": "Gingembre moulu",
+    "ciqualCode": "11006",
+    "prix": 55,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 30,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "graines_chia",
+    "nom": "Graines de chia",
+    "ciqualCode": "15047",
+    "prix": 16,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": []
+  },
+  {
+    "id": "graines_courge",
+    "nom": "Graines de courge",
+    "ciqualCode": "15064",
+    "prix": 12,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": []
+  },
+  {
+    "id": "graines_lin",
+    "nom": "Graines de lin",
+    "ciqualCode": "15034",
+    "prix": 6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": []
+  },
+  {
+    "id": "graines_sesame",
+    "nom": "Graines de sésame",
+    "ciqualCode": "15010",
+    "prix": 14,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 100,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "sesame"
+    ]
+  },
+  {
+    "id": "graines_tournesol",
+    "nom": "Graines de tournesol",
+    "ciqualCode": "15011",
+    "prix": 7,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": []
+  },
+  {
+    "id": "granola",
+    "nom": "Granola",
+    "ciqualCode": "32108",
+    "prix": 7,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "haricots_blancs_boite",
+    "nom": "Haricots blancs en conserve",
+    "ciqualCode": "20511",
+    "prix": 2.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "haricots_blancs_secs",
+    "nom": "Haricots blancs secs",
+    "ciqualCode": "20501",
+    "prix": 4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "haricots_rouges_boite",
+    "nom": "Haricots rouges en conserve",
+    "ciqualCode": "20524",
+    "prix": 2.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "haricots_rouges_secs",
+    "nom": "Haricots rouges secs",
+    "ciqualCode": "20525",
+    "prix": 4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "harissa",
+    "nom": "Harissa",
+    "ciqualCode": "11112",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 140,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "herbes_provence",
+    "nom": "Herbes de Provence",
+    "ciqualCode": "11060",
+    "prix": 45,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 20,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "huile_coco",
+    "nom": "Huile de coco",
+    "ciqualCode": "16050",
+    "prix": 12,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "huile_colza",
+    "nom": "Huile de colza",
+    "ciqualCode": "17130",
+    "prix": 3.2,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "huile_olive",
+    "nom": "Huile d'olive",
+    "ciqualCode": "17270",
+    "prix": 9.5,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "huile_sesame",
+    "nom": "Huile de sésame",
+    "ciqualCode": "17400",
+    "prix": 14,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": [
+      "sesame"
+    ]
+  },
+  {
+    "id": "huile_tournesol",
+    "nom": "Huile de tournesol",
+    "ciqualCode": "17440",
+    "prix": 2.6,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "ketchup",
+    "nom": "Ketchup",
+    "ciqualCode": "11008",
+    "prix": 3.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 550,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": []
+  },
+  {
+    "id": "lait_coco",
+    "nom": "Lait de coco",
+    "ciqualCode": "18041",
+    "prix": 4.5,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "lasagnes_seches",
+    "nom": "Feuilles de lasagne",
+    "ciqualCode": "9810",
+    "prix": 2.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "laurier",
+    "nom": "Laurier",
+    "ciqualCode": "11053",
+    "prix": 60,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 10,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "lentilles_boite",
+    "nom": "Lentilles en conserve",
+    "ciqualCode": "20510",
+    "prix": 2.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "lentilles_corail",
+    "nom": "Lentilles corail sèches",
+    "ciqualCode": "20535",
+    "prix": 4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "lentilles_vertes_seches",
+    "nom": "Lentilles vertes sèches",
+    "ciqualCode": "20585",
+    "prix": 3.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "levure_chimique",
+    "nom": "Levure chimique",
+    "ciqualCode": "11046",
+    "prix": 14,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 88,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "mais_boite",
+    "nom": "Maïs doux en conserve",
+    "ciqualCode": "20066",
+    "prix": 4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 285,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume",
+      "feculent"
+    ]
+  },
+  {
+    "id": "maizena",
+    "nom": "Fécule de maïs",
+    "ciqualCode": "9510",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "mayonnaise",
+    "nom": "Mayonnaise",
+    "ciqualCode": "11054",
+    "prix": 5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 235,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "oeuf"
+    ]
+  },
+  {
+    "id": "miel",
+    "nom": "Miel",
+    "ciqualCode": "31008",
+    "prix": 11,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 375,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": [
+      "miel"
+    ]
+  },
+  {
+    "id": "miso",
+    "nom": "Miso",
+    "ciqualCode": "20916",
+    "prix": 22,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": [
+      "soja"
+    ]
+  },
+  {
+    "id": "moutarde",
+    "nom": "Moutarde de Dijon",
+    "ciqualCode": "11013",
+    "prix": 5.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 190,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "muesli",
+    "nom": "Muesli",
+    "ciqualCode": "32113",
+    "prix": 5.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "muscade",
+    "nom": "Noix de muscade",
+    "ciqualCode": "11048",
+    "prix": 90,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 30,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "noisettes",
+    "nom": "Noisettes",
+    "ciqualCode": "15004",
+    "prix": 16,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "noix",
+    "nom": "Noix",
+    "ciqualCode": "15005",
+    "prix": 15,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "noix_cajou",
+    "nom": "Noix de cajou",
+    "ciqualCode": "15019",
+    "prix": 17,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 150,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "noix_coco_rapee",
+    "nom": "Noix de coco râpée",
+    "ciqualCode": "15007",
+    "prix": 12,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 125,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "nouilles_chinoises_oeufs",
+    "nom": "Nouilles chinoises aux œufs",
+    "ciqualCode": "9863",
+    "prix": 6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent",
+      "oeuf"
+    ]
+  },
+  {
+    "id": "nouilles_riz",
+    "nom": "Nouilles de riz",
+    "ciqualCode": "9900",
+    "prix": 6.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "nouilles_udon",
+    "nom": "Nouilles udon",
+    "ciqualCode": "9810",
+    "prix": 6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "oignon_poudre",
+    "nom": "Oignon en poudre",
+    "ciqualCode": "20180",
+    "prix": 40,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 50,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "olives_noires",
+    "nom": "Olives noires",
+    "ciqualCode": "13032",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": []
+  },
+  {
+    "id": "olives_vertes",
+    "nom": "Olives vertes",
+    "ciqualCode": "13033",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 200,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": []
+  },
+  {
+    "id": "origan",
+    "nom": "Origan séché",
+    "ciqualCode": "11035",
+    "prix": 50,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 12,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "paprika",
+    "nom": "Paprika",
+    "ciqualCode": "11049",
+    "prix": 30,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 50,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "paprika_fume",
+    "nom": "Paprika fumé",
+    "ciqualCode": "11049",
+    "prix": 38,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 50,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "passata",
+    "nom": "Passata de tomates",
+    "ciqualCode": "20260",
+    "prix": 1.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 700,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "pates_completes",
+    "nom": "Pâtes complètes",
+    "ciqualCode": "9870",
+    "prix": 2.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "penne",
+    "nom": "Penne",
+    "ciqualCode": "9810",
+    "prix": 1.9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "persil_seche",
+    "nom": "Persil séché",
+    "ciqualCode": "11024",
+    "prix": 70,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 15,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "pesto",
+    "nom": "Pesto vert",
+    "ciqualCode": "11179",
+    "prix": 9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 190,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "laitier",
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "piment_poudre",
+    "nom": "Piment en poudre",
+    "ciqualCode": "11088",
+    "prix": 50,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "pistaches",
+    "nom": "Pistaches",
+    "ciqualCode": "15009",
+    "prix": 25,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 150,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruits_a_coque"
+    ]
+  },
+  {
+    "id": "pois_casses",
+    "nom": "Pois cassés secs",
+    "ciqualCode": "20515",
+    "prix": 2.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "pois_chiches_boite",
+    "nom": "Pois chiches en conserve",
+    "ciqualCode": "20532",
+    "prix": 2.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "pois_chiches_secs",
+    "nom": "Pois chiches secs",
+    "ciqualCode": "20516",
+    "prix": 3.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "poivre",
+    "nom": "Poivre noir",
+    "ciqualCode": "11015",
+    "prix": 50,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 50,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "polenta",
+    "nom": "Polenta",
+    "ciqualCode": "9614",
+    "prix": 3,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "pruneaux",
+    "nom": "Pruneaux",
+    "ciqualCode": "13042",
+    "prix": 9,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 10,
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "pst",
+    "nom": "Protéines de soja texturées (poids réhydraté)",
+    "ciqualCode": "20591",
+    "prix": 3.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 750,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "soja",
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "quinoa",
+    "nom": "Quinoa",
+    "ciqualCode": "9340",
+    "prix": 7.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "raisins_secs",
+    "nom": "Raisins secs",
+    "ciqualCode": "13046",
+    "prix": 6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "fruit"
+    ]
+  },
+  {
+    "id": "ras_el_hanout",
+    "nom": "Ras el-hanout",
+    "ciqualCode": "11005",
+    "prix": 60,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "riz_basmati",
+    "nom": "Riz basmati",
+    "ciqualCode": "9119",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "riz_blanc",
+    "nom": "Riz blanc long grain",
+    "ciqualCode": "9100",
+    "prix": 2.3,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "riz_complet",
+    "nom": "Riz complet",
+    "ciqualCode": "9102",
+    "prix": 3,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "riz_rond_risotto",
+    "nom": "Riz rond (risotto)",
+    "ciqualCode": "9100",
+    "prix": 3.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "romarin",
+    "nom": "Romarin séché",
+    "ciqualCode": "11036",
+    "prix": 50,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 20,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "sauce_soja",
+    "nom": "Sauce soja",
+    "ciqualCode": "11104",
+    "prix": 7,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": [
+      "soja",
+      "gluten"
+    ]
+  },
+  {
+    "id": "sauce_tomate",
+    "nom": "Sauce tomate cuisinée",
+    "ciqualCode": "11107",
+    "prix": 3.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "sel",
+    "nom": "Sel fin",
+    "ciqualCode": "11058",
+    "prix": 0.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "semoule",
+    "nom": "Semoule de blé",
+    "ciqualCode": "9610",
+    "prix": 2.2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "sirop_erable",
+    "nom": "Sirop d'érable",
+    "ciqualCode": "31034",
+    "prix": 25,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "spaghetti",
+    "nom": "Spaghetti",
+    "ciqualCode": "9810",
+    "prix": 1.9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "sucre",
+    "nom": "Sucre blanc",
+    "ciqualCode": "31016",
+    "prix": 1.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "sucre_roux",
+    "nom": "Sucre roux",
+    "ciqualCode": "31017",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "sumac",
+    "nom": "Sumac",
+    "ciqualCode": "11049",
+    "prix": 80,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "tagliatelle",
+    "nom": "Tagliatelles",
+    "ciqualCode": "9810",
+    "prix": 2.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "tahini",
+    "nom": "Tahini (purée de sésame)",
+    "ciqualCode": "15203",
+    "prix": 14,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 300,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "sesame"
+    ]
+  },
+  {
+    "id": "thym",
+    "nom": "Thym séché",
+    "ciqualCode": "11038",
+    "prix": 50,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 15,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "tomates_concassees_boite",
+    "nom": "Tomates concassées en boîte",
+    "ciqualCode": "20169",
+    "prix": 1.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "tomates_pelees_boite",
+    "nom": "Tomates pelées en boîte",
+    "ciqualCode": "20048",
+    "prix": 1.7,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 400,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "vermicelles_riz",
+    "nom": "Vermicelles de riz",
+    "ciqualCode": "9900",
+    "prix": 6.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": false,
+    "familles": [
+      "feculent"
+    ]
+  },
+  {
+    "id": "vinaigre_balsamique",
+    "nom": "Vinaigre balsamique",
+    "ciqualCode": "11091",
+    "prix": 7,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "vinaigre_cidre",
+    "nom": "Vinaigre de cidre",
+    "ciqualCode": "11018",
+    "prix": 3.5,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "vinaigre_riz",
+    "nom": "Vinaigre de riz",
+    "ciqualCode": "11018",
+    "prix": 8,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 250,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "vinaigre_vin",
+    "nom": "Vinaigre de vin",
+    "ciqualCode": "11220",
+    "prix": 2.5,
+    "unitePrix": "L",
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "ml"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "za_atar",
+    "nom": "Zaatar",
+    "ciqualCode": "11038",
+    "prix": 70,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 40,
+      "unite": "g"
+    },
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
+  },
+  {
+    "id": "brocoli_surgele",
+    "nom": "Brocoli surgelé",
+    "ciqualCode": "20204",
+    "prix": 3.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "carotte_surgelee",
+    "nom": "Carottes surgelées",
+    "ciqualCode": "20208",
+    "prix": 2.9,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "chou_fleur_surgele",
+    "nom": "Chou-fleur surgelé",
+    "ciqualCode": "20082",
+    "prix": 3.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "courgette_surgelee",
+    "nom": "Courgettes surgelées",
+    "ciqualCode": "20230",
+    "prix": 3.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "epinards_surgeles",
+    "nom": "Épinards surgelés",
+    "ciqualCode": "20083",
+    "prix": 3.6,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 750,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "frites_four_surgelees",
+    "nom": "Pommes de terre en quartiers surgelées",
+    "ciqualCode": "4044",
+    "prix": 3.2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume",
+      "feculent"
+    ]
+  },
+  {
+    "id": "haricots_verts_surgeles",
+    "nom": "Haricots verts surgelés",
+    "ciqualCode": "20070",
+    "prix": 3.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "mais_surgele",
+    "nom": "Maïs surgelé",
+    "ciqualCode": "20233",
+    "prix": 4.2,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume",
+      "feculent"
+    ]
+  },
+  {
+    "id": "petits_pois_surgeles",
+    "nom": "Petits pois surgelés",
+    "ciqualCode": "20084",
+    "prix": 3.4,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume",
+      "legumineuse"
+    ]
+  },
+  {
+    "id": "poelee_legumes_surgelee",
+    "nom": "Poêlée de légumes surgelée",
+    "ciqualCode": "20262",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume"
+    ]
+  },
+  {
+    "id": "baguette",
+    "nom": "Baguette",
+    "ciqualCode": "7001",
+    "prix": 3.6,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 250,
+    "rayon": "boulangerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "pain_burger",
+    "nom": "Pain à burger",
+    "ciqualCode": "7259",
+    "prix": 5.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 70,
+    "conditionnement": {
+      "quantite": 4,
+      "unite": "unite"
+    },
+    "rayon": "boulangerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "pain_complet",
+    "nom": "Pain complet",
+    "ciqualCode": "7110",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 30,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "boulangerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "pain_mie_complet",
+    "nom": "Pain de mie complet",
+    "ciqualCode": "7111",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 28,
+    "conditionnement": {
+      "quantite": 500,
+      "unite": "g"
+    },
+    "rayon": "boulangerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "pain_pita",
+    "nom": "Pain pita",
+    "ciqualCode": "7180",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 60,
+    "conditionnement": {
+      "quantite": 6,
+      "unite": "unite"
+    },
+    "rayon": "boulangerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  },
+  {
+    "id": "tortilla_ble",
+    "nom": "Tortilla de blé",
+    "ciqualCode": "7815",
+    "prix": 4.5,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 40,
+    "conditionnement": {
+      "quantite": 8,
+      "unite": "unite"
+    },
+    "rayon": "boulangerie",
+    "placard": false,
+    "familles": [
+      "gluten",
+      "feculent"
+    ]
+  }
+]
