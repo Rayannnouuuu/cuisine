@@ -65,42 +65,49 @@ function creneauxLibres(ctx: ContextePlan, aj: AjustementsJour, occupes: readonl
     && aj.mangeAilleurs[c] === undefined && !occupes.some((m) => m.creneau === c));
 }
 
-/** Cuisson conservée d'un jour non approvisionné, qui peut encore recevoir des portions (mode nocturne, C2). */
+/**
+ * Cuisson qui peut encore placer des portions : lot existant à qui il manque des portions déjà achetées, ou cuisson
+ * d'un jour à planifier qui a encore de la place (mode nocturne, C2).
+ */
 interface Lot {
-  cuisson: RepasPlanifie; recette: Recette; prep: Preparation | undefined; id: string | undefined;
-  limite: string; capacite: number; portions: RepasPlanifie[]; absentes: number; prolonge: boolean;
+  cuisson: RepasPlanifie; recette: Recette; id: string | undefined;
+  limite: string; capacite: number; portions: RepasPlanifie[]; prolonge: boolean;
 }
 
 /**
- * Planifie `dates` (§4.4, §4.11).
+ * Planifie `dates` (§4.4, §4.11). `historique` : repas avant dates[0], au moins sur la fenêtre de conservation.
  * - Jour approvisionné : figé, il reprend ses repas conservés.
  * - Autre jour : ses repas conservés sont imposés et ses créneaux libres planifiés ; sans créneau libre, il est
  *   repris tel quel, sans relâchements ni avertissements (l'appelant garde ceux déjà enregistrés).
- * - Avant de planifier un jour, chaque cuisson conservée d'un jour non approvisionné de `dates` qui a encore de la
- *   place (moins de min(portionsParCuisson, portionsMax) portions, jour dans sa fenêtre) y place une portion, par
- *   ordre chronologique des cuissons ; une cuisson seule devient alors une préparation (mode nocturne).
+ * - Avant de planifier un jour, par ordre chronologique des cuissons, chaque lot y place une portion s'il le peut
+ *   (créneau principal libre, mêmes règles que les nouvelles portions) : une cuisson d'un jour à planifier qui a
+ *   moins de min(portionsParCuisson, portionsMax) portions (une cuisson seule devient une préparation), ou une
+ *   préparation gardée dont des portions achetées ne sont plus dans les conserves (jour recalculé).
  * - Chaque nouvelle cuisson place ses portions sur les jours suivants, déjeuners emportés d'abord.
- * Préparations renvoyées : celles d'entrée encore portées par une cuisson des conserves ou de l'historique
- * (prolongées le cas échéant), puis les nouvelles, aux identifiants uniques. Un reste conservé dont la préparation
- * n'est pas gardée est écarté et son créneau replanifié, sauf sur un jour approvisionné.
+ * Préparations renvoyées : celles d'entrée encore portées par une cuisson des conserves ou de l'historique, facteurs
+ * recalculés sur leurs portions présentes, puis les nouvelles, aux identifiants uniques. Un reste conservé dont la
+ * préparation n'est pas gardée est écarté et son créneau replanifié, sauf sur un jour approvisionné.
  */
 export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHorizon {
   const recettes = new Map(ctx.recettes.map((r) => [r.id, r]));
   const appro = e.joursApprovisionnes ?? new Set<string>();
   const aPlanifier = new Set(e.dates.filter((d) => !appro.has(d)));
-  const portees = new Set([...e.historique, ...e.conserves]
-    .flatMap((m) => (m.origine === 'cuisine' && m.preparationId !== undefined ? [m.preparationId] : [])));
+  const cuissons = new Map<string, RepasPlanifie>();
+  for (const m of [...e.historique, ...e.conserves]) {
+    if (m.origine === 'cuisine' && m.preparationId !== undefined && !cuissons.has(m.preparationId)) cuissons.set(m.preparationId, m);
+  }
   const gardees = new Map<string, Preparation>();
-  for (const p of e.preparations) if (portees.has(p.id) && !gardees.has(p.id)) gardees.set(p.id, p);
+  for (const p of e.preparations) if (cuissons.has(p.id) && !gardees.has(p.id)) gardees.set(p.id, p);
   const conserves = e.conserves.filter((m) => m.origine !== 'reste' || appro.has(m.date) || gardees.has(m.preparationId ?? ''));
   const pris = new Set(gardees.keys());
   const places = new Map<string, RepasPlanifie[]>();
   const placer = (p: RepasPlanifie): void => { places.set(p.date, [...(places.get(p.date) ?? []), p]); };
   const fixes = (d: string): RepasPlanifie[] => [...conserves.filter((m) => m.date === d), ...(places.get(d) ?? [])];
   const connus = [...e.historique, ...conserves];
-  const lots = conserves
-    .filter((m) => m.origine === 'cuisine' && m.statut === 'prevu' && CRENEAUX_PRINCIPAUX.includes(m.creneau) && aPlanifier.has(m.date))
-    .sort(chronologique).flatMap(lotDe);
+  const lots = [
+    ...[...gardees.keys()].flatMap((id) => cuissons.get(id) ?? []),
+    ...conserves.filter((m) => m.origine === 'cuisine' && m.preparationId === undefined && aPlanifier.has(m.date)),
+  ].sort(chronologique).flatMap(lotDe);
   const nouvelles: Preparation[] = [];
   const jours: PlanJour[] = [];
   const vus: RepasPlanifie[] = [...e.historique];
@@ -124,17 +131,15 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     vus.push(...jour.repas);
   }
 
+  const placees = [...places.values()].flat();
+  const facteursDe = (cuisson: RepasPlanifie, id: string): number[] => [cuisson.facteur, ...[...connus, ...placees]
+    .filter((m) => m.origine === 'reste' && m.preparationId === id).sort(chronologique).map((m) => m.facteur)];
   const liens = new Map<RepasPlanifie, string>();
-  const prolongees = new Map<string, Preparation>();
-  for (const lot of lots.filter((l) => l.prolonge)) {
+  for (const lot of lots.filter((l) => l.prolonge && l.cuisson.preparationId === undefined)) {
     const id = lot.id as string;
-    const anciens = lot.prep?.facteurs.slice(1, 1 + lot.absentes) ?? [];
-    const facteurs = [lot.cuisson.facteur, ...anciens, ...[...lot.portions].sort(chronologique).map((p) => p.facteur)];
-    if (lot.prep) prolongees.set(id, { ...lot.prep, facteurs });
-    else {
-      liens.set(lot.cuisson, id);
-      nouvelles.push({ id, recetteId: lot.recette.id, dateCuisson: lot.cuisson.date, facteurs, dateLimite: lot.limite });
-    }
+    liens.set(lot.cuisson, id);
+    const facteurs = facteursDe(lot.cuisson, id);
+    nouvelles.push({ id, recetteId: lot.recette.id, dateCuisson: lot.cuisson.date, facteurs, dateLimite: lot.limite });
   }
   const lier = (m: RepasPlanifie): RepasPlanifie => {
     const id = liens.get(m);
@@ -142,25 +147,28 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
   };
   return {
     jours: jours.map((j) => (j.repas.some((m) => liens.has(m)) ? { ...j, repas: j.repas.map(lier) } : j)),
-    preparations: [...[...gardees.values()].map((p) => prolongees.get(p.id) ?? p), ...nouvelles],
+    preparations: [
+      ...[...gardees.values()].map((p) => ({ ...p, facteurs: facteursDe(cuissons.get(p.id) as RepasPlanifie, p.id) })),
+      ...nouvelles,
+    ],
   };
 
   function lotDe(m: RepasPlanifie): Lot[] {
     const r = recettes.get(m.recetteId);
-    const regles = r && reglesRestes(ctx, r);
     const prep = m.preparationId === undefined ? undefined : gardees.get(m.preparationId);
-    if (!r || !regles || (m.preparationId !== undefined && !prep)) return [];
+    const regles = r && reglesRestes(ctx, r);
     const portions = prep ? connus.filter((x) => x.origine === 'reste' && x.preparationId === prep.id) : [];
-    return [{
-      cuisson: m, recette: r, prep, id: prep?.id, limite: prep?.dateLimite ?? ajouterJours(m.date, regles.fenetre),
-      capacite: regles.portions, portions, absentes: prep ? Math.max(0, prep.facteurs.length - 1 - portions.length) : 0,
-      prolonge: false,
-    }];
+    const extensible = regles !== undefined && aPlanifier.has(m.date) && m.statut === 'prevu' && CRENEAUX_PRINCIPAUX.includes(m.creneau);
+    const cuite = m.statut === 'prevu' || m.statut === 'mange';
+    const capacite = extensible ? regles.portions : (prep?.facteurs.length ?? 0);
+    const limite = prep?.dateLimite ?? (regles ? ajouterJours(m.date, regles.fenetre) : m.date);
+    if (!r || !cuite || 1 + portions.length >= capacite) return [];
+    return [{ cuisson: m, recette: r, id: prep?.id, limite, capacite, portions, prolonge: false }];
   }
 
   /** Place une portion du lot sur `d` si la cuisson précède `d`, qu'il reste de la place et un créneau principal libre. */
   function prolonger(lot: Lot, d: string, aj: AjustementsJour): void {
-    if (lot.cuisson.date >= d || d > lot.limite || 1 + lot.absentes + lot.portions.length >= lot.capacite) return;
+    if (lot.cuisson.date >= d || d > lot.limite || 1 + lot.portions.length >= lot.capacite) return;
     if (lot.portions.some((p) => p.date === d)) return;
     const id = lot.id ?? idPreparation(`${lot.recette.id}@${lot.cuisson.date}`, pris);
     for (const c of CRENEAUX_PRINCIPAUX) {

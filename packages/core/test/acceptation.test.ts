@@ -62,6 +62,7 @@ describe.each(CAS)('profil $nom : 30 jours sur les vraies données', (c) => {
   });
 
   it('planifie 30 jours de 4 repas', () => {
+    expect(verifierHorizon(h)).toEqual([]);
     expect(h.jours).toHaveLength(30);
     for (const j of h.jours) {
       expect(j.avertissements, j.date).toEqual([]);
@@ -175,6 +176,7 @@ describe('critère 4 : non-vacuité', () => {
     };
     const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
     const repas = h.jours.flatMap((j) => j.repas);
+    expect(verifierHorizon(h)).toEqual([]);
     expect(repas.length).toBeGreaterThan(0);
     expect(repas.filter((m) => m.recetteId === 'plat-poisson-test' || m.recetteId === 'plat-fruits-de-mer-test')).toEqual([]);
   });
@@ -317,6 +319,7 @@ describe('C1 (exp2 E7/E8) : l’API d’un jour isolé ne laisse jamais de reste
   const avec = (j: PlanJour): PlanHorizon => ({ ...h, jours: h.jours.map((x, i) => (i === idx ? j : x)) });
 
   it('« Autre chose » (remplacerRepas) sur la cuisson', () => {
+    expect(verifierHorizon(h)).toEqual([]);
     expect(idx).toBeGreaterThanOrEqual(0);
     expect(verifierHorizon(avec(remplacerRepas(ctx(), jour, cuisson.creneau, histo).jour))).toEqual([]);
   });

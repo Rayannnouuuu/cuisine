@@ -192,10 +192,12 @@ describe('remplacerDansHorizon', () => {
     expect(plusTard).not.toContain(nouveau.recetteId);
     expect(r.horizon.jours.slice(1)).toEqual(H.jours.slice(1));
     expect(r.horizon.preparations).toEqual(H.preparations);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
   });
 
   it('repas non prévu : horizon inchangé, repas_non_modifiable', () => {
     const h = changerStatutRepas(ctxE(), H, D0, 'dejeuner', 'mange', []).horizon;
+    expect(verifierHorizon(h)).toEqual([]);
     const r = remplacerDansHorizon(ctxE(), h, D0, 'dejeuner', []);
     expect(r).toEqual({ horizon: h, achatsEnPlus: [], avertissements: ['repas_non_modifiable:dejeuner'] });
   });
@@ -213,12 +215,15 @@ describe('remplacerDansHorizon', () => {
     const r = remplacerDansHorizon(ctxE(), casse, D2, 'dejeuner', []);
     expect(de(r.horizon, D2, 'dejeuner')?.origine).toBe('cuisine');
     expect(r.avertissements).toEqual([]);
+    // seule reste l'incohérence de l'entrée : la cuisson de mercredi pointe vers la préparation retirée
+    expect(verifierHorizon(r.horizon)).toEqual([`cuisson_sans_preparation:${D1}:diner`]);
   });
 
   it('ne mute pas ses entrées ; est déterministe ; date inconnue : erreur', () => {
     const copie = structuredClone(H);
     const a = remplacerDansHorizon(ctxE(), H, D1, 'diner', []);
     expect(H).toEqual(copie);
+    expect(verifierHorizon(a.horizon)).toEqual([]);
     expect(remplacerDansHorizon(ctxE(), H, D1, 'diner', [])).toEqual(a);
     expect(() => remplacerDansHorizon(ctxE(), H, '2026-12-25', 'diner', [])).toThrow(/2026-12-25/);
   });
@@ -248,6 +253,8 @@ describe('regenererJourDansHorizon', () => {
       .map((l) => l.ingredientId).filter((i) => !ING.get(i)?.placard && !achetes.has(i)))];
     expect(r.achatsEnPlus).toEqual(attendus);
     expect(sans.achatsEnPlus).toEqual([]);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+    expect(verifierHorizon(sans.horizon)).toEqual([]);
   });
 });
 
@@ -265,6 +272,7 @@ describe('changerStatutRepas', () => {
     const mange = changerStatutRepas(ctxE(), H, D1, 'diner', 'mange', []);
     expect(mange.horizon.preparations).toEqual(H.preparations);
     expect(de(mange.horizon, D2, 'dejeuner')).toEqual(de(H, D2, 'dejeuner'));
+    expect(verifierHorizon(mange.horizon)).toEqual([]);
     const off = changerStatutRepas(ctxE(), H, D2, 'dejeuner', 'desactive', []);
     expect(de(off.horizon, D2, 'dejeuner')).toEqual({ ...(de(H, D2, 'dejeuner') as RepasPlanifie), statut: 'desactive' });
     expect(off.horizon.preparations).toEqual(H.preparations);
