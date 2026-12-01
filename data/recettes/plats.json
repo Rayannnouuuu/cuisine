@@ -5710,5 +5710,5926 @@
     "portionsMax": 1,
     "conservationJours": 0,
     "source": "amorcage"
+  },
+  {
+    "id": "plat-dhal-lentilles-corail-epinards-riz",
+    "nom": "Dhal de lentilles corail, épinards et riz basmati",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "lentilles_corail",
+        "quantite": 85,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_basmati",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 140,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curry_poudre",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et le gingembre dans l'huile, 3 minutes.",
+      "Ajouter le curry, le curcuma, les lentilles rincées, les tomates et 400 ml d'eau.",
+      "Cuire 15 minutes à feu moyen, ajouter les épinards 3 minutes avant la fin.",
+      "Cuire le riz basmati à l'eau salée.",
+      "Servir le dhal sur le riz avec le fromage blanc et la coriandre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-chili-vegetarien-haricots-rouges-patate-douce",
+    "nom": "Chili végétarien aux haricots rouges et patate douce",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_rouges_boite",
+        "quantite": 135,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "patate_douce",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_noirs_boite",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "mais_boite",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "piment_poudre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et le poivron en dés dans l'huile, 4 minutes.",
+      "Ajouter les épices, la patate douce en petits dés et les tomates.",
+      "Ajouter les haricots égouttés, le maïs et 100 ml d'eau.",
+      "Couvrir et laisser mijoter 20 minutes.",
+      "Servir avec une cuillère de skyr."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mexicaine",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-salade-lentilles-feta-betterave",
+    "nom": "Salade de lentilles, feta et betterave",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 190,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "feta",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "betterave_cuite",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate_cerise",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_vin",
+        "quantite": 10,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Cuire l'œuf 10 minutes dans l'eau bouillante puis le refroidir et l'écaler.",
+      "Préparer la vinaigrette avec la moutarde, le vinaigre, l'huile et l'échalote hachée.",
+      "Mélanger les lentilles égouttées, la betterave en dés, les tomates et la salade.",
+      "Ajouter la feta émiettée et l'œuf en quartiers.",
+      "Napper de vinaigrette, parsemer de persil et servir avec le pain complet."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-pois-chiches-epinards-tomate-oeuf-poche",
+    "nom": "Pois chiches aux épinards, tomate et skyr",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 210,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 95,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 140,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_vin",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon et l'ail dans l'huile avec le cumin et le paprika fumé, 3 minutes.",
+      "Ajouter les tomates et les épinards surgelés, cuire 5 minutes.",
+      "Ajouter les pois chiches égouttés et le vinaigre, mijoter 7 minutes.",
+      "Servir avec le skyr nature en cuillère.",
+      "Accompagner du pain complet."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "espagnole",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-falafels-poeles-houmous-salade",
+    "nom": "Falafels poêlés, houmous et salade fraîcheur",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 140,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "farine_pois_chiche",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_pita",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_moulue",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Écraser grossièrement les pois chiches avec le persil, l'ail, le cumin, la coriandre et la farine, saler.",
+      "Former 6 boulettes aplaties.",
+      "Les dorer 4 minutes de chaque côté dans l'huile à feu moyen.",
+      "Couper la tomate, le concombre, l'oignon et la salade, assaisonner de citron.",
+      "Servir avec le houmous, le yaourt nature et le pita réchauffé."
+    ],
+    "tempsPreparationMin": 15,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-bowl-houmous-boulgour-pois-chiches",
+    "nom": "Bowl houmous, boulgour et légumes croquants",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "boulgour",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "chou_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sumac",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser de l'eau bouillante salée sur le boulgour, couvrir 10 minutes.",
+      "Râper la carotte, émincer le chou rouge, couper le concombre et la tomate.",
+      "Réchauffer les pois chiches avec le sumac et un filet d'huile.",
+      "Dresser le boulgour, les légumes, les pois chiches et le houmous.",
+      "Ajouter le skyr, le persil et le jus de citron."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-salade-haricots-blancs-tomate-basilic",
+    "nom": "Salade de haricots blancs, tomate, basilic et mozzarella",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 230,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "mozzarella",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 250,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "roquette",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "basilic_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_balsamique",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Égoutter et rincer les haricots blancs.",
+      "Couper les tomates en dés, émincer l'oignon, couper la mozzarella en cubes.",
+      "Mélanger avec la roquette et le basilic.",
+      "Assaisonner d'huile, de vinaigre balsamique, d'origan, de sel et de poivre.",
+      "Servir avec le pain complet."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-soupe-repas-pois-casses-carottes",
+    "nom": "Soupe-repas de pois cassés, carottes et poireau",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_casses",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 1.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poireau",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pomme_de_terre",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "bouillon_legumes",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "thym",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "laurier",
+        "quantite": 0.5,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, le poireau et les carottes en rondelles dans l'huile, 5 minutes.",
+      "Ajouter les pois cassés rincés, la pomme de terre en dés, le bouillon, le thym et le laurier.",
+      "Couvrir de 800 ml d'eau et cuire 25 minutes à frémissement.",
+      "Écraser légèrement à la fourchette.",
+      "Servir avec le yaourt grec et le pain complet."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 30,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-lentilles-vertes-carottes-curcuma-yaourt",
+    "nom": "Lentilles vertes, carottes au curcuma et yaourt",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "lentilles_vertes_seches",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 9,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les lentilles dans de l'eau bouillante non salée 20 minutes.",
+      "Faire revenir l'oignon, l'ail et les carottes en rondelles dans l'huile avec le curcuma et le cumin, 8 minutes.",
+      "Ajouter les épinards, cuire 4 minutes.",
+      "Mélanger aux lentilles égouttées.",
+      "Servir avec le yaourt, la coriandre et un filet de citron."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-curry-pois-chiches-patate-douce-coco",
+    "nom": "Curry de pois chiches, patate douce et lait de coco",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 155,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "patate_douce",
+        "quantite": 155,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_basmati",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_coco",
+        "quantite": 30,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 115,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curry_poudre",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et le gingembre dans un peu d'eau, 3 minutes, puis ajouter le curry.",
+      "Ajouter la patate douce en dés, les tomates, le lait de coco et 150 ml d'eau.",
+      "Cuire 12 minutes, ajouter les pois chiches et les épinards, cuire 8 minutes.",
+      "Cuire le riz basmati à l'eau salée.",
+      "Servir avec une cuillère de skyr et la coriandre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-arroz-frijoles-haricots-noirs-poivrons",
+    "nom": "Riz aux haricots noirs, poivrons et fromage blanc",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_noirs_boite",
+        "quantite": 185,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_blanc",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 110,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "mais_boite",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron_vert",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et les poivrons en dés dans l'huile, 5 minutes.",
+      "Ajouter le riz, le cumin, le paprika et 150 ml d'eau, cuire 12 minutes à couvert.",
+      "Ajouter les haricots noirs, le maïs et la tomate en dés, chauffer 4 minutes.",
+      "Servir avec le fromage blanc.",
+      "Terminer par le citron vert et la coriandre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mexicaine",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-minestrone-haricots-blancs-pates",
+    "nom": "Minestrone repas aux haricots blancs",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "coquillettes",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "parmesan",
+        "quantite": 13,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 1.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "celeri_branche",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 170,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "basilic_seche",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, la carotte, le céleri et la courgette en dés dans l'huile, 6 minutes.",
+      "Ajouter l'ail, les tomates, l'origan, le basilic et 600 ml d'eau.",
+      "Cuire 10 minutes, puis ajouter les haricots blancs, les épinards et les coquillettes.",
+      "Cuire encore 8 minutes.",
+      "Servir avec le parmesan râpé et le pain complet."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-salade-pois-chiches-concombre-menthe",
+    "nom": "Salade de pois chiches, concombre, menthe et skyr",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 205,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 115,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_pita",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sumac",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "olives_noires",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Égoutter les pois chiches.",
+      "Couper le concombre, la tomate et l'oignon en petits dés.",
+      "Mélanger avec les herbes ciselées, les olives et les pois chiches.",
+      "Assaisonner d'huile, de citron, de sumac, de sel et de poivre.",
+      "Servir avec le skyr nature et le pita."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "turque",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-koshari-lentilles-riz-pois-chiches",
+    "nom": "Koshari de lentilles, riz et pois chiches",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "lentilles_vertes_seches",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_blanc",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "coquillettes",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_vin",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "piment_poudre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les lentilles 18 minutes dans l'eau bouillante.",
+      "Ajouter le riz et les coquillettes les 10 dernières minutes de cuisson, puis égoutter.",
+      "Faire revenir l'oignon émincé dans l'huile jusqu'à ce qu'il soit doré, 8 minutes.",
+      "Cuire l'ail, le cumin, le piment, la carotte, le poivron et les tomates 10 minutes pour la sauce.",
+      "Dresser lentilles, riz et pâtes, les pois chiches, la sauce, l'oignon et le fromage blanc ; ajouter le vinaigre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "egyptienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-ragout-haricots-rouges-aubergine-tomate",
+    "nom": "Ragoût de haricots rouges, aubergine et tomate",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_rouges_boite",
+        "quantite": 170,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "boulgour",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 85,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "aubergine",
+        "quantite": 250,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 170,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concentre_tomate",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et l'aubergine en dés dans l'huile, 8 minutes.",
+      "Ajouter le poivron, le paprika, le concentré et les tomates.",
+      "Ajouter les haricots rouges et 100 ml d'eau, mijoter 15 minutes.",
+      "Cuire le boulgour à l'eau bouillante salée 10 minutes.",
+      "Servir avec le yaourt grec et la menthe."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "turque",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-dal-pois-casses-gingembre-riz-complet",
+    "nom": "Dal de pois cassés au gingembre et riz complet",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_casses",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_complet",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 95,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 140,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "garam_masala",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Rincer les pois cassés et les cuire 25 minutes dans 500 ml d'eau avec le curcuma.",
+      "Faire revenir l'oignon, l'ail et le gingembre dans l'huile, ajouter le garam masala et la carotte râpée.",
+      "Ajouter les tomates et les épinards, cuire 8 minutes.",
+      "Mélanger aux pois cassés.",
+      "Servir sur le riz complet cuit à l'eau salée, avec le fromage blanc."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 30,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-wrap-haricots-noirs-avocat-mais",
+    "nom": "Wrap haricots noirs, avocat, maïs et fromage blanc",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_noirs_boite",
+        "quantite": 145,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tortilla_ble",
+        "quantite": 1.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "avocat",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "mais_boite",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron_vert",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Réchauffer les haricots noirs avec le cumin et le maïs, 4 minutes, puis les écraser grossièrement.",
+      "Couper la tomate, le poivron, l'oignon et l'avocat.",
+      "Réchauffer les tortillas à sec.",
+      "Garnir de haricots, de légumes, de salade et de fromage blanc.",
+      "Ajouter le citron vert et la coriandre, rouler serré."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mexicaine",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-salade-quinoa-pois-chiches-poivrons",
+    "nom": "Salade de quinoa, pois chiches et poivrons grillés",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "quinoa",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "feta",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_jaune",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate_cerise",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "roquette",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire le quinoa 12 minutes à l'eau bouillante salée, égoutter.",
+      "Poêler les poivrons et la courgette en dés dans un peu d'huile, 8 minutes.",
+      "Mélanger le quinoa, les légumes, les pois chiches, les tomates cerises et la roquette.",
+      "Ajouter la feta émiettée, l'origan et la menthe.",
+      "Assaisonner d'huile et de citron, servir avec le yaourt."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 12,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-pates-pois-chiches-epinards-citron",
+    "nom": "Pasta e ceci : pâtes, pois chiches et épinards",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 145,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pates_completes",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ricotta",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "romarin",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "parmesan",
+        "quantite": 9,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et le romarin dans l'huile, 3 minutes.",
+      "Ajouter les tomates, les épinards et la moitié des pois chiches, mijoter 8 minutes puis écraser grossièrement.",
+      "Cuire les pâtes complètes à l'eau salée.",
+      "Mélanger les pâtes, la sauce et le reste des pois chiches.",
+      "Servir avec la ricotta en cuillères et le parmesan."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-chili-blanc-haricots-blancs-mais",
+    "nom": "Chili blanc aux haricots blancs, maïs et poivron",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 215,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_blanc",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 95,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "mais_boite",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "piment_poudre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "bouillon_legumes",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et les poivrons en dés dans l'huile, 5 minutes.",
+      "Ajouter le cumin, l'origan et le piment.",
+      "Ajouter les haricots blancs, le maïs, les épinards, le bouillon et 250 ml d'eau.",
+      "Mijoter 12 minutes.",
+      "Servir avec le riz cuit à l'eau salée et le skyr."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-tofu-curry-coco-legumes-riz",
+    "nom": "Curry de tofu, lait de coco et légumes",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_complet",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_coco",
+        "quantite": 30,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poelee_legumes_surgelee",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pak_choi",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curry_poudre",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 11,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "citron_vert",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire le riz complet à l'eau salée.",
+      "Dorer le tofu en cubes dans l'huile 6 minutes, le réserver.",
+      "Faire revenir l'oignon, l'ail, le gingembre et le curry, ajouter les légumes surgelés et le poivron.",
+      "Verser le lait de coco et 100 ml d'eau, ajouter le chou émincé et les edamame, cuire 6 minutes.",
+      "Remettre le tofu, ajouter la sauce soja et le citron vert, servir sur le riz."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "thailandaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-tofu-brouille-epinards-pois-chiches",
+    "nom": "Tofu brouillé aux épinards, pois chiches et tomates",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "levure_boulanger",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ciboulette_fraiche",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Émietter le tofu à la fourchette.",
+      "Faire revenir l'oignon et les champignons émincés dans l'huile, 4 minutes.",
+      "Ajouter le tofu, le curcuma, le paprika fumé, la levure, les épinards et les pois chiches, cuire 5 minutes.",
+      "Griller le pain complet.",
+      "Servir avec la tomate en tranches et la ciboulette."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-tempeh-orek-haricots-verts-riz",
+    "nom": "Tempeh sauté, haricots verts et riz complet",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tempeh",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_complet",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_verts_surgeles",
+        "quantite": 170,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 20,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 7,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "piment_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_moulue",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire le riz complet à l'eau salée.",
+      "Couper le tempeh et le tofu en dés et les faire dorer dans l'huile 6 minutes.",
+      "Ajouter l'oignon, l'ail, le piment, les haricots verts, la carotte et le poivron, sauter 6 minutes avec un peu d'eau.",
+      "Ajouter la sauce soja, le miel et la coriandre, glacer 1 minute.",
+      "Servir avec le riz et les edamame décongelés."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 12,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indonesienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tempeh",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-tofu-facon-mapo-aubergine-riz",
+    "nom": "Tofu façon mapo à l'aubergine et au riz",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_blanc",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_rouges_boite",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_sesame",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "aubergine",
+        "quantite": 250,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 15,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "miso",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "piment_poudre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "maizena",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Cuire le riz à l'eau salée.",
+      "Faire dorer l'aubergine en dés dans l'huile de sésame 6 minutes.",
+      "Ajouter l'oignon, le poivron, l'ail, le gingembre et le piment.",
+      "Ajouter le tofu en cubes, les haricots, le miso et la sauce soja diluée dans 100 ml d'eau avec la maïzena, mijoter 5 minutes.",
+      "Servir sur le riz."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "chinoise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-bowl-tofu-grille-miso-edamame",
+    "nom": "Bowl de tofu grillé au miso, riz et edamame",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 165,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_complet",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "miso",
+        "quantite": 12,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_sesame",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "chou_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "radis",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_riz",
+        "quantite": 10,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_sesame",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Cuire le riz complet à l'eau salée.",
+      "Mélanger le miso, la sauce soja et un peu d'eau, enrober le tofu en tranches.",
+      "Le dorer 3 à 4 minutes de chaque côté dans l'huile de sésame.",
+      "Râper la carotte, émincer le chou rouge, trancher le concombre et les radis, assaisonner de vinaigre de riz.",
+      "Dresser le riz, les légumes, les edamame et le tofu, parsemer de sésame."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 12,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "japonaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-salade-vermicelles-soja-tofu-edamame",
+    "nom": "Salade de vermicelles de soja, tofu et edamame",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "vermicelles_soja",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_sesame",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron_vert",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 20,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "piment_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tremper les vermicelles dans l'eau bouillante 4 minutes, rincer à l'eau froide.",
+      "Dorer le tofu en cubes 5 minutes dans l'huile de sésame.",
+      "Râper la carotte et couper le concombre en bâtonnets.",
+      "Mélanger le jus de citron vert, la sauce soja et le piment haché.",
+      "Assembler vermicelles, edamame, légumes, herbes et tofu, napper de sauce."
+    ],
+    "tempsPreparationMin": 12,
+    "tempsCuissonMin": 5,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "vietnamienne",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-burger-tempeh-patate-douce-poele",
+    "nom": "Burger de tempeh, frites de patate douce poêlées",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tempeh",
+        "quantite": 95,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_burger",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "patate_douce",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_rouges_boite",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cornichons",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ketchup",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper la patate douce en bâtonnets et les cuire à la poêle couverte avec l'huile et le paprika, 12 minutes en remuant.",
+      "Faire dorer le tempeh en tranches fines 4 minutes de chaque côté.",
+      "Toaster le pain burger.",
+      "Garnir de moutarde, de tempeh, de tomate, d'oignon, de cornichons et de salade.",
+      "Servir avec les frites et les haricots rouges réchauffés."
+    ],
+    "tempsPreparationMin": 15,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tempeh",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-tofu-chermoula-semoule-legumes",
+    "nom": "Tofu à la chermoula, semoule et légumes rôtis à la poêle",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "semoule",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mélanger l'ail écrasé, le persil, la coriandre, le cumin, le paprika, le citron et un peu d'huile pour la chermoula.",
+      "Enrober le tofu en cubes et le laisser mariner 5 minutes.",
+      "Gonfler la semoule dans l'eau chaude salée.",
+      "Dorer le tofu 6 minutes, puis le réserver.",
+      "Poêler les légumes en dés avec les pois chiches 8 minutes, servir avec la semoule et le tofu."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "marocaine",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-halloumi-grille-boulgour-legumes",
+    "nom": "Halloumi grillé, boulgour et légumes d'été",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "halloumi",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "boulgour",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_jaune",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "za_atar",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser de l'eau bouillante salée sur le boulgour, couvrir 10 minutes.",
+      "Poêler la courgette et le poivron en dés 7 minutes avec les pois chiches.",
+      "Couper la tomate, le concombre et les herbes.",
+      "Griller le halloumi en tranches 2 minutes de chaque côté avec le za'atar.",
+      "Mélanger le boulgour, les légumes et le citron, poser le halloumi dessus."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 12,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-gratin-poele-ricotta-epinards-pates",
+    "nom": "Pâtes poêlées à la ricotta, épinards et tomates",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "ricotta",
+        "quantite": 85,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pates_completes",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 105,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 170,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "muscade",
+        "quantite": 0.5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "parmesan",
+        "quantite": 9,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "basilic_seche",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les pâtes complètes à l'eau bouillante salée.",
+      "Faire revenir l'oignon et l'ail dans l'huile, ajouter les épinards, les tomates et les lentilles, cuire 8 minutes.",
+      "Hors du feu, incorporer la ricotta, la muscade et le basilic.",
+      "Mélanger aux pâtes avec un peu d'eau de cuisson.",
+      "Servir avec le parmesan râpé."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-salade-grecque-quinoa-feta-haricots",
+    "nom": "Salade grecque au quinoa, feta et haricots blancs",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "feta",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "quinoa",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 140,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "olives_noires",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_vin",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire le quinoa 12 minutes à l'eau bouillante salée, puis le refroidir.",
+      "Couper le concombre, la tomate, le poivron et l'oignon.",
+      "Mélanger avec les haricots blancs et les olives.",
+      "Ajouter le quinoa et la feta en dés.",
+      "Assaisonner d'huile, de vinaigre, d'origan et de menthe."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 12,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "grecque",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-bowl-yaourt-grec-lentilles-concombre",
+    "nom": "Bowl froid de lentilles, yaourt grec et concombre",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 195,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_pita",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Écraser l'ail et le mélanger au yaourt grec et au skyr avec le citron.",
+      "Couper le concombre, la tomate et l'oignon en dés.",
+      "Mélanger les lentilles avec les légumes et les herbes ciselées.",
+      "Verser le yaourt dans un bol, déposer la salade de lentilles dessus.",
+      "Parsemer de paprika, arroser d'huile et servir avec le pita."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "turque",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-gnocchis-poeles-tomates-mozzarella",
+    "nom": "Gnocchis poêlés, tomates, haricots blancs et mozzarella",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "gnocchi",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "mozzarella",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 110,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "basilic_seche",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les gnocchis dans l'eau bouillante jusqu'à ce qu'ils remontent, les égoutter.",
+      "Les dorer à la poêle avec l'huile 5 minutes.",
+      "Ajouter l'oignon, l'ail, la tomate en dés, les épinards et les haricots blancs, cuire 6 minutes.",
+      "Ajouter la mozzarella en dés, le basilic et l'origan.",
+      "Couvrir 2 minutes pour la faire fondre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-quesadillas-haricots-noirs-fromage",
+    "nom": "Quesadillas aux haricots noirs, poivrons et fromage",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tortilla_ble",
+        "quantite": 1.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_noirs_boite",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cheddar",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "mais_boite",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Écraser les haricots noirs avec le cumin et le paprika, ajouter le maïs.",
+      "Poêler le poivron en lanières et l'oignon 5 minutes.",
+      "Garnir une moitié de chaque tortilla de haricots, de légumes et de cheddar râpé, replier.",
+      "Dorer les quesadillas 2 à 3 minutes de chaque côté dans l'huile.",
+      "Servir avec la tomate, la salade, la coriandre et le fromage blanc."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mexicaine",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-oeufs-poches-lentilles-epinards",
+    "nom": "Œufs pochés, lentilles et épinards à la crème légère",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 155,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 1.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "creme_legere",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_vin",
+        "quantite": 10,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'échalote dans l'huile, ajouter les épinards, cuire 5 minutes.",
+      "Ajouter les lentilles, la crème et la moutarde, chauffer 3 minutes.",
+      "Porter de l'eau frémissante avec le vinaigre et y pocher les œufs 3 minutes.",
+      "Griller le pain.",
+      "Servir les œufs sur les lentilles avec la tomate et le pain."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-curry-oeufs-durs-tomate-riz",
+    "nom": "Curry d'œufs durs à la tomate, pois chiches et riz",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 105,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_basmati",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 220,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "garam_masala",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les œufs 9 minutes dans l'eau bouillante, les refroidir et les écaler.",
+      "Faire revenir l'oignon, l'ail et le gingembre dans l'huile avec les épices.",
+      "Ajouter les tomates, les épinards, les pois chiches et 100 ml d'eau, mijoter 10 minutes.",
+      "Cuire le riz basmati.",
+      "Ajouter les œufs coupés en deux dans la sauce, chauffer 2 minutes, servir sur le riz avec la coriandre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-omelette-champignons-pommes-de-terre-salade",
+    "nom": "Omelette aux champignons, pommes de terre sautées et salade",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme_de_terre",
+        "quantite": 215,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 85,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate_cerise",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "vinaigre_cidre",
+        "quantite": 8,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les pommes de terre en cubes 10 minutes dans l'eau salée, puis les dorer à la poêle avec la moitié de l'huile.",
+      "Faire revenir les champignons émincés et l'oignon 5 minutes.",
+      "Battre les œufs, les verser sur les champignons et cuire l'omelette 4 minutes en la repliant.",
+      "Préparer la vinaigrette avec le vinaigre, la moutarde et le reste de l'huile.",
+      "Servir avec les pommes de terre, les haricots blancs, la salade et les tomates."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-menemen-oeufs-pois-chiches-poivrons",
+    "nom": "Menemen turc aux œufs, poivrons et pois chiches",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 105,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "piment_poudre",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon et les poivrons en dés dans l'huile, 6 minutes.",
+      "Ajouter l'ail, la tomate en dés, les épices et les pois chiches, cuire 6 minutes.",
+      "Casser les œufs dans la poêle et les brouiller doucement 3 minutes.",
+      "Parsemer de persil.",
+      "Servir avec le pain complet et le fromage blanc."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "turque",
+    "etiquettes": [
+      "sale",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf",
+    "transportable": false,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-poulet-cacciatore-haricots-blancs",
+    "nom": "Poulet cacciatore aux haricots blancs et au riz complet",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_complet",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 250,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "romarin",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "olives_noires",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Dorer le poulet en morceaux dans l'huile, 5 minutes, le réserver.",
+      "Faire revenir l'oignon, l'ail, le poivron et les champignons, 6 minutes.",
+      "Ajouter les tomates, l'origan, le romarin, les olives et les haricots blancs.",
+      "Remettre le poulet, mijoter 12 minutes.",
+      "Servir avec le riz complet cuit à l'eau salée."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-poulet-tandoori-airfryer-lentilles",
+    "nom": "Poulet tandoori à l'airfryer, lentilles et salade de concombre",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_corail",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "garam_masala",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mélanger la moitié du yaourt avec le garam masala, le paprika, le curcuma et l'ail écrasé.",
+      "Y enrober le poulet en cubes et laisser mariner 5 minutes.",
+      "Cuire le poulet 12 minutes à l'airfryer à 190 °C en secouant à mi-cuisson.",
+      "Cuire les lentilles corail 12 minutes dans l'eau avec la carotte râpée.",
+      "Couper le concombre, la tomate et l'oignon, mélanger au reste du yaourt, citron et coriandre ; servir."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "airfryer",
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-bowl-poulet-patate-douce-brocoli-houmous",
+    "nom": "Bowl de poulet, patate douce, brocoli et houmous",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 110,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "patate_douce",
+        "quantite": 170,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 85,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "brocoli",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "chou_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire la patate douce en dés 15 minutes à l'eau salée.",
+      "Saisir le poulet en lanières avec le paprika fumé, 7 minutes.",
+      "Cuire le brocoli en fleurettes 6 minutes à l'eau ou à la vapeur.",
+      "Râper la carotte et émincer le chou rouge.",
+      "Dresser le tout avec le houmous, les pois chiches, le citron et les graines de courge."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-poulet-citron-olives-quinoa",
+    "nom": "Poulet citron-olives, quinoa et courgettes",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "quinoa",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_blancs_boite",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "olives_vertes",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "feta",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Cuire le quinoa 12 minutes à l'eau bouillante salée.",
+      "Saisir le poulet en dés dans l'huile avec l'origan, 6 minutes.",
+      "Ajouter l'oignon, l'ail et la courgette en dés, cuire 5 minutes.",
+      "Ajouter la tomate, les olives, les haricots blancs et le jus de citron, chauffer 3 minutes.",
+      "Servir sur le quinoa avec le persil et la feta émiettée."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "grecque",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-soupe-poulet-udon-chou",
+    "nom": "Soupe de poulet, nouilles udon et chou",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "nouilles_udon",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_sesame",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "chou_blanc",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 20,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "miso",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "bouillon_volaille",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et le gingembre dans l'huile de sésame, 2 minutes.",
+      "Verser 500 ml d'eau avec le bouillon et porter à frémissement.",
+      "Ajouter le poulet en lanières, la carotte en bâtonnets et les champignons, cuire 6 minutes.",
+      "Ajouter les nouilles, le chou émincé et les edamame, cuire 4 minutes.",
+      "Hors du feu, délayer le miso et la sauce soja dans la soupe."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "japonaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": false,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-poulet-moutarde-lentilles-vertes",
+    "nom": "Poulet à la moutarde, lentilles vertes et carottes",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_vertes_seches",
+        "quantite": 75,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "creme_legere",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "haricots_verts_surgeles",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 12,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "thym",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "bouillon_volaille",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les lentilles dans l'eau bouillante 20 minutes, égoutter.",
+      "Dorer le poulet en morceaux avec l'échalote dans l'huile, 6 minutes.",
+      "Ajouter les carottes en rondelles, les champignons, les haricots verts et le thym, cuire 8 minutes avec un peu de bouillon.",
+      "Ajouter la moutarde et la crème, chauffer 2 minutes.",
+      "Servir sur les lentilles, parsemé de persil."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-curry-vert-poulet-haricots-verts-riz",
+    "nom": "Curry de poulet au lait de coco, haricots verts et riz",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 145,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_complet",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lait_coco",
+        "quantite": 45,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_verts_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curry_poudre",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "citron_vert",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "basilic_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire le riz complet à l'eau salée.",
+      "Faire revenir l'oignon, l'ail, le gingembre et le curry dans l'huile, 2 minutes.",
+      "Ajouter le poulet en lanières, saisir 5 minutes.",
+      "Verser le lait de coco et 100 ml d'eau, ajouter les haricots verts, le poivron, la courgette et les edamame, cuire 8 minutes.",
+      "Terminer par le citron vert et le basilic, servir sur le riz."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "thailandaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-poulet-roti-airfryer-legumes-pois-chiches",
+    "nom": "Poulet rôti à l'airfryer, pois chiches et légumes méditerranéens",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "haut_cuisse_poulet_desosse",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_pita",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "aubergine",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "herbes_provence",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Couper les légumes en gros morceaux et les mélanger aux pois chiches, à l'ail, à l'huile et aux herbes.",
+      "Assaisonner le poulet avec le paprika.",
+      "Cuire le poulet 20 minutes à l'airfryer à 190 °C.",
+      "Cuire les légumes 15 minutes à l'airfryer en remuant à mi-cuisson.",
+      "Servir avec le yaourt nature et le pita chaud."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "airfryer"
+    ],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-sloppy-joe-boeuf-lentilles-poivrons",
+    "nom": "Sloppy joe de bœuf, lentilles et poivrons, pain complet",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 95,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 115,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 3,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_vert",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 145,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ketchup",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et les poivrons en dés dans l'huile, 5 minutes.",
+      "Ajouter le bœuf haché, l'émietter et dorer 5 minutes.",
+      "Ajouter les lentilles, les tomates, le ketchup, la moutarde et le paprika fumé, mijoter 8 minutes.",
+      "Griller les tranches de pain complet.",
+      "Servir la préparation sur le pain avec la salade."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-kofte-boeuf-boulgour-yaourt",
+    "nom": "Kofte de bœuf, boulgour et salade de tomates",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 95,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "boulgour",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 85,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "menthe_fraiche",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Mélanger le bœuf avec la moitié de l'oignon haché, le persil, le cumin et le paprika, former des boulettes allongées.",
+      "Verser de l'eau bouillante salée sur le boulgour, couvrir 10 minutes.",
+      "Cuire les kofte 8 minutes à la poêle dans l'huile en les retournant.",
+      "Couper la tomate, le concombre, le poivron et le reste de l'oignon, ajouter les pois chiches.",
+      "Servir avec le boulgour et le yaourt à la menthe."
+    ],
+    "tempsPreparationMin": 15,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "turque",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-keema-boeuf-petits-pois-riz",
+    "nom": "Keema de bœuf aux petits pois, tomates et riz basmati",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "petits_pois_surgeles",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_basmati",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_rouges_boite",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 185,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "epinards_surgeles",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "garam_masala",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "coriandre_fraiche",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon, l'ail et le gingembre dans l'huile, 3 minutes.",
+      "Ajouter le bœuf haché et les épices, dorer 5 minutes en émiettant.",
+      "Ajouter les tomates, la carotte en petits dés, les haricots rouges et 100 ml d'eau, mijoter 8 minutes.",
+      "Ajouter les petits pois et les épinards, cuire 4 minutes.",
+      "Servir sur le riz basmati avec la coriandre."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": true,
+    "portionsMax": 4,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-boeuf-haricots-verts-pommes-de-terre-sautees",
+    "nom": "Bœuf haché aux haricots verts et pommes de terre sautées",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 115,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme_de_terre",
+        "quantite": 265,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 105,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 9,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_verts_surgeles",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "thym",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 6,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire les pommes de terre en cubes 10 minutes dans l'eau salée, égoutter.",
+      "Les dorer à la poêle dans la moitié de l'huile, 8 minutes.",
+      "Cuire les haricots verts 8 minutes dans l'eau bouillante.",
+      "Faire revenir l'échalote, l'ail et le bœuf haché dans le reste d'huile avec le thym, 6 minutes ; ajouter la moutarde, les lentilles et la tomate en dés.",
+      "Mélanger les haricots verts, les pommes de terre et la viande, parsemer de persil."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-nouilles-udon-boeuf-chou",
+    "nom": "Nouilles udon au bœuf haché, chou et champignons",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 110,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "nouilles_udon",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_sesame",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "chou_blanc",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 20,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Cuire les nouilles udon 4 minutes à l'eau bouillante, égoutter.",
+      "Dorer le bœuf haché dans l'huile de sésame avec l'ail et le gingembre, 5 minutes.",
+      "Ajouter l'oignon, la carotte en bâtonnets, les champignons, le chou émincé et les edamame, sauter 5 minutes.",
+      "Ajouter les nouilles, la sauce soja et le miel.",
+      "Mélanger 1 minute à feu vif."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "japonaise",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-moussaka-express-boeuf-aubergine-pommes-de-terre",
+    "nom": "Moussaka express au bœuf, aubergine et pommes de terre",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "aubergine",
+        "quantite": 250,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pomme_de_terre",
+        "quantite": 135,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "lentilles_boite",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 7,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "origan",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "muscade",
+        "quantite": 0.5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "emmental_rape",
+        "quantite": 13,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Cuire la pomme de terre en rondelles 8 minutes à l'eau salée.",
+      "Dorer l'aubergine en dés dans l'huile 8 minutes à couvert, la réserver.",
+      "Faire revenir l'oignon, l'ail et le bœuf, ajouter les tomates, la cannelle, l'origan et les lentilles, mijoter 8 minutes.",
+      "Mélanger le yaourt avec la muscade et l'emmental.",
+      "Monter en couches dans une poêle ou un plat : pommes de terre, aubergine, viande, nappage de yaourt, couvrir 3 minutes à feu doux."
+    ],
+    "tempsPreparationMin": 15,
+    "tempsCuissonMin": 25,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "grecque",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-pst-basilic-thai-riz-haricots-verts",
+    "nom": "PST sautées au basilic façon thaï, riz et haricots verts",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pst",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_blanc",
+        "quantite": 45,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 55,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_sesame",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_verts_surgeles",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "piment_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 20,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "basilic_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "bouillon_legumes",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Réhydrater les protéines de soja texturées : verser 130 ml de bouillon chaud sur 65 g de PST sèches, laisser gonfler 10 minutes, puis les essorer fermement à la main ou dans un torchon propre (environ 160 g réhydratées).",
+      "Cuire le riz à l'eau salée.",
+      "Faire dorer les protéines essorées avec l'ail, l'oignon et le piment dans l'huile de sésame, 4 minutes.",
+      "Ajouter les haricots verts, le poivron, la carotte en bâtonnets et les edamame, sauter 6 minutes.",
+      "Ajouter la sauce soja et le basilic, servir sur le riz."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "thailandaise",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "pst",
+    "transportable": true,
+    "portionsMax": 2,
+    "conservationJours": 1,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-ragout-pst-pois-chiches-semoule",
+    "nom": "Ragoût de PST, pois chiches et légumes, semoule",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pst",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "semoule",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 95,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "courgette",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomates_concassees_boite",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "harissa",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "bouillon_legumes",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Réhydrater les protéines de soja texturées : verser 100 ml de bouillon chaud sur 50 g de PST sèches, laisser gonfler 10 minutes, puis les essorer fermement à la main ou dans un torchon propre (environ 130 g réhydratées).",
+      "Faire revenir l'oignon, l'ail, la carotte et le poivron dans l'huile, 5 minutes.",
+      "Ajouter les protéines essorées, la harissa et les épices, dorer 3 minutes.",
+      "Ajouter les tomates, la courgette, les pois chiches et 100 ml d'eau, mijoter 10 minutes.",
+      "Gonfler la semoule dans l'eau chaude salée et servir."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 20,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "tunisienne",
+    "etiquettes": [
+      "sale",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "pst",
+    "transportable": true,
+    "portionsMax": 3,
+    "conservationJours": 3,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-wrap-pst-shawarma-crudites",
+    "nom": "Wrap de PST façon shawarma, houmous et crudités",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pst",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tortilla_ble",
+        "quantite": 1.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "chou_rouge",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "bouillon_volaille",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Réhydrater les protéines de soja texturées : verser 100 ml de bouillon chaud sur 50 g de PST sèches, laisser gonfler 10 minutes, puis les essorer fermement à la main ou dans un torchon propre (environ 120 g réhydratées).",
+      "Dorer les protéines essorées dans l'huile avec le cumin, le paprika et le curcuma, 5 minutes.",
+      "Émincer le chou rouge et l'oignon, couper la tomate et le concombre.",
+      "Tartiner les tortillas d'houmous, garnir de PST, de pois chiches et de crudités.",
+      "Ajouter le yaourt au persil, rouler et couper en deux."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "pst",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
   }
 ]
