@@ -4,7 +4,16 @@ import type { Creneau, ModeleGout, Preferences, Recette, RepasPlanifie } from '.
 
 const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
 
-/** Vrai si planifier `r` au créneau `c` du jour `date` enfreint une règle de variété (§5.5). */
+/**
+ * Vrai si planifier `r` au créneau `c` du jour `date` enfreint une règle de variété (§5.5).
+ *
+ * Contrat : évalue uniquement des candidats de NOUVELLE cuisson. Les portions de restes
+ * (origine 'reste') d'une cuisson existante sont exemptées de variété (§5.5) et placées par
+ * le planificateur d'horizon sans appeler cette fonction : ne jamais lui passer un candidat reste.
+ * Les restes déjà présents dans `deja` comptent comme des repas pour les règles 3 et 4
+ * face à un nouveau candidat. Pour réévaluer un créneau, l'appelant retire d'abord le repas
+ * actuel de ce créneau de `deja`.
+ */
 export function violeVariete(
   r: Recette, c: Creneau, date: string, deja: readonly RepasPlanifie[],
   recettes: ReadonlyMap<string, Recette>, p: Preferences, g: ModeleGout,

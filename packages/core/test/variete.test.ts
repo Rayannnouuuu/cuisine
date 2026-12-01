@@ -56,6 +56,14 @@ describe('violeVariete', () => {
     expect(viole(p2, 'collation', '2026-12-02', [repas('2026-12-01', 'diner', 'poulet')])).toBe(false);
     expect(viole(p2, 'dejeuner', '2026-12-02', [repas('2026-12-01', 'diner', 'inconnue')])).toBe(false);
   });
+  it('règle 3 : un reste en repas principal précédent compte', () => {
+    const deja = [repas('2026-12-01', 'diner', 'poulet', { origine: 'reste' })];
+    expect(viole(mk('p2', 'poulet', 'mexicaine'), 'dejeuner', '2026-12-02', deja)).toBe(true);
+    expect(viole(boeuf, 'dejeuner', '2026-12-02', deja)).toBe(false);
+  });
+  it('règle 1 : un repas cuisiné daté après `date` ne viole pas', () => {
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-12', 'collation', 'poulet')])).toBe(false);
+  });
   it('règle 4 : trois plats de même cuisine par jour', () => {
     const deja = [repas('2026-12-01', 'petit_dejeuner', 'ita1'), repas('2026-12-01', 'dejeuner', 'ita2')];
     expect(viole(ita3, 'diner', '2026-12-01', deja)).toBe(true);
