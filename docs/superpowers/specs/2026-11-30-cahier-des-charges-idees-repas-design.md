@@ -1,6 +1,6 @@
 # Cahier des charges — Appli d'idées de repas anti-fringales
 
-*Date : 30/11/2026 · Statut : brouillon à valider · Nom de code : `cuisine`*
+*Date : 30/11/2026 · Statut : validé le 01/12/2026 (profil réel à compléter avant l'amorçage des recettes) · Nom de code : `cuisine`*
 
 ---
 
@@ -548,7 +548,7 @@ Les critères 2 à 6 se vérifient sur deux profils de test :
 7. **Autre chose.** Le remplacement d'un repas répond en moins de 1 s et laisse la journée dans les tolérances.
 8. **Mangé ailleurs.** Marquer le déjeuner « mangé ailleurs, 900 kcal » recalcule la collation et le dîner pour qu'ils se partagent le reste de la journée, sans jamais descendre sous 70 % de leur cible normale. Si la journée dépasse, l'écran l'indique. Sauter le petit-déjeuner avec la répartition par défaut garde la journée à la cible, sans qu'aucun repas dépasse 45 %.
 9. **Liste de courses.** Elle additionne correctement les quantités d'un même ingrédient sur 4 jours, s'affiche et se coche **en mode avion**, et retrouve les coches après synchronisation. Après « courses faites » sur lundi–jeudi, la liste suivante (jeudi–dimanche) ne contient aucun ingrédient pour jeudi.
-10. **Notification.** Sur un iPhone avec l'appli ajoutée à l'écran d'accueil et sur Android, la notification du matin arrive à l'heure réglée (±5 min) et ouvre l'écran du jour.
+10. **Notification.** Sur l'iPhone de l'utilisateur, avec l'appli ajoutée à l'écran d'accueil, la notification du matin arrive à l'heure réglée (±5 min) et ouvre l'écran du jour. Le premier lancement explique pas à pas comment ajouter l'appli à l'écran d'accueil et autoriser les notifications.
 11. **Recettes amorcées.** 100 % des recettes en base ont tous leurs ingrédients reliés à Ciqual et à un prix ; aucune ne dépasse le temps maximal par défaut de son type de repas.
 12. **Données.** L'export produit un JSON complet. La suppression efface toutes les données de l'utilisateur.
 
@@ -585,7 +585,9 @@ Elles sont à confirmer par l'utilisateur, mais ne bloquent pas le démarrage.
   - objectif.
 
   C'est le profil A des tests, et la base de recettes est pensée pour lui.
-- **Q2. Téléphone :** iPhone ou Android ? Sur iPhone, les notifications exigent d'ajouter l'appli à l'écran d'accueil, et le guidage de ce premier lancement est prioritaire.
+**Réponses reçues :**
+
+- **Téléphone : iPhone.** L'appli vise d'abord Safari sur iOS. Les notifications exigent d'ajouter l'appli à l'écran d'accueil (iOS 16.4 ou plus), donc le **guidage de cette étape au premier lancement est une exigence de la V1**. Android n'est pas une cible de test.
 
 ---
 
