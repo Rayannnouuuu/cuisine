@@ -12179,5 +12179,433 @@
     "portionsMax": 2,
     "conservationJours": 2,
     "source": "amorcage"
+  },
+  {
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "source": "amorcage",
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "transportable": true,
+    "id": "plat-wok-tofu-legumes-nouilles",
+    "nom": "Wok de tofu, légumes croquants et nouilles de riz",
+    "lignes": [
+      {
+        "ingredientId": "tofu_ferme",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "nouilles_riz",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pak_choi",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "sauce_soja",
+        "quantite": 15,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_colza",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "gingembre_frais",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tremper les nouilles de riz 8 minutes dans l'eau chaude, puis les égoutter.",
+      "Couper les légumes en lanières et le tofu en dés.",
+      "Dorer le tofu 4 minutes dans l'huile, ajouter l'ail, le gingembre et les légumes, 5 minutes à feu vif.",
+      "Ajouter les nouilles et la sauce soja, mélanger 1 minute."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "asiatique",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "tofu"
+  },
+  {
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "source": "amorcage",
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "transportable": true,
+    "id": "plat-omelette-pois-chiches-epinards",
+    "nom": "Omelette épaisse aux pois chiches et aux épinards",
+    "lignes": [
+      {
+        "ingredientId": "oeufs",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_frais",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon émincé 3 minutes dans l'huile, ajouter les épinards et laisser flétrir.",
+      "Ajouter les pois chiches égouttés et le paprika, chauffer 2 minutes.",
+      "Verser les oeufs battus, cuire 5 minutes à feu doux en couvrant.",
+      "Servir avec la tomate en quartiers et le pain complet."
+    ],
+    "tempsPreparationMin": 8,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "espagnole",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "oeuf"
+  },
+  {
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "source": "amorcage",
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "transportable": true,
+    "id": "plat-lentilles-corail-epinards-feta",
+    "nom": "Dal express de lentilles corail, épinards et feta",
+    "lignes": [
+      {
+        "ingredientId": "lentilles_corail",
+        "quantite": 90,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "epinards_frais",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "feta",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curcuma",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "curry_poudre",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "bouillon_legumes",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "riz_basmati",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Faire revenir l'oignon et la carotte râpée 3 minutes dans l'huile avec les épices.",
+      "Ajouter les lentilles, 400 ml d'eau et le bouillon, cuire 12 minutes.",
+      "Incorporer les épinards en fin de cuisson.",
+      "Servir avec la feta émiettée et le riz basmati cuit à l'eau salée."
+    ],
+    "tempsPreparationMin": 8,
+    "tempsCuissonMin": 12,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "indienne",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse"
+  },
+  {
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "source": "amorcage",
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "transportable": true,
+    "id": "plat-bol-quinoa-haricots-noirs",
+    "nom": "Bol de quinoa, haricots noirs et légumes croquants",
+    "lignes": [
+      {
+        "ingredientId": "quinoa",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "haricots_noirs_boite",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "mais_boite",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "poivron_rouge",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cheddar",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "cumin",
+        "quantite": 2,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Cuire le quinoa 12 minutes dans deux fois son volume d'eau salée, puis l'égrener.",
+      "Égoutter les haricots noirs et le maïs.",
+      "Couper les légumes en dés et mélanger le tout avec l'huile et le cumin.",
+      "Parsemer de cheddar râpé."
+    ],
+    "tempsPreparationMin": 8,
+    "tempsCuissonMin": 12,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "mexicaine",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse"
+  },
+  {
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "source": "amorcage",
+    "portionsMax": 2,
+    "conservationJours": 2,
+    "transportable": true,
+    "id": "plat-bol-boulgour-houmous-feta",
+    "nom": "Bol de boulgour, houmous, pois chiches et crudités",
+    "lignes": [
+      {
+        "ingredientId": "boulgour",
+        "quantite": 70,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "concombre",
+        "quantite": 120,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "feta",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "persil_frais",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 6,
+        "unite": "ml",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Verser de l'eau bouillante sur le boulgour, couvrir 10 minutes, puis égrener.",
+      "Couper concombre et tomate en dés, ciseler le persil.",
+      "Mélanger avec les pois chiches égouttés et l'huile.",
+      "Servir avec le houmous et la feta émiettée."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres",
+      "sans_cuisson"
+    ],
+    "proteinePrincipale": "legumineuse"
   }
 ]

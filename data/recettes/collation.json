@@ -1366,21 +1366,21 @@
     "source": "amorcage"
   },
   {
-    "id": "col-kiwi-fromage-blanc",
-    "nom": "Kiwi, fromage blanc et flocons",
+    "id": "col-clementine-fromage-blanc",
+    "nom": "Clémentine, fromage blanc et flocons",
     "creneaux": [
       "collation"
     ],
     "lignes": [
       {
         "ingredientId": "fromage_blanc_3",
-        "quantite": 150,
+        "quantite": 120,
         "unite": "g",
         "ajustable": true
       },
       {
-        "ingredientId": "kiwi",
-        "quantite": 2,
+        "ingredientId": "clementine",
+        "quantite": 1,
         "unite": "unite",
         "ajustable": false
       },
@@ -1392,8 +1392,8 @@
       }
     ],
     "etapes": [
-      "Peler et couper les kiwis.",
-      "Les servir avec le fromage blanc et les flocons."
+      "Peler la clémentine et séparer les quartiers.",
+      "La servir avec le fromage blanc et les flocons."
     ],
     "tempsPreparationMin": 3,
     "tempsCuissonMin": 0,

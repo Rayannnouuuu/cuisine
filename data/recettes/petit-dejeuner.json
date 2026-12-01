@@ -102,7 +102,7 @@
     "etapes": [
       "Cuire les flocons dans le lait 5 minutes en remuant.",
       "Couper la pomme en dés et l'ajouter hors du feu.",
-      "Servir avec le yaourt grec et la cannelle."
+      "Servir avec le fromage blanc et la cannelle."
     ],
     "tempsPreparationMin": 3,
     "tempsCuissonMin": 5,
@@ -242,8 +242,8 @@
     "source": "amorcage"
   },
   {
-    "id": "pdj-porridge-micro-ondes-pomme",
-    "nom": "Porridge express au micro-ondes",
+    "id": "pdj-porridge-micro-ondes-poire",
+    "nom": "Porridge express poire et lin au micro-ondes",
     "creneaux": [
       "petit_dejeuner"
     ],
@@ -261,7 +261,7 @@
         "ajustable": true
       },
       {
-        "ingredientId": "pomme",
+        "ingredientId": "poire",
         "quantite": 1,
         "unite": "unite",
         "ajustable": false
@@ -273,8 +273,8 @@
         "ajustable": true
       },
       {
-        "ingredientId": "cannelle",
-        "quantite": 1,
+        "ingredientId": "graines_lin",
+        "quantite": 8,
         "unite": "g",
         "ajustable": false
       }
@@ -282,7 +282,7 @@
     "etapes": [
       "Mettre flocons et lait dans un grand bol.",
       "Chauffer 3 minutes au micro-ondes en mélangeant à mi-cuisson.",
-      "Ajouter la pomme en dés, le fromage blanc et la cannelle."
+      "Ajouter la poire en dés, le fromage blanc et les graines de lin."
     ],
     "tempsPreparationMin": 2,
     "tempsCuissonMin": 3,
@@ -350,7 +350,7 @@
     "etapes": [
       "Cuire les flocons 4 minutes dans de l'eau salée.",
       "Ajouter les épinards, laisser flétrir 1 minute.",
-      "Faire cuire l'oeuf au plat à part, ou le pocher.",
+      "Faire cuire les oeufs au plat à part, ou les pocher.",
       "Servir avec l'emmental et du poivre."
     ],
     "tempsPreparationMin": 3,
@@ -600,7 +600,7 @@
       }
     ],
     "etapes": [
-      "Verser le skyr dans un bol.",
+      "Verser le fromage blanc dans un bol.",
       "Ajouter les flocons et la banane en rondelles.",
       "Parsemer de graines de courge et d'un filet de miel."
     ],

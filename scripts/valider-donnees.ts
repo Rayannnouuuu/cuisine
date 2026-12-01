@@ -4,8 +4,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chargerIngredients, validerIngredient, validerRecette } from '../packages/core/src/index.ts';
-import type { ExtraitCiqual, Ingredient, IngredientSource, Recette } from '../packages/core/src/index.ts';
+import { chargerIngredients, estAutorisee, evaluerRecette, GOUT_VIDE, validerIngredient, validerRecette } from '../packages/core/src/index.ts';
+import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from '../packages/core/test/profils-acceptation.ts';
+import type { Creneau, ExtraitCiqual, Ingredient, IngredientSource, Recette } from '../packages/core/src/index.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
@@ -48,10 +49,12 @@ const dossierRecettes = join(racine, 'data/recettes');
 const fichiers = existsSync(dossierRecettes) ? readdirSync(dossierRecettes).filter((f) => f.endsWith('.json')).sort() : [];
 const idsRecettes = new Map<string, string>();
 let nbRecettes = 0;
+const toutesRecettes = new Map<string, Recette>();
 for (const f of fichiers) {
   const nom = `data/recettes/${f}`;
   for (const r of lire<Recette[]>(join(dossierRecettes, f), [])) {
     nbRecettes++;
+    toutesRecettes.set(r.id, r);
     const autre = idsRecettes.get(r.id);
     if (autre) ajouter(nom, [`${r.id} : identifiant déjà utilisé dans ${autre}`]);
     idsRecettes.set(r.id, nom);
@@ -59,7 +62,47 @@ for (const f of fichiers) {
   }
 }
 
-if (strict) console.log('couverture : à venir');
+/** Couverture (Tasks 16 et 17), bloquante avec --strict. Un lundi : limites de semaine, déjeuners emportés pour A. */
+function verifierCouverture(toutes: readonly Recette[], ings: ReadonlyMap<string, Ingredient>): string[] {
+  const echecs: string[] = [];
+  const exiger = (libelle: string, n: number, min: number): void => {
+    console.log(`couverture : ${libelle} = ${n} (min ${min})`);
+    if (n < min) echecs.push(`couverture : ${libelle} = ${n}, minimum ${min}`);
+  };
+  const LUNDI = '2026-12-07';
+  const cr: Creneau[] = ['petit_dejeuner', 'collation', 'dejeuner', 'diner'];
+  const compatibles = (c: Creneau, prefs: typeof PREFS_A, profil: typeof PROFIL_A): Recette[] =>
+    toutes.filter((r) => estAutorisee(r, c, LUNDI, prefs, ings, GOUT_VIDE).ok
+      && evaluerRecette(r, ings, 1).coutEur <= profil.budgets[c] * 1.1);
+  for (const c of cr) {
+    exiger(`${c} compatibles A`, compatibles(c, PREFS_A, PROFIL_A).length, 15);
+    exiger(`${c} compatibles B`, compatibles(c, PREFS_B, PROFIL_B).length, 15);
+  }
+  const pdj = toutes.filter((r) => r.creneaux.includes('petit_dejeuner'));
+  const col = toutes.filter((r) => r.creneaux.includes('collation'));
+  const plats = toutes.filter((r) => r.creneaux.includes('dejeuner') || r.creneaux.includes('diner'));
+  const duree = (r: Recette): number => r.tempsPreparationMin + r.tempsCuissonMin;
+  exiger('petits-déjeuners', pdj.length, 45);
+  exiger('petits-déjeuners en 10 min', pdj.filter((r) => duree(r) <= 10).length, 30);
+  exiger('collations', col.length, 35);
+  exiger('collations en 5 min', col.filter((r) => duree(r) <= 5).length, 30);
+  exiger('plats', plats.length, 110);
+  exiger('plats transportables', plats.filter((r) => r.transportable).length, 45);
+  exiger('plats pour restes', plats.filter((r) => r.portionsMax >= 2 && r.conservationJours >= 2 && r.conservationJours <= 3).length, 40);
+  exiger('plats en 30 min', plats.filter((r) => duree(r) <= 30).length, 70);
+  exiger('plats PST découverte', plats.filter((r) => r.proteinePrincipale === 'pst' && r.etiquettes.includes('decouverte')).length, 10);
+  exiger('cuisines des plats', new Set(plats.map((r) => r.cuisine)).size, 6);
+  exiger('plats avec 150 g de légumes', plats.filter((r) => evaluerRecette(r, ings, 1).legumesG >= 150).length, Math.ceil(0.8 * plats.length));
+  const vegB = (r: Recette, c: Creneau, max: number): boolean =>
+    estAutorisee(r, c, LUNDI, { ...PREFS_B, tempsMaxMin: { semaine: { petit_dejeuner: 999, dejeuner: 999, collation: 999, diner: 999 }, weekend: PREFS_B.tempsMaxMin.weekend } }, ings, GOUT_VIDE).ok
+    && evaluerRecette(r, ings, 1).coutEur <= max;
+  exiger('plats compatibles B (≤ 3 €)', plats.filter((r) => vegB(r, r.creneaux.includes('dejeuner') ? 'dejeuner' : 'diner', 3)).length, 30);
+  exiger('petits-déjeuners compatibles B (≤ 1,20 €)', pdj.filter((r) => vegB(r, 'petit_dejeuner', 1.2)).length, 15);
+  exiger('collations compatibles B (≤ 0,80 €)', col.filter((r) => vegB(r, 'collation', 0.8)).length, 15);
+  return echecs;
+}
+
+if (strict) ajouter('couverture', verifierCouverture([...idsRecettes.keys()].map((id) => toutesRecettes.get(id) as Recette), ings));
 
 let total = 0;
 for (const [fichier, msgs] of erreurs) {

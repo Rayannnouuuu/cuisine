@@ -12,7 +12,7 @@
     "test": "npm test -w @cuisine/core",
     "typecheck": "npm run typecheck -w @cuisine/core",
     "donnees:ciqual": "tsx scripts/import-ciqual.ts",
-    "donnees:valider": "tsx scripts/valider-donnees.ts"
+    "donnees:valider": "tsx scripts/valider-donnees.ts --strict"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
