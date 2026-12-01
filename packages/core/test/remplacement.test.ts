@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { regenererJour, remplacerRepas } from '../src/remplacement.ts';
+import { besoinCalorique } from '../src/calories.ts';
+import { ciblesRepas } from '../src/repartition.ts';
 import { creerRng } from '../src/rng.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
-import type { PlanJour, Recette, RepasPlanifie } from '../src/types.ts';
+import type { AjustementsJour, PlanJour, Recette, RepasPlanifie } from '../src/types.ts';
 import { ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
 
 const DATE = '2026-12-01';
@@ -43,15 +45,48 @@ describe('remplacerRepas', () => {
   });
 
   it('privilégie les ingrédients déjà achetés et liste les achats en plus', () => {
-    const ctx = contexte();
-    const jour = planifierJour(ctx, entree());
+    const ctx = () => contexte();
+    const jour = planifierJour(ctx(), entree());
     const achetes = new Set(['poulet', 'riz_complet']);
-    const r = remplacerRepas(ctx, jour, 'dejeuner', [], { ingredientsAchetes: achetes });
+    const part = (r: Recette): number => r.lignes.filter((l) => achetes.has(l.ingredientId)).length;
+    const sans = remplacerRepas(ctx(), jour, 'dejeuner', []);
+    const r = remplacerRepas(ctx(), jour, 'dejeuner', [], { ingredientsAchetes: achetes });
     const choisie = recette(repasDe(r.jour, 'dejeuner').recetteId);
-    expect(choisie.lignes.some((l) => achetes.has(l.ingredientId))).toBe(true);
+    const choisieSans = recette(repasDe(sans.jour, 'dejeuner').recetteId);
+    expect(part(choisie)).toBeGreaterThan(part(choisieSans));
     const attendu = [...new Set(choisie.lignes.map((l) => l.ingredientId).filter((i) => !ING.get(i)?.placard && !achetes.has(i)))];
     expect(r.achatsEnPlus).toEqual(attendu);
     for (const i of r.achatsEnPlus) expect(achetes.has(i)).toBe(false);
+  });
+
+  it.each([
+    ['désactivé', { desactives: ['collation'], mangeAilleurs: {}, passes: {} }],
+    ['mangé ailleurs (kcal connues)', { desactives: [], mangeAilleurs: { collation: 300 }, passes: {} }],
+    ['mangé ailleurs (kcal inconnues)', { desactives: [], mangeAilleurs: { collation: null }, passes: {} }],
+  ] as [string, AjustementsJour][])('jour modifié (%s) : pas de contrôle ±5 %%, cible issue des ajustements', (_n, ajustements) => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree({ ajustements }));
+    expect(jour.repas.map((m) => m.creneau)).toEqual(['petit_dejeuner', 'dejeuner', 'diner']);
+    const r = remplacerRepas(ctx, jour, 'dejeuner', [], { ajustements });
+    const nouveau = repasDe(r.jour, 'dejeuner');
+    expect(nouveau.recetteId).not.toBe(repasDe(jour, 'dejeuner').recetteId);
+    expect(r.jour.relachements).toEqual([]);
+    expect(r.jour.avertissements.some((a) => a.startsWith('journee_hors_tolerance'))).toBe(false);
+    const passes = { petit_dejeuner: repasDe(jour, 'petit_dejeuner').nutriments.kcal, diner: repasDe(jour, 'diner').nutriments.kcal };
+    const cible = ciblesRepas(besoinCalorique(PROFIL_TEST).cible, PROFIL_TEST.repartition, { ...ajustements, passes }).cibles.dejeuner as number;
+    expect(Math.abs(nouveau.nutriments.kcal - cible)).toBeLessThanOrEqual(0.1 * cible);
+    expect(r.jour.cibles.modifie).toBe(true);
+  });
+
+  it('repas non prévu : jour inchangé, repas_non_modifiable', () => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree());
+    const mange = { ...repasDe(jour, 'dejeuner'), statut: 'mange' as const };
+    const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === 'dejeuner' ? mange : m)) };
+    const r = remplacerRepas(ctx, j2, 'dejeuner', []);
+    expect(r.jour.repas).toEqual(j2.repas);
+    expect(r.jour.avertissements).toContain('repas_non_modifiable:dejeuner');
+    expect(r.achatsEnPlus).toEqual([]);
   });
 
   it('rien ne convient : jour inchangé avec aucune_recette:<creneau>', () => {
