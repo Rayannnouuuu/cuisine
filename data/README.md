@@ -4,7 +4,7 @@
 
 - Source : Anses. *Table de composition nutritionnelle des aliments Ciqual 2025* (fichiers XML du 03/11/2025).
 - Archive : Zenodo, DOI [10.5281/zenodo.17550133](https://doi.org/10.5281/zenodo.17550133).
-- Licence : CC-BY-4.0 (attribution obligatoire).
+- Licence (vérifiée le 01/12/2026) : l'archive Zenodo de Ciqual 2025 est publiée sous CC-BY-4.0 ; l'Anses diffuse aussi Ciqual sur data.gouv.fr sous Licence Ouverte / Open Licence (Etalab), version 2020. Les deux imposent de citer la source : « Anses. Table de composition nutritionnelle des aliments Ciqual 2025 ».
 - Génération : `npm run donnees:ciqual -- data/sources/ciqual` (les XML bruts, dans `data/sources/`, ne sont pas versionnés).
 - `ciqual-extrait.json` : tous les aliments, indexés par code Ciqual, avec 6 constituants pour 100 g (kcal, protéines, glucides, lipides, sucres, fibres).
 
@@ -13,6 +13,7 @@ Conventions :
 - Quantités des recettes à l'état acheté (cru) ; les valeurs Ciqual sont utilisées telles quelles pour 100 g de l'aliment désigné.
 - `traces` vaut 0 ; `< x` vaut x / 2 ; `-` ou valeur vide vaut 0.
 - Valeurs arrondies à 2 décimales.
+- Une quantité en `ml` compte pour autant de grammes (1 ml = 1 g), y compris pour l'huile (densité réelle ≈ 0,92) : les kcal d'une ligne d'huile sont surestimées d'environ 9 %, ce qui reste du côté prudent.
 
 ## Prix
 
@@ -44,4 +45,6 @@ Ingrédients sans entrée Ciqual propre (ou à 0 kcal) : on utilise l'entrée la
 - tous les formats de pâtes, nouilles udon : pâtes sèches standard crues (9810) ; riz rond (risotto) : riz blanc cru (9100)
 - couscous : graine de couscous précuite, à cuire (9681)
 - confiture de fruits : confiture de mûre (30990)
+- mélange cinq-épices : quatre épices, poudre (11056)
+- compote de pomme sans sucres ajoutés : compote de pomme, préemballée (13038 ; 107 kcal pour 100 g, sucrée : valeur un peu haute)
 - sauce piquante, câpres, tomates séchées, ciboulette séchée : non repris (entrées à 0 kcal)
