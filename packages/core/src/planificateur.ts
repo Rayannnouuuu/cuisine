@@ -22,6 +22,7 @@ export interface EntreeJour {
   historique: readonly RepasPlanifie[];   // repas avant `date`
   imposes: readonly RepasPlanifie[];      // repas déjà fixés ce jour (restes placés, repas passés) : leurs créneaux ne sont pas planifiés
   lendemain?: readonly RepasPlanifie[];   // repas déjà fixés à date + 1 (variété vers l'avant)
+  bonus?: (r: Recette) => number;         // bonus de score ajouté à chaque candidat (ex. ingrédients déjà achetés)
 }
 
 /** Niveau de relâchement (§4.4) : les relâchements se cumulent. */
@@ -71,7 +72,9 @@ export function construireRepas(
 }
 
 /** Candidats autorisés d'un créneau, portion ajustée à la cible, triés par score décroissant (§5.6). */
-function candidats(ctx: ContextePlan, date: string, c: Creneau, cible: number): Candidat[] {
+function candidats(
+  ctx: ContextePlan, date: string, c: Creneau, cible: number, bonus?: (r: Recette) => number,
+): Candidat[] {
   const budget = ctx.profil.budgets[c];
   const out: Candidat[] = [];
   for (const r of ctx.recettes) {
@@ -84,6 +87,7 @@ function candidats(ctx: ContextePlan, date: string, c: Creneau, cible: number): 
       + (objectifsAtteints(c, n, repas.legumesG) ? 1 : 0)
       + marge
       - (4 * Math.abs(n.kcal - cible)) / cible
+      + (bonus?.(r) ?? 0)
       + 0.5 * ctx.rng();
     out.push({ recette: r, repas, score });
   }
@@ -225,7 +229,7 @@ export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
     return { date: e.date, cibles, repas: parCreneau([...e.imposes]), relachements: [], avertissements: ['aucun_repas_a_planifier'] };
   }
 
-  const listes = new Map(ordre.map((c) => [c, candidats(ctx, e.date, c, cibles.cibles[c] ?? 0)] as const));
+  const listes = new Map(ordre.map((c) => [c, candidats(ctx, e.date, c, cibles.cibles[c] ?? 0, e.bonus)] as const));
   const p: Planif = { ctx, e, cibles, ordre, recettes: new Map(ctx.recettes.map((r) => [r.id, r])), listes };
 
   let niv = NIVEAUX[0];

@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { planifierJour } from '../src/planificateur.ts';
+import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
+import { regenererJour, remplacerRepas } from '../src/remplacement.ts';
+import { creerRng } from '../src/rng.ts';
+import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
+import type { PlanJour, Recette, RepasPlanifie } from '../src/types.ts';
+import { ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
+
+const DATE = '2026-12-01';
+const contexte = (o: Partial<ContextePlan> = {}): ContextePlan => ({
+  profil: PROFIL_TEST, preferences: PREFS_TEST, recettes: recettesFixture(), ingredients: ING,
+  prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(3), ...o,
+});
+const entree = (o: Partial<EntreeJour> = {}): EntreeJour => ({
+  date: DATE, ajustements: AJUSTEMENTS_VIDES, historique: [], imposes: [], ...o,
+});
+const total = (p: PlanJour): number => p.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
+const repasDe = (p: PlanJour, c: string): RepasPlanifie => p.repas.find((m) => m.creneau === c) as RepasPlanifie;
+const recette = (id: string): Recette => recettesFixture().find((r) => r.id === id) as Recette;
+
+describe('remplacerRepas', () => {
+  it('change la recette du créneau, garde les autres repas et reste à ±5 %', () => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree());
+    for (const c of ['dejeuner', 'diner'] as const) {
+      const r = remplacerRepas(ctx, jour, c, [], undefined);
+      expect(repasDe(r.jour, c).recetteId).not.toBe(repasDe(jour, c).recetteId);
+      expect(repasDe(r.jour, c)).toMatchObject({ creneau: c, origine: 'cuisine', statut: 'prevu' });
+      for (const k of CRENEAUX.filter((x) => x !== c)) expect(repasDe(r.jour, k)).toEqual(repasDe(jour, k));
+      expect(r.jour.repas.map((m) => m.creneau)).toEqual(CRENEAUX);
+      expect(Math.abs(total(r.jour) - jour.cibles.cibleJourKcal)).toBeLessThanOrEqual(0.05 * jour.cibles.cibleJourKcal);
+      expect(r.achatsEnPlus).toEqual([]);
+    }
+  });
+
+  it('ne mute ni le contexte ni le jour', () => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree());
+    const copie = structuredClone({ jour, gout: ctx.gout });
+    remplacerRepas(ctx, jour, 'diner', []);
+    expect({ jour, gout: ctx.gout }).toEqual(copie);
+  });
+
+  it('privilégie les ingrédients déjà achetés et liste les achats en plus', () => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree());
+    const achetes = new Set(['poulet', 'riz_complet']);
+    const r = remplacerRepas(ctx, jour, 'dejeuner', [], { ingredientsAchetes: achetes });
+    const choisie = recette(repasDe(r.jour, 'dejeuner').recetteId);
+    expect(choisie.lignes.some((l) => achetes.has(l.ingredientId))).toBe(true);
+    const attendu = [...new Set(choisie.lignes.map((l) => l.ingredientId).filter((i) => !ING.get(i)?.placard && !achetes.has(i)))];
+    expect(r.achatsEnPlus).toEqual(attendu);
+    for (const i of r.achatsEnPlus) expect(achetes.has(i)).toBe(false);
+  });
+
+  it('rien ne convient : jour inchangé avec aucune_recette:<creneau>', () => {
+    const ctx = contexte({ recettes: [bowlPoulet] });
+    const jour = planifierJour(ctx, entree());
+    const r = remplacerRepas(ctx, jour, 'dejeuner', [], { ingredientsAchetes: new Set(['poulet']) });
+    expect(r.jour.repas).toEqual(jour.repas);
+    expect(r.jour.avertissements).toContain('aucune_recette:dejeuner');
+    expect(r.achatsEnPlus).toEqual([]);
+  });
+
+  it('300 recettes : moins de 1000 ms', () => {
+    const base = recettesFixture();
+    const recettes = Array.from({ length: 300 }, (_, i) => ({ ...(base[i % base.length] as Recette), id: `${(base[i % base.length] as Recette).id}#${i}` }));
+    const ctx = contexte({ recettes });
+    const jour = planifierJour(ctx, entree());
+    const debut = performance.now();
+    remplacerRepas(ctx, jour, 'diner', []);
+    expect(performance.now() - debut).toBeLessThan(1000);
+  });
+});
+
+describe('regenererJour', () => {
+  it('ne garde aucune recette cuisinée précédente et conserve un reste imposé', () => {
+    const ctx = contexte();
+    const base = planifierJour(ctx, entree()).repas.find((m) => m.creneau === 'diner') as RepasPlanifie;
+    const imp: RepasPlanifie = { ...base, recetteId: 'bowl-poulet', origine: 'reste', preparationId: 'p1' };
+    const jour = planifierJour(ctx, entree({ imposes: [imp] }));
+    const r = regenererJour(ctx, jour, []);
+    expect(r.repas.map((m) => m.creneau)).toEqual(CRENEAUX);
+    const avant = new Set(jour.repas.filter((m) => m.origine === 'cuisine').map((m) => m.recetteId));
+    for (const m of r.repas.filter((x) => x.origine === 'cuisine')) expect(avant.has(m.recetteId)).toBe(false);
+    expect(repasDe(r, 'diner')).toEqual(imp);
+  });
+
+  it('les repas non prévus restent imposés', () => {
+    const ctx = contexte();
+    const jour = planifierJour(ctx, entree());
+    const mange = { ...repasDe(jour, 'petit_dejeuner'), statut: 'mange' as const };
+    const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === 'petit_dejeuner' ? mange : m)) };
+    expect(repasDe(regenererJour(ctx, j2, []), 'petit_dejeuner')).toEqual(mange);
+  });
+});
