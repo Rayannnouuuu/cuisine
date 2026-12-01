@@ -496,6 +496,33 @@ C'est le choix du concepteur, fait à la place de l'utilisateur ; on peut le rev
 - **Hébergement de l'interface :** un hébergeur statique gratuit (Vercel, Netlify ou Cloudflare Pages). Laissé au constructeur.
 - **Coût de fonctionnement visé :** 0 € d'infrastructure (offres gratuites), plus l'API Claude sous le plafond mensuel (§7).
 
+### 9.1 Identité visuelle : direction « Potager » (choisie le 01/12)
+
+L'utilisateur a choisi la direction C parmi trois propositions. Planche de référence : https://claude.ai/artifact/2YhHCeiPZ887SgirtW6Xhg (charte et écrans Aujourd'hui, Recette et mode sombre).
+
+- **Esprit :** doux, généreux, de saison. Sobre et épuré : ni ombre, ni filet, ni emoji, ni dégradé.
+- **Police :** Plus Jakarta Sans (Google Fonts, licence OFL), graisses 400 à 700, chiffres tabulaires.
+- **Couleur par repas :** chaque repas a sa teinte, sur des modules arrondis de 22 px. Le prochain repas est toujours le plus grand module.
+
+| Rôle | Clair | Sombre |
+|---|---|---|
+| Fond | `#FAF7F2` | `#13120F` |
+| Surface | `#FFFFFF` | `#1C1A16` |
+| Texte | `#26231F` | `#F1ECE4` |
+| Texte secondaire | `#5F5951` | `#B3AA9C` |
+| Action (vert potager) | `#2E5E3E` (texte blanc) | `#9CC9A6` (texte foncé) |
+| Petit-déjeuner (avoine) | `#F3E9D2` | `#2B2619` |
+| Déjeuner (pistache) | `#E1EAD3` | `#222A1D` |
+| Collation (abricot) | `#F8E0CC` | `#2E2119` |
+| Dîner (figue) | `#EBDDE5` | `#2A2026` |
+
+- **Formes :** boutons en pilule (au moins 44 px de haut), puces d'information blanches sur les modules, barre de navigation flottante arrondie.
+- **Indicateur de satiété :** 3 pastilles arrondies, toujours accompagnées d'un libellé (« Cale bien »).
+- **Mode sombre :** il suit le réglage de l'iPhone.
+- **Accessibilité :** contrastes conformes WCAG AA dans les deux modes.
+
+Un fichier `DESIGN.md` détaillé (échelle typographique, espacements, composants) sera écrit au début du plan 3 (PWA).
+
 ---
 
 ## 10. Exigences non fonctionnelles
