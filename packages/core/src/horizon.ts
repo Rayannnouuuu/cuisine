@@ -94,41 +94,59 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
   }
 }
 
+const avant = (a: RepasPlanifie, b: RepasPlanifie): number => a.date.localeCompare(b.date) || rang(a.creneau) - rang(b.creneau);
+
 /**
- * « Autre chose » sur une portion (§4.11) : la portion passe sur le prochain repas cuisiné libre
- * (hors préparation) de la fenêtre, sur une date non approvisionnée ; ce repas est remplacé. Le créneau
- * d'origine est alors libéré. Sinon la portion est retirée (perdue) : l'appelant replanifie son créneau.
+ * « Autre chose » sur une portion (§4.11) : la portion passe sur le prochain repas cuisiné libre (hors
+ * préparation) situé après elle dans ]dateCuisson, dateLimite], sur une date non approvisionnée et sans autre
+ * portion de la même préparation ; ce repas est remplacé. Sinon la portion est retirée (perdue) ; si c'était
+ * la dernière, la préparation disparaît et le repas cuisiné perd son preparationId.
+ * Dans les deux cas le créneau d'origine est libéré : l'appelant le replanifie avec `remplacerRepas` (Task 11).
+ * Lève une Error si le repas n'est pas un reste ou si sa préparation est inconnue.
  */
 export function deplacerReste(
   ctx: ContextePlan, h: PlanHorizon, date: string, creneau: Creneau, joursApprovisionnes: ReadonlySet<string>,
+  ajustementsParDate: Readonly<Record<string, AjustementsJour>> = {},
 ): { horizon: PlanHorizon; perdue: boolean } {
-  const portion = h.jours.find((j) => j.date === date)?.repas.find((m) => m.creneau === creneau);
+  const tous = h.jours.flatMap((j) => j.repas);
+  const portion = tous.find((m) => m.date === date && m.creneau === creneau);
   const prep = h.preparations.find((p) => p.id === portion?.preparationId);
   const r = ctx.recettes.find((x) => x.id === portion?.recetteId);
-  if (!portion || portion.origine !== 'reste' || !prep || !r) return { horizon: h, perdue: false };
-
-  const memePrep = h.jours.flatMap((j) => j.repas).filter((m) => m.preparationId === prep.id);
-  const cible = h.jours
-    .flatMap((j) => j.repas)
-    .filter((m) => (m.date > date || rang(m.creneau) > rang(creneau)) && m.date <= prep.dateLimite
-      && !joursApprovisionnes.has(m.date) && CRENEAUX_PRINCIPAUX.includes(m.creneau)
-      && m.origine === 'cuisine' && m.preparationId === undefined && !memePrep.some((x) => x.date === m.date))
-    .sort((a, b) => a.date.localeCompare(b.date) || rang(a.creneau) - rang(b.creneau))
-    .map((m) => ({ m, p: portionPour(ctx, r, m.creneau, m.date, undefined, prep.id) }))
+  if (!portion || portion.origine !== 'reste' || !prep || !r) {
+    throw new Error(`deplacerReste : ${date} ${creneau} n'est pas un reste d'une préparation connue`);
+  }
+  const autres = tous.filter((m) => m.preparationId === prep.id && m !== portion);
+  const cible = tous
+    .filter((m) => (m.date > date || (m.date === date && rang(m.creneau) > rang(creneau)))
+      && m.date > prep.dateCuisson && m.date <= prep.dateLimite && !joursApprovisionnes.has(m.date)
+      && CRENEAUX_PRINCIPAUX.includes(m.creneau) && m.origine === 'cuisine' && m.preparationId === undefined
+      && m.statut === 'prevu' && !autres.some((x) => x.date === m.date))
+    .sort(avant)
+    .map((m) => ({ m, p: portionPour(ctx, r, m.creneau, m.date, ajustementsParDate[m.date], prep.id) }))
     .find((x) => x.p !== undefined);
 
-  const facteurs = [...prep.facteurs];
-  const i = facteurs.indexOf(portion.facteur);
-  const retire = (j: PlanJour): PlanJour => (j.date === date ? { ...j, repas: j.repas.filter((m) => m !== portion) } : j);
-  if (!cible?.p) {
-    if (i >= 0) facteurs.splice(i, 1);
+  const nouvelle = cible?.p;
+  const remplace = (m: RepasPlanifie): RepasPlanifie | undefined =>
+    m === portion ? undefined : m === cible?.m && nouvelle ? nouvelle : m;
+  const jours = h.jours.map((j) => ({ ...j, repas: j.repas.flatMap((m) => remplace(m) ?? []) }));
+  const portions = jours.flatMap((j) => j.repas).filter((m) => m.preparationId === prep.id && m.origine === 'reste').sort(avant);
+  if (portions.length === 0) {
     return {
-      horizon: { jours: h.jours.map(retire), preparations: h.preparations.map((p) => (p.id === prep.id ? { ...p, facteurs } : p)) },
+      horizon: {
+        jours: jours.map((j) => ({ ...j, repas: j.repas.map((m) => (m.preparationId === prep.id ? withoutPrep(m) : m)) })),
+        preparations: h.preparations.filter((p) => p !== prep),
+      },
       perdue: true,
     };
   }
-  const { m: cuisine, p: nouvelle } = cible;
-  if (i >= 0) facteurs[i] = nouvelle.facteur;
-  const jours = h.jours.map(retire).map((j) => (j.date === cuisine.date ? { ...j, repas: j.repas.map((m) => (m === cuisine ? nouvelle : m)) } : j));
-  return { horizon: { jours, preparations: h.preparations.map((p) => (p.id === prep.id ? { ...p, facteurs } : p)) }, perdue: false };
+  const facteurs = [prep.facteurs[0] ?? 1, ...portions.map((m) => m.facteur)];
+  return {
+    horizon: { jours, preparations: h.preparations.map((p) => (p === prep ? { ...p, facteurs } : p)) },
+    perdue: nouvelle === undefined,
+  };
+}
+
+function withoutPrep(m: RepasPlanifie): RepasPlanifie {
+  const { preparationId: _omis, ...reste } = m;
+  return reste;
 }
