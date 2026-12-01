@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { AJUSTEMENTS_VIDES } from '../src/types.ts';
+import { REPARTITION_DEFAUT, ciblesRepas, validerRepartition } from '../src/repartition.ts';
+
+const R = REPARTITION_DEFAUT;
+
+describe('ciblesRepas', () => {
+  it('cas par défaut', () => {
+    expect(ciblesRepas(2760, R, AJUSTEMENTS_VIDES)).toEqual({ cibleJourKcal: 2760, cibles: { petit_dejeuner: 690, dejeuner: 966, collation: 276, diner: 828 }, ecartKcal: 0, modifie: false });
+  });
+  it('repas désactivé : plafond 45 %', () => {
+    const saut = ciblesRepas(2760, R, { desactives: ['petit_dejeuner'], mangeAilleurs: {}, passes: {} });
+    expect(saut.cibles).toEqual({ dejeuner: 1242, collation: 380, diner: 1139 });
+    expect(Math.abs(saut.ecartKcal)).toBeLessThan(1);
+    expect(saut.modifie).toBe(true);
+  });
+  it('mangé ailleurs 900', () => {
+    const r = ciblesRepas(2760, R, { desactives: [], mangeAilleurs: { dejeuner: 900 }, passes: { petit_dejeuner: 690 } });
+    expect(r.cibles).toEqual({ collation: 293, diner: 878 });
+  });
+  it('mangé ailleurs 1500 : plancher 70 %', () => {
+    const r = ciblesRepas(2760, R, { desactives: [], mangeAilleurs: { dejeuner: 1500 }, passes: { petit_dejeuner: 690 } });
+    expect(r.cibles).toEqual({ collation: 193, diner: 580 });
+    expect(r.ecartKcal).toBeCloseTo(202.8, 1);
+  });
+  it('mangé ailleurs inconnu : compte la base', () => {
+    const r = ciblesRepas(2760, R, { desactives: [], mangeAilleurs: { dejeuner: null }, passes: {} });
+    expect(r.cibles).toEqual({ petit_dejeuner: 690, collation: 276, diner: 828 });
+  });
+  it('aucun créneau', () => {
+    const rien = ciblesRepas(2760, { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 }, AJUSTEMENTS_VIDES);
+    expect(rien.cibles).toEqual({});
+    expect(rien.ecartKcal).toBe(-2760);
+  });
+});
+
+describe('validerRepartition', () => {
+  it('rejette une part > 45', () => {
+    expect(validerRepartition({ petit_dejeuner: 0, dejeuner: 50, collation: 10, diner: 40 }).ok).toBe(false);
+  });
+  it('rejette une somme ≠ 100', () => {
+    expect(validerRepartition({ petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 20 }).ok).toBe(false);
+  });
+  it('rejette négatif et non fini', () => {
+    expect(validerRepartition({ petit_dejeuner: -5, dejeuner: 45, collation: 20, diner: 40 }).ok).toBe(false);
+    expect(validerRepartition({ petit_dejeuner: NaN, dejeuner: 35, collation: 10, diner: 30 }).ok).toBe(false);
+  });
+  it('accepte la répartition par défaut et un créneau à 0', () => {
+    expect(validerRepartition(R).ok).toBe(true);
+    expect(validerRepartition({ petit_dejeuner: 0, dejeuner: 45, collation: 10, diner: 45 }).ok).toBe(true);
+  });
+});
