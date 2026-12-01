@@ -244,15 +244,43 @@ export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
   const { choix } = essai;
   if (ordre.every((c) => choix[c])) completerSatiete(p, choix, niv);
 
-  const avertissements = CRENEAUX.filter((c) => ordre.includes(c) && !choix[c]).map((c) => `aucune_recette:${c}`);
-  const seuil = SEUIL_AVERTISSEMENT_JOUR * cibles.cibleJourKcal;
-  if (cibles.ecartKcal < -seuil) avertissements.push(`journee_allegee:${Math.round(-cibles.ecartKcal)}`);
-  if (cibles.ecartKcal > seuil) avertissements.push(`journee_depassee:${Math.round(cibles.ecartKcal)}`);
-
   const repas = parCreneau(repasDuJour(p, choix));
-  const ecartFinal = totalKcal(repas) - cibles.cibleJourKcal;
-  if (!cibles.modifie && Math.abs(ecartFinal) > TOLERANCE_JOUR_RELACHEE * cibles.cibleJourKcal) {
-    avertissements.push(`journee_hors_tolerance:${Math.round(ecartFinal)}`);
-  }
+  const avertissements = [
+    ...CRENEAUX.filter((c) => ordre.includes(c) && !choix[c]).map((c) => `aucune_recette:${c}`),
+    ...avertissementsJournee(ctx, cibles, e.ajustements, repas),
+  ];
   return { date: e.date, cibles, repas, relachements: [...niv.relachements], avertissements };
+}
+
+/**
+ * Kcal réelles de la journée : repas actifs, plus ce qui a été mangé hors du plan sur les créneaux sans repas
+ * actif (kcal passées, mangé ailleurs ; mangé ailleurs sans kcal = la part normale du créneau, §5.2).
+ */
+function kcalJournee(ctx: ContextePlan, cibleJour: number, aj: AjustementsJour, repas: readonly RepasPlanifie[]): number {
+  const actifs = repas.filter(actif);
+  let total = totalKcal(actifs);
+  for (const c of CRENEAUX) {
+    if (actifs.some((m) => m.creneau === c)) continue;
+    const ailleurs = aj.mangeAilleurs[c];
+    total += (aj.passes[c] ?? 0) + (typeof ailleurs === 'number' ? ailleurs : 0);
+    if (ailleurs === null) total += (cibleJour * ctx.profil.repartition[c]) / 100;
+  }
+  return total;
+}
+
+/**
+ * Avertissements de calories de la journée, sur les kcal réelles (I1). Jour modifié (§5.2) : `journee_allegee:<k>`
+ * ou `journee_depassee:<k>` au-delà de ±5 % de la cible. Jour non modifié : `journee_hors_tolerance:<±k>` au-delà
+ * de ±10 % (R11).
+ */
+export function avertissementsJournee(
+  ctx: ContextePlan, cibles: CiblesJour, aj: AjustementsJour, repas: readonly RepasPlanifie[],
+): string[] {
+  const ecart = kcalJournee(ctx, cibles.cibleJourKcal, aj, repas) - cibles.cibleJourKcal;
+  if (!cibles.modifie) {
+    return Math.abs(ecart) > TOLERANCE_JOUR_RELACHEE * cibles.cibleJourKcal ? [`journee_hors_tolerance:${Math.round(ecart)}`] : [];
+  }
+  const seuil = SEUIL_AVERTISSEMENT_JOUR * cibles.cibleJourKcal;
+  if (ecart < -seuil) return [`journee_allegee:${Math.round(-ecart)}`];
+  return ecart > seuil ? [`journee_depassee:${Math.round(ecart)}`] : [];
 }

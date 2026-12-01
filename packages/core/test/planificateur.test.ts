@@ -223,12 +223,35 @@ describe('planifierJour', () => {
     expect(p.avertissements).toEqual(['journee_hors_tolerance:-414']);
   });
 
-  it('avertissements journee_depassee / journee_allegee (écart des cibles arrondi)', () => {
+  it('jour modifié : journee_depassee / journee_allegee sur les kcal réelles (planifiées + mangées ailleurs)', () => {
     const mange = planifierJour(contexte(), entree({ ajustements: { ...AJUSTEMENTS_VIDES, mangeAilleurs: { dejeuner: 2500 } } }));
-    expect(mange.avertissements).toContain('journee_depassee:996');
+    const depasse = Math.round(totalKcal(mange) + 2500 - 2760);
+    expect(depasse).toBeGreaterThan(138);
+    expect(mange.avertissements).toEqual([`journee_depassee:${depasse}`]);
     const seulDiner = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as const, 'dejeuner' as const, 'collation' as const] };
     const leger = planifierJour(contexte(), entree({ ajustements: seulDiner }));
-    expect(leger.avertissements).toContain('journee_allegee:1518');
+    const allege = Math.round(2760 - totalKcal(leger));
+    expect(allege).toBeGreaterThan(138);
+    expect(leger.avertissements).toEqual([`journee_allegee:${allege}`]);
+  });
+
+  it('jour modifié : journée allégée signalée même quand les cibles couvrent la journée (I1)', () => {
+    // Petit-déjeuner sauté : cibles 1242 / 380 / 1139 (Σ = 2760) mais les plats n'atteignent que 85 %.
+    const cibles = { dejeuner: 1242, collation: 380, diner: 1139 };
+    const recettes = (['dejeuner', 'collation', 'diner'] as const).map((c) => fixe(`${c}-court`, c, 0.85 * cibles[c]));
+    const ajustements = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as const] };
+    const p = planifierJour(contexte({ recettes }), entree({ ajustements }));
+    expect(p.cibles.cibles).toEqual(cibles);
+    expect(p.repas).toHaveLength(3);
+    expect(p.avertissements).toEqual([`journee_allegee:${Math.round(2760 - totalKcal(p))}`]);
+  });
+
+  it('jour modifié à la cible réelle : aucun avertissement ; un repas mangé ailleurs sans kcal compte sa part normale', () => {
+    const recettes = (['petit_dejeuner', 'collation', 'diner'] as const).map((c) => fixe(`${c}-juste`, c, CIBLES[c]));
+    const ajustements = { ...AJUSTEMENTS_VIDES, mangeAilleurs: { dejeuner: null } };
+    const p = planifierJour(contexte({ recettes }), entree({ ajustements }));
+    expect(p.repas).toHaveLength(3);
+    expect(p.avertissements).toEqual([]);
   });
 
   it('performance : 300 recettes en moins de 1000 ms', () => {

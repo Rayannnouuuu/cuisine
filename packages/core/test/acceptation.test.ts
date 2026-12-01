@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   AJUSTEMENTS_VIDES, GOUT_VIDE, besoinCalorique, chargerIngredients, ciblesRepas,
   creerRng, ecartJours, famillesExclues, ajouterJours, grammes, listeCourses, objectifsJour,
-  planifierHorizon, validerIngredient, validerRecette,
+  planifierHorizon, planifierJour, validerIngredient, validerRecette,
 } from '../src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils-acceptation.ts';
 import type {
@@ -176,6 +176,20 @@ describe('critère 4 : non-vacuité', () => {
     const repas = h.jours.flatMap((j) => j.repas);
     expect(repas.length).toBeGreaterThan(0);
     expect(repas.filter((m) => m.recetteId === 'plat-poisson-test' || m.recetteId === 'plat-fruits-de-mer-test')).toEqual([]);
+  });
+});
+
+describe('critère 8 / I1 : petit-déjeuner sauté, profil A (vraies données)', () => {
+  it('la journée finit sous la cible et l’indique (journée allégée)', () => {
+    const ctx: ContextePlan = {
+      profil: PROFIL_A, preferences: PREFS_A, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(5),
+    };
+    const ajustements = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as const] };
+    const j = planifierJour(ctx, { date: '2026-12-08', ajustements, historique: [], imposes: [] });
+    expect(j.cibles.cibles).toEqual({ dejeuner: 1242, collation: 380, diner: 1139 });
+    const manque = besoinCalorique(PROFIL_A).cible - j.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
+    expect(manque).toBeGreaterThan(0.05 * 2760);
+    expect(j.avertissements).toContain(`journee_allegee:${Math.round(manque)}`);
   });
 });
 
