@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Profil } from '../src/types.ts';
 import {
   besoinCalorique, FACTEURS_ACTIVITE, metabolismeBase, validerCibleManuelle, validerProfil,
 } from '../src/calories.ts';
+import type { Profil } from '../src/types.ts';
+import { PROFIL_TEST } from './fixtures.ts';
 
-const PROFIL_TEST: Profil = {
-  sexe: 'homme', age: 30, tailleCm: 180, poidsKg: 80, activite: 'moderee', objectif: 'maintien',
-  repartition: { petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 30 },
-  budgets: { petit_dejeuner: 5, dejeuner: 5, collation: 5, diner: 5 },
-};
 
 describe('calories', () => {
   it('facteurs d\'activité', () => {
