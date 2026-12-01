@@ -110,7 +110,7 @@ export function recettesFixture(): Recette[] {
           id: `plat-${p}-${f}-${v}`, nom: `${p} ${f} ${v}`, creneaux: ['dejeuner', 'diner'],
           lignes: [L(p, qp, up, true), L(f, 100, 'g', true), L(v, 200, 'g', false), L('huile_olive', 10, 'ml', false)],
           etapes: ['Cuire le féculent.', 'Cuire la protéine et le légume.', 'Assembler.'],
-          tempsPreparationMin: 10, tempsCuissonMin: 15, materiel: ['plaques'],
+          tempsPreparationMin: 10, tempsCuissonMin: 10, materiel: ['plaques'],
           cuisine: CUISINES[i % CUISINES.length] as string, etiquettes: [], proteinePrincipale: p,
           transportable: i % 2 === 0, portionsMax: 3, conservationJours: 3, source: 'amorcage',
         });
@@ -122,7 +122,7 @@ export function recettesFixture(): Recette[] {
     id: 'plat-saumon-riz_complet-brocoli', nom: 'Saumon riz brocoli', creneaux: ['dejeuner', 'diner'],
     lignes: [L('saumon', 130, 'g', true), L('riz_complet', 100, 'g', true), L('brocoli', 200, 'g', false)],
     etapes: ['Cuire le riz.', 'Cuire le saumon au four.', 'Assembler.'],
-    tempsPreparationMin: 10, tempsCuissonMin: 15, materiel: ['four'],
+    tempsPreparationMin: 10, tempsCuissonMin: 10, materiel: ['four'],
     cuisine: 'francaise', etiquettes: [], proteinePrincipale: 'saumon',
     transportable: false, portionsMax: 3, conservationJours: 3, source: 'amorcage',
   });

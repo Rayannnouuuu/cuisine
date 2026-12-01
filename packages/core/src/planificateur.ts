@@ -1,0 +1,228 @@
+import { besoinCalorique } from './calories.ts';
+import { scoreGout } from './gout.ts';
+import { evaluerRecette, facteurPourCible } from './nutrition.ts';
+import { estAutorisee } from './regles.ts';
+import { ciblesRepas } from './repartition.ts';
+import { objectifsAtteints, objectifsJour, scoreSatiete } from './satiete.ts';
+import { CRENEAUX } from './types.ts';
+import type {
+  AjustementsJour, CiblesJour, Creneau, Ingredient, ModeleGout, PlanJour, Preferences, Profil, Recette,
+  Relachement, RepasPlanifie,
+} from './types.ts';
+import { violeVariete } from './variete.ts';
+
+export interface ContextePlan {
+  profil: Profil; preferences: Preferences; recettes: readonly Recette[];
+  ingredients: ReadonlyMap<string, Ingredient>; prixUtilisateur: Readonly<Record<string, number>>;
+  gout: ModeleGout; rng: () => number;
+}
+
+export interface EntreeJour {
+  date: string; ajustements: AjustementsJour;
+  historique: readonly RepasPlanifie[];   // repas avant `date`
+  imposes: readonly RepasPlanifie[];      // repas déjà fixés ce jour (restes placés, repas passés) : leurs créneaux ne sont pas planifiés
+}
+
+/** Niveau de relâchement (§4.4) : les relâchements se cumulent. */
+interface Niveau {
+  relachements: readonly Relachement[];
+  variete: boolean;      // règles de variété appliquées
+  budget: number;        // coût max = budget du créneau × ce facteur
+  toleranceRepas: number; // |kcal − cible| ≤ tolérance × cible
+  toleranceJour: number;  // |Σ kcal − cible du jour| ≤ tolérance × cible du jour
+}
+
+const NIVEAUX: readonly [Niveau, ...Niveau[]] = [
+  { relachements: [], variete: true, budget: 1.1, toleranceRepas: 0.1, toleranceJour: 0.05 },
+  { relachements: ['variete'], variete: false, budget: 1.1, toleranceRepas: 0.1, toleranceJour: 0.05 },
+  { relachements: ['variete', 'budget'], variete: false, budget: 1.25, toleranceRepas: 0.1, toleranceJour: 0.05 },
+  { relachements: ['variete', 'budget', 'calories'], variete: false, budget: 1.25, toleranceRepas: 0.2, toleranceJour: 0.1 },
+];
+const PASSES_JOUR = 10;
+const PASSES_SATIETE = 2;
+const SEUIL_AVERTISSEMENT_JOUR = 0.05;
+
+interface Candidat { recette: Recette; repas: RepasPlanifie; score: number }
+type Choix = Partial<Record<Creneau, Candidat>>;
+
+/** État d'une planification : entrées, créneaux à planifier et candidats triés par score décroissant. */
+interface Planif {
+  ctx: ContextePlan; e: EntreeJour; cibles: CiblesJour; ordre: readonly Creneau[];
+  recettes: ReadonlyMap<string, Recette>; listes: ReadonlyMap<Creneau, readonly Candidat[]>;
+}
+
+const borne01 = (x: number): number => Math.min(1, Math.max(0, x));
+const rang = (c: Creneau): number => CRENEAUX.indexOf(c);
+const parCreneau = (ms: RepasPlanifie[]): RepasPlanifie[] => ms.sort((a, b) => rang(a.creneau) - rang(b.creneau));
+const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
+
+export function construireRepas(
+  ctx: ContextePlan, r: Recette, c: Creneau, date: string, facteur: number,
+  origine: 'cuisine' | 'reste', preparationId?: string,
+): RepasPlanifie {
+  const { nutriments, coutEur, poidsG, legumesG } = evaluerRecette(r, ctx.ingredients, facteur, ctx.prixUtilisateur);
+  return {
+    date, creneau: c, recetteId: r.id, facteur, nutriments, coutEur, poidsG, legumesG,
+    satiete: scoreSatiete(nutriments, poidsG), origine,
+    ...(preparationId === undefined ? {} : { preparationId }), statut: 'prevu',
+  };
+}
+
+/** Candidats autorisés d'un créneau, portion ajustée à la cible, triés par score décroissant (§5.6). */
+function candidats(ctx: ContextePlan, date: string, c: Creneau, cible: number): Candidat[] {
+  const budget = ctx.profil.budgets[c];
+  const out: Candidat[] = [];
+  for (const r of ctx.recettes) {
+    if (!estAutorisee(r, c, date, ctx.preferences, ctx.ingredients, ctx.gout).ok) continue;
+    const repas = construireRepas(ctx, r, c, date, facteurPourCible(r, ctx.ingredients, cible), 'cuisine');
+    const n = repas.nutriments;
+    const marge = budget > 0 ? borne01((budget - repas.coutEur) / budget) : 0;
+    const score = 3 * scoreGout(r, ctx.gout, ctx.preferences, ctx.ingredients)
+      + (2 * repas.satiete) / 100
+      + (objectifsAtteints(c, n, repas.legumesG) ? 1 : 0)
+      + marge
+      - (4 * Math.abs(n.kcal - cible)) / cible
+      + 0.5 * ctx.rng();
+    out.push({ recette: r, repas, score });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+function repasDuJour(p: Planif, choix: Choix): RepasPlanifie[] {
+  return [...p.e.imposes, ...p.ordre.flatMap((c) => choix[c]?.repas ?? [])];
+}
+
+function ecartJour(p: Planif, choix: Choix): number {
+  return Math.abs(repasDuJour(p, choix).reduce((s, m) => s + m.nutriments.kcal, 0) - p.cibles.cibleJourKcal);
+}
+
+/** Tolérances de calories et de budget du niveau. */
+function admissible(p: Planif, c: Creneau, x: Candidat, niv: Niveau): boolean {
+  const cible = p.cibles.cibles[c] ?? 0;
+  return Math.abs(x.repas.nutriments.kcal - cible) <= niv.toleranceRepas * cible
+    && x.repas.coutEur <= p.ctx.profil.budgets[c] * niv.budget;
+}
+
+/**
+ * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais deux cuissons de la même
+ * recette le même jour (R7) et, si la variété est active, aucun repas nouvellement cuisiné du jour
+ * ne viole la variété (historique, imposés et choix du jour comptent).
+ */
+function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
+  const autres = p.ordre.flatMap((k) => (k === c ? [] : choix[k] ?? []));
+  const jour = [...p.e.imposes, ...autres.map((a) => a.repas)];
+  if (jour.some((m) => m.origine === 'cuisine' && m.recetteId === x.recette.id)) return false;
+  if (!niv.variete) return true;
+  const deja = [...p.e.historique, ...jour, x.repas];
+  const viole = (y: Candidat): boolean => violeVariete(
+    y.recette, y.repas.creneau, p.e.date, deja.filter((m) => m !== y.repas), p.recettes, p.ctx.preferences, p.ctx.gout,
+  );
+  return !viole(x) && !autres.some(viole);
+}
+
+function valide(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
+  return admissible(p, c, x, niv) && compatible(p, choix, c, x, niv);
+}
+
+/** Choix glouton : chaque créneau, par cible décroissante, reçoit son meilleur candidat valide. */
+function remplir(p: Planif, niv: Niveau): Choix {
+  const choix: Choix = {};
+  for (const c of p.ordre) {
+    const x = p.listes.get(c)?.find((y) => valide(p, choix, c, y, niv));
+    if (x) choix[c] = x;
+  }
+  return choix;
+}
+
+/**
+ * Remplace dans `choix` le repas d'un des créneaux (essayés du plus au moins prioritaire) par le premier
+ * candidat valide accepté par `accepte`. Renvoie faux si aucun remplacement n'est possible.
+ */
+function remplacerUn(
+  p: Planif, choix: Choix, niv: Niveau, creneaux: readonly Creneau[], accepte: (essai: Choix) => boolean,
+): boolean {
+  for (const c of creneaux) {
+    const x = p.listes.get(c)?.find((y) => y !== choix[c] && valide(p, choix, c, y, niv) && accepte({ ...choix, [c]: y }));
+    if (x) {
+      choix[c] = x;
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Contrôle de la journée (§5.3) avec au plus 10 passes d'amélioration ; vrai si dans la tolérance. */
+function ajusterJour(p: Planif, choix: Choix, niv: Niveau): boolean {
+  const tolerance = niv.toleranceJour * p.cibles.cibleJourKcal;
+  const distance = (c: Creneau): number => Math.abs((choix[c]?.repas.nutriments.kcal ?? 0) - (p.cibles.cibles[c] ?? 0));
+  for (let i = 0; i < PASSES_JOUR && ecartJour(p, choix) > tolerance; i++) {
+    const avant = ecartJour(p, choix);
+    const parEloignement = [...p.ordre].sort((a, b) => distance(b) - distance(a));
+    if (!remplacerUn(p, choix, niv, parEloignement, (essai) => ecartJour(p, essai) < avant)) break;
+  }
+  return ecartJour(p, choix) <= tolerance;
+}
+
+/** Objectifs de satiété du jour (§5.4) : au plus 2 remplacements du repas le moins contributif. */
+function completerSatiete(p: Planif, choix: Choix, niv: Niveau): void {
+  const objectifs = (ch: Choix) => objectifsJour(repasDuJour(p, ch).filter(actif), p.ctx.profil.poidsKg);
+  const tolerance = niv.toleranceJour * p.cibles.cibleJourKcal;
+  for (let i = 0; i < PASSES_SATIETE; i++) {
+    const avant = objectifs(choix);
+    if (avant.proteines && avant.fibres) return;
+    const jour = repasDuJour(p, choix).filter(actif);
+    const total = (k: 'proteines' | 'fibres'): number => jour.reduce((s, m) => s + m.nutriments[k], 0) || 1;
+    const contribution = (c: Creneau): number => {
+      const n = choix[c]?.repas.nutriments;
+      if (!n) return Infinity;
+      return (avant.proteines ? 0 : n.proteines / total('proteines')) + (avant.fibres ? 0 : n.fibres / total('fibres'));
+    };
+    const moinsContributifs = [...p.ordre].sort((a, b) => contribution(a) - contribution(b));
+    const plafondEcart = Math.max(tolerance, ecartJour(p, choix));
+    const comble = (essai: Choix): boolean => {
+      const apres = objectifs(essai);
+      const garde = (!avant.proteines || apres.proteines) && (!avant.fibres || apres.fibres);
+      const gagne = apres.proteines !== avant.proteines || apres.fibres !== avant.fibres;
+      return garde && gagne && (p.cibles.modifie || ecartJour(p, essai) <= plafondEcart);
+    };
+    if (!remplacerUn(p, choix, niv, moinsContributifs, comble)) return;
+  }
+}
+
+/** Planifie un niveau : vrai si tous les créneaux sont remplis et la journée dans la tolérance. */
+function essayer(p: Planif, niv: Niveau): { choix: Choix; ok: boolean } {
+  const choix = remplir(p, niv);
+  if (p.ordre.some((c) => !choix[c])) return { choix, ok: false };
+  return { choix, ok: p.cibles.modifie || ajusterJour(p, choix, niv) };
+}
+
+export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
+  const cibles = ciblesRepas(besoinCalorique(ctx.profil).cible, ctx.profil.repartition, e.ajustements);
+  const occupes = new Set(e.imposes.map((m) => m.creneau));
+  const ordre = CRENEAUX
+    .filter((c) => cibles.cibles[c] !== undefined && !occupes.has(c))
+    .sort((a, b) => (cibles.cibles[b] ?? 0) - (cibles.cibles[a] ?? 0) || rang(a) - rang(b));
+  if (ordre.length === 0) {
+    return { date: e.date, cibles, repas: parCreneau([...e.imposes]), relachements: [], avertissements: ['aucun_repas_a_planifier'] };
+  }
+
+  const listes = new Map(ordre.map((c) => [c, candidats(ctx, e.date, c, cibles.cibles[c] ?? 0)] as const));
+  const p: Planif = { ctx, e, cibles, ordre, recettes: new Map(ctx.recettes.map((r) => [r.id, r])), listes };
+
+  let niv = NIVEAUX[0];
+  let essai = essayer(p, niv);
+  for (const suivant of NIVEAUX.slice(1)) {
+    if (essai.ok) break;
+    niv = suivant;
+    essai = essayer(p, niv);
+  }
+  const { choix } = essai;
+  if (ordre.every((c) => choix[c])) completerSatiete(p, choix, niv);
+
+  const avertissements = CRENEAUX.filter((c) => ordre.includes(c) && !choix[c]).map((c) => `aucune_recette:${c}`);
+  const seuil = SEUIL_AVERTISSEMENT_JOUR * cibles.cibleJourKcal;
+  if (cibles.ecartKcal < -seuil) avertissements.push(`journee_allegee:${Math.round(-cibles.ecartKcal)}`);
+  if (cibles.ecartKcal > seuil) avertissements.push(`journee_depassee:${Math.round(cibles.ecartKcal)}`);
+
+  return { date: e.date, cibles, repas: parCreneau(repasDuJour(p, choix)), relachements: [...niv.relachements], avertissements };
+}
