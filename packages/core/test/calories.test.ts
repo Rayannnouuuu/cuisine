@@ -39,4 +39,14 @@ describe('calories', () => {
     expect(() => besoinCalorique({ ...PROFIL_TEST, tailleCm: 0 })).toThrow(/tailleCm/);
     expect(() => besoinCalorique({ ...PROFIL_TEST, tailleCm: 0 })).toThrow(RangeError);
   });
+  it('l\'arrondi ne passe jamais sous le MB', () => {
+    const femme: Profil = { ...PROFIL_TEST, sexe: 'femme', tailleCm: 165, poidsKg: 60, activite: 'sedentaire', objectif: 'perte', deficitPct: 20 };
+    expect(besoinCalorique(femme).cible).toBe(1330);
+    expect(besoinCalorique({ ...femme, cibleManuelleKcal: 1323 })).toMatchObject({ cible: 1330, source: 'manuel' });
+  });
+  it('énumérations invalides', () => {
+    const p = { ...PROFIL_TEST, activite: 'extreme' } as unknown as Profil;
+    expect(validerProfil(p)).toContain('activite');
+    expect(() => besoinCalorique(p)).toThrow(/activite/);
+  });
 });
