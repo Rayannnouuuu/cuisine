@@ -9,7 +9,8 @@ import {
 } from '../src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils-acceptation.ts';
 import type {
-  ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, PlanHorizon, Preferences, Profil, Recette, RepasPlanifie,
+  ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, LigneRecette, ModeleGout, PlanHorizon, Preferences, Profil, Recette,
+  RepasPlanifie,
 } from '../src/index.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data');
@@ -141,10 +142,56 @@ describe.each(CAS)('profil $nom : 30 jours sur les vraies données', (c) => {
   });
 });
 
-describe('critère 13 : restes sur les vraies données (profil A)', () => {
-  const { h } = planifier(CAS[0] as Cas);
-  const tous = h.jours.flatMap((j) => j.repas);
-  const cibleCreneau = (date: string, cr: 'dejeuner' | 'diner'): number =>
+describe('critère 4 : non-vacuité', () => {
+  it('chaque famille exclue pour B existe dans au moins une recette de la base', () => {
+    for (const f of ['viande', 'fruits_a_coque']) {
+      const presente = recettes.some((r) => r.lignes.some((l) => (ingredients.get(l.ingredientId) as Ingredient).familles.includes(f)));
+      expect(presente, f).toBe(true);
+    }
+    const exclues = famillesExclues(PREFS_B);
+    expect(exclues.has('viande') && exclues.has('fruits_a_coque')).toBe(true);
+  });
+
+  it('A : un poisson et des fruits de mer très attractifs ajoutés aux candidats ne sont jamais planifiés', () => {
+    // La base ne contient volontairement aucun poisson : on injecte deux plats de test, sur le modèle d'un vrai plat.
+    const modele = parId.get('plat-poulet-curry-pois-chiches-epinards') as Recette;
+    const poulet = ingredients.get('blanc_poulet') as Ingredient;
+    const synthIng = (id: string, famille: string): Ingredient => ({
+      ...poulet, id, nom: id, familles: [famille], prix: 1, unitePrix: 'kg', conditionnement: { quantite: 1000, unite: 'g' },
+    });
+    const synthPlat = (id: string, ing: string): Recette => ({
+      ...modele, id, nom: id, proteinePrincipale: id, creneaux: ['dejeuner', 'diner'], transportable: true,
+      tempsPreparationMin: 5, tempsCuissonMin: 10, source: 'manuelle',
+      lignes: modele.lignes.map((l) => (l.ingredientId === 'blanc_poulet' ? { ...l, ingredientId: ing } : l)),
+    });
+    const ingsA = new Map(ingredients);
+    ingsA.set('poisson_test', synthIng('poisson_test', 'poisson'));
+    ingsA.set('crevette_test', synthIng('crevette_test', 'fruits_de_mer'));
+    const plats = [synthPlat('plat-poisson-test', 'poisson_test'), synthPlat('plat-fruits-de-mer-test', 'crevette_test')];
+    const gout: ModeleGout = { ...GOUT_VIDE, recette: { 'plat-poisson-test': 10, 'plat-fruits-de-mer-test': 10 }, ingredient: { poisson_test: 5, crevette_test: 5 } };
+    const ctx: ContextePlan = {
+      profil: PROFIL_A, preferences: PREFS_A, recettes: [...recettes, ...plats], ingredients: ingsA, prixUtilisateur: {}, gout, rng: creerRng(2026),
+    };
+    const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+    const repas = h.jours.flatMap((j) => j.repas);
+    expect(repas.length).toBeGreaterThan(0);
+    expect(repas.filter((m) => m.recetteId === 'plat-poisson-test' || m.recetteId === 'plat-fruits-de-mer-test')).toEqual([]);
+  });
+});
+
+const PREFS_A3: Preferences = { ...PREFS_A, restes: { actif: true, portionsParCuisson: 3, conservationMaxJours: 3 } };
+
+describe.each([
+  { titre: '2 portions par cuisson', prefs: PREFS_A, minLiees: 2 },
+  { titre: '3 portions par cuisson', prefs: PREFS_A3, minLiees: 3 },
+])('critère 13 : restes sur les vraies données (profil A, $titre)', ({ prefs, minLiees }) => {
+  let h: PlanHorizon;
+  let tous: RepasPlanifie[];
+  beforeAll(() => {
+    h = planifier({ ...(CAS[0] as Cas), preferences: prefs }).h;
+    tous = h.jours.flatMap((j) => j.repas);
+  });
+  const cibleCreneau = (cr: 'dejeuner' | 'diner'): number =>
     ciblesRepas(besoinCalorique(PROFIL_A).cible, PROFIL_A.repartition, AJUSTEMENTS_VIDES).cibles[cr] ?? 0;
 
   it('produit des restes', () => {
@@ -153,6 +200,7 @@ describe('critère 13 : restes sur les vraies données (profil A)', () => {
   });
 
   it('portions dans la fenêtre, jamais deux le même jour, à ±10 % de la cible', () => {
+    expect(h.preparations.some((p) => tous.filter((m) => m.preparationId === p.id).length >= minLiees)).toBe(true);
     for (const p of h.preparations) {
       expect(ecartJours(p.dateCuisson, p.dateLimite)).toBeLessThanOrEqual(3);
       const liees = tous.filter((m) => m.preparationId === p.id);
@@ -160,26 +208,31 @@ describe('critère 13 : restes sur les vraies données (profil A)', () => {
       for (const m of liees.filter((x) => x.origine === 'reste')) {
         expect(m.date > p.dateCuisson && m.date <= p.dateLimite, `${p.id} ${m.date}`).toBe(true);
         expect(m.creneau === 'dejeuner' || m.creneau === 'diner').toBe(true);
-        const cible = cibleCreneau(m.date, m.creneau as 'dejeuner');
+        const cible = cibleCreneau(m.creneau as 'dejeuner');
         expect(Math.abs(m.nutriments.kcal - cible), `${p.id} ${m.date}`).toBeLessThanOrEqual(0.1 * cible);
       }
     }
   });
 
-  it('la liste de courses compte la quantité cuisinée une seule fois', () => {
-    const p = h.preparations.find((x) => tous.filter((m) => m.preparationId === x.id).length >= 2);
+  it('la liste de courses compte la quantité cuisinée une seule fois (lignes ajustables et fixes)', () => {
+    const p = h.preparations.find((x) => tous.filter((m) => m.preparationId === x.id).length >= minLiees);
     expect(p).toBeDefined();
     if (!p) return;
     const r = parId.get(p.recetteId) as Recette;
     const liees = tous.filter((m) => m.preparationId === p.id);
     const liste = listeCourses(liees, [p], parId, ingredients, {}, new Set(), DEBUT, ajouterJours(DEBUT, 29));
-    const l = r.lignes.find((x) => x.ajustable);
-    expect(l).toBeDefined();
-    if (!l) return;
-    const ing = ingredients.get(l.ingredientId) as Ingredient;
-    const attendu = grammes(l, ing) * p.facteurs.reduce((s, f) => s + f, 0);
-    const obtenu = liste.lignes.find((x) => x.ingredientId === l.ingredientId)?.grammes ?? 0;
-    expect(obtenu).toBeCloseTo(attendu, 6);
-    expect(liees.length).toBeGreaterThanOrEqual(2);
+    const obtenu = (id: string): number => liste.lignes.find((x) => x.ingredientId === id)?.grammes ?? 0;
+    const unique = (l: LigneRecette): boolean => r.lignes.filter((x) => x.ingredientId === l.ingredientId).length === 1;
+
+    const ajustable = r.lignes.find((x) => x.ajustable && unique(x));
+    const fixe = r.lignes.find((x) => !x.ajustable && unique(x));
+    expect(ajustable).toBeDefined();
+    expect(fixe).toBeDefined();
+    if (!ajustable || !fixe) return;
+    const gAj = grammes(ajustable, ingredients.get(ajustable.ingredientId) as Ingredient);
+    expect(obtenu(ajustable.ingredientId)).toBeCloseTo(gAj * p.facteurs.reduce((s, f) => s + f, 0), 6);
+    const gFixe = grammes(fixe, ingredients.get(fixe.ingredientId) as Ingredient);
+    expect(obtenu(fixe.ingredientId)).toBeCloseTo(gFixe * p.facteurs.length, 6);
+    expect(liees.length).toBeGreaterThanOrEqual(minLiees);
   });
 });
