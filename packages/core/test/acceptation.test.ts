@@ -5,7 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   AJUSTEMENTS_VIDES, GOUT_VIDE, besoinCalorique, chargerIngredients, ciblesRepas,
   creerRng, ecartJours, famillesExclues, ajouterJours, grammes, listeCourses, objectifsJour,
-  planifierHorizon, planifierJour, regenererJour, remplacerRepas, validerIngredient, validerRecette, verifierHorizon,
+  planifierHorizon, planifierJour, regenererJour, regenererJourDansHorizon, remplacerDansHorizon, remplacerRepas,
+  validerIngredient, validerRecette, verifierHorizon,
 } from '../src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils-acceptation.ts';
 import type {
@@ -322,5 +323,32 @@ describe('C1 (exp2 E7/E8) : l’API d’un jour isolé ne laisse jamais de reste
 
   it('« Régénérer » (regenererJour) le jour de la cuisson', () => {
     expect(verifierHorizon(avec(regenererJour(ctx(), jour, histo).jour))).toEqual([]);
+  });
+
+  /** Chaque préparation reste achetée : sa cuisson est prévue et la liste compte Σ facteurs pour une ligne ajustable. */
+  const achete = (r: PlanHorizon): void => {
+    const tousR = r.jours.flatMap((j) => j.repas);
+    const liste = listeCourses(tousR, r.preparations, parId, ingredients, {}, new Set(), DEBUT, ajouterJours(DEBUT, 5));
+    for (const p of r.preparations) {
+      expect(tousR.find((m) => m.preparationId === p.id && m.origine === 'cuisine')?.statut).toBe('prevu');
+      const l = (parId.get(p.recetteId) as Recette).lignes.find((x) => x.ajustable) as LigneRecette;
+      const g = liste.lignes.find((x) => x.ingredientId === l.ingredientId)?.grammes ?? 0;
+      expect(g).toBeGreaterThanOrEqual(grammes(l, ingredients.get(l.ingredientId) as Ingredient) * p.facteurs.reduce((a, f) => a + f, 0) - 1e-9);
+    }
+  };
+
+  it.each([
+    ['« Autre chose » (remplacerDansHorizon)', (c: ContextePlan) => remplacerDansHorizon(c, h, jour.date, cuisson.creneau, [])],
+    ['« Régénérer » (regenererJourDansHorizon)', (c: ContextePlan) => regenererJourDansHorizon(c, h, jour.date, [])],
+  ])('%s sur la cuisson : lot suivi, invariants, courses, moins de 1 s', (_n, operation) => {
+    const debut = performance.now();
+    const r = operation(ctx());
+    expect(performance.now() - debut).toBeLessThan(1000);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+    const tousR = r.horizon.jours.flatMap((j) => j.repas);
+    expect(tousR.some((m) => m.preparationId === cuisson.preparationId)).toBe(false);
+    expect(tousR.find((m) => m.date === cuisson.date && m.creneau === cuisson.creneau)?.recetteId).not.toBe(cuisson.recetteId);
+    for (const j of r.horizon.jours) expect(j.repas, j.date).toHaveLength(4);
+    achete(r.horizon);
   });
 });

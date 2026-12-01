@@ -1,14 +1,220 @@
-import { CRENEAUX } from './types.ts';
-import type { Creneau, Preparation, RepasPlanifie } from './types.ts';
+import { ajouterJours } from './dates.ts';
+import { chronologique, deplacerReste, idPreparation, portionPour, reglesRestes, sansPreparation } from './horizon.ts';
 import type { PlanHorizon } from './horizon.ts';
+import { planifierJour } from './planificateur.ts';
+import type { ContextePlan } from './planificateur.ts';
+import { achatsEnPlus, bonusAchetes, unionRelachements } from './remplacement.ts';
+import { AJUSTEMENTS_VIDES, CRENEAUX, CRENEAUX_PRINCIPAUX } from './types.ts';
+import type { AjustementsJour, Creneau, PlanJour, Preparation, RepasPlanifie, StatutRepas } from './types.ts';
+
+/*
+ * Édition d'un horizon planifié, consciente des restes (§4.4, §4.6, §4.11) : « Autre chose », « Régénérer »,
+ * « Mangé ailleurs » / « Désactiver » / « Mangé ». Contrairement à remplacerRepas / regenererJour (jour isolé),
+ * ces opérations gardent les préparations cohérentes (verifierHorizon) : une cuisson remplacée emporte son lot,
+ * dont les portions sont recuisinées avec la nouvelle recette ou replanifiées une à une.
+ * Avertissements de l'opération : `repas_non_modifiable:<creneau>` (repas non prévu, horizon inchangé),
+ * `aucune_recette:<creneau>` (rien ne convient, horizon inchangé), `reste_perdu:<date>:<creneau>`,
+ * `restes_replanifies:<n>` (n créneaux de portions replanifiés sans le lot). Ceux de chaque jour restent dans son
+ * PlanJour. Les ingrédients achetés ne valent que sur les jours approvisionnés : bonus de score et `achatsEnPlus`
+ * (union des nouvelles recettes de ces jours, ordre des lignes, sans doublon).
+ */
+
+export interface OptionsEdition {
+  ingredientsAchetes?: ReadonlySet<string>;                        // achats déjà faits
+  ajustementsParDate?: Readonly<Record<string, AjustementsJour>>; // ajustements enregistrés de chaque jour (R15)
+  joursApprovisionnes?: ReadonlySet<string>;
+}
+export interface ResultatEdition { horizon: PlanHorizon; achatsEnPlus: string[]; avertissements: string[] }
+
+/** État d'une opération : horizon courant, repas cuisinés créés, avertissements. */
+interface Etat {
+  ctx: ContextePlan; options: OptionsEdition; appro: ReadonlySet<string>; historique: readonly RepasPlanifie[];
+  h: PlanHorizon; crees: RepasPlanifie[]; avertissements: string[];
+}
 
 const rang = (c: Creneau): number => CRENEAUX.indexOf(c);
-const chrono = (a: RepasPlanifie, b: RepasPlanifie): number => a.date.localeCompare(b.date) || rang(a.creneau) - rang(b.creneau);
+
+/** Repas de l'historique hors des dates de l'horizon. */
+function anterieurs(h: PlanHorizon, historique: readonly RepasPlanifie[]): RepasPlanifie[] {
+  const dates = new Set(h.jours.map((j) => j.date));
+  return historique.filter((m) => !dates.has(m.date));
+}
 
 /** Repas de l'horizon et de l'historique (hors dates de l'horizon), par ordre chronologique. */
 function tousLesRepas(h: PlanHorizon, historique: readonly RepasPlanifie[]): RepasPlanifie[] {
-  const dates = new Set(h.jours.map((j) => j.date));
-  return [...historique.filter((m) => !dates.has(m.date)), ...h.jours.flatMap((j) => j.repas)].sort(chrono);
+  return [...anterieurs(h, historique), ...h.jours.flatMap((j) => j.repas)].sort(chronologique);
+}
+
+function jourDe(h: PlanHorizon, date: string): PlanJour {
+  const jour = h.jours.find((j) => j.date === date);
+  if (!jour) throw new Error(`édition : le jour ${date} n'est pas dans l'horizon`);
+  return jour;
+}
+
+const inchange = (h: PlanHorizon, avertissements: string[]): ResultatEdition => ({ horizon: h, achatsEnPlus: [], avertissements });
+
+function demarrer(ctx: ContextePlan, h: PlanHorizon, historique: readonly RepasPlanifie[], options: OptionsEdition): Etat {
+  return {
+    ctx, options, appro: options.joursApprovisionnes ?? new Set(), historique: anterieurs(h, historique),
+    h, crees: [], avertissements: [],
+  };
+}
+
+function resultat(e: Etat): ResultatEdition {
+  const achetes = e.options.ingredientsAchetes;
+  const achats = achetes ? achatsEnPlus(e.ctx, e.crees.filter((m) => e.appro.has(m.date)), achetes) : [];
+  return { horizon: e.h, achatsEnPlus: achats, avertissements: e.avertissements };
+}
+
+const ajustements = (e: Etat, date: string): AjustementsJour => e.options.ajustementsParDate?.[date] ?? AJUSTEMENTS_VIDES;
+
+function majJour(e: Etat, jour: PlanJour): void {
+  e.h = { ...e.h, jours: e.h.jours.map((j) => (j.date === jour.date ? jour : j)) };
+}
+
+/**
+ * Replanifie les créneaux `liberes` de `date` (et tout autre créneau vide du jour) avec planifierJour : autres repas
+ * imposés, recettes `exclues` écartées, variété face au passé et aux jours suivants de l'horizon (I2), bonus des
+ * ingrédients achetés sur un jour approvisionné. Les relâchements déjà signalés du jour restent (M1).
+ * Renvoie les repas créés.
+ */
+function replanifier(e: Etat, date: string, liberes: readonly Creneau[], exclues: readonly string[]): RepasPlanifie[] {
+  const jour = jourDe(e.h, date);
+  const imposes = jour.repas.filter((m) => !liberes.includes(m.creneau));
+  const achetes = e.options.ingredientsAchetes;
+  const bonus = achetes && e.appro.has(date) ? bonusAchetes(e.ctx, achetes) : undefined;
+  const plan = planifierJour({ ...e.ctx, gout: { ...e.ctx.gout, exclues: [...e.ctx.gout.exclues, ...exclues] } }, {
+    date, ajustements: ajustements(e, date), imposes,
+    historique: [...e.historique, ...e.h.jours.filter((j) => j.date < date).flatMap((j) => j.repas)],
+    futurs: e.h.jours.filter((j) => j.date > date).flatMap((j) => j.repas),
+    lendemain: e.h.jours.find((j) => j.date === ajouterJours(date, 1))?.repas ?? [],
+    ...(bonus ? { bonus } : {}),
+  });
+  majJour(e, { ...plan, relachements: unionRelachements(jour.relachements, plan.relachements) });
+  const crees = plan.repas.filter((m) => !imposes.includes(m));
+  e.crees.push(...crees);
+  return crees;
+}
+
+/**
+ * La cuisson du lot `prepId` est remplacée par `nouveau`, ou n'a pas lieu (`nouveau` absent). Ses portions prévues
+ * sur des jours non approvisionnés sont recuisinées avec la nouvelle recette quand elle s'y prête, que sa cuisson
+ * n'est pas sur un jour approvisionné et que le créneau l'accepte (mêmes règles que l'horizon, I4) ; les autres
+ * créneaux de portions sont replanifiés un à un (`restes_replanifies:<n>`). Une portion non prévue (désactivée,
+ * mangée ailleurs) se détache du lot. L'ancienne préparation disparaît.
+ */
+function reaffecter(e: Etat, prepId: string, nouveau: RepasPlanifie | undefined): void {
+  const ancienne = e.h.preparations.find((p) => p.id === prepId);
+  const portions = e.h.jours.flatMap((j) => j.repas).filter((m) => m.preparationId === prepId && m.origine === 'reste')
+    .sort(chronologique);
+  const r = nouveau && e.ctx.recettes.find((x) => x.id === nouveau.recetteId);
+  const regles = r && nouveau && !e.appro.has(nouveau.date) && CRENEAUX_PRINCIPAUX.includes(nouveau.creneau)
+    ? reglesRestes(e.ctx, r) : undefined;
+  const autresIds = new Set(e.h.preparations.filter((p) => p.id !== prepId).map((p) => p.id));
+  const id = r && nouveau ? idPreparation(`${r.id}@${nouveau.date}`, autresIds) : '';
+  const limite = nouveau && regles ? ajouterJours(nouveau.date, regles.fenetre) : '';
+  const lot: RepasPlanifie[] = [];
+  const aReplanifier: RepasPlanifie[] = [];
+  const devient = new Map<RepasPlanifie, RepasPlanifie | undefined>();
+  for (const p of portions) {
+    if (p.statut !== 'prevu') {
+      devient.set(p, { ...sansPreparation(p), origine: 'cuisine' });
+      continue;
+    }
+    const q = r && regles && p.date <= limite && !e.appro.has(p.date) && lot.length < regles.portions - 1
+      && !lot.some((x) => x.date === p.date) ? portionPour(e.ctx, r, p.creneau, p.date, ajustements(e, p.date), id) : undefined;
+    devient.set(p, q);
+    if (q) lot.push(q);
+    else aReplanifier.push(p);
+  }
+  const cuisson = nouveau && lot.length > 0 ? { ...nouveau, preparationId: id } : nouveau;
+  const remplacer = (m: RepasPlanifie): RepasPlanifie[] => {
+    if (devient.has(m)) return [devient.get(m)].flatMap((x) => x ?? []);
+    if (m === nouveau && cuisson) return [cuisson];
+    return [m.preparationId === prepId ? sansPreparation(m) : m];
+  };
+  const nouvelle: Preparation[] = r && nouveau && lot.length > 0
+    ? [{ id, recetteId: r.id, dateCuisson: nouveau.date, facteurs: [nouveau.facteur, ...lot.map((m) => m.facteur)], dateLimite: limite }]
+    : [];
+  e.h = {
+    jours: e.h.jours.map((j) => ({ ...j, repas: j.repas.flatMap(remplacer) })),
+    preparations: [...e.h.preparations.filter((p) => p.id !== prepId), ...nouvelle],
+  };
+  for (const p of aReplanifier) replanifier(e, p.date, [p.creneau], [ancienne?.recetteId ?? p.recetteId]);
+  if (aReplanifier.length > 0) e.avertissements.push(`restes_replanifies:${aReplanifier.length}`);
+}
+
+/**
+ * « Autre chose » sur un repas d'un horizon (§4.4, §4.11). Un reste est d'abord déplacé (deplacerReste) ou perdu
+ * (`reste_perdu:<date>:<creneau>`) ; le créneau libéré, un créneau vide ou un reste orphelin (préparation inconnue)
+ * reçoit une nouvelle cuisson. Une cuisson
+ * remplacée qui nourrissait un lot l'emporte (voir reaffecter). Statut ≠ prévu : `repas_non_modifiable` (R16).
+ * Lève une Error si la date n'est pas dans l'horizon.
+ */
+export function remplacerDansHorizon(
+  ctx: ContextePlan, h: PlanHorizon, date: string, creneau: Creneau, historique: readonly RepasPlanifie[],
+  options: OptionsEdition = {},
+): ResultatEdition {
+  const actuel = jourDe(h, date).repas.find((m) => m.creneau === creneau);
+  if (actuel && actuel.statut !== 'prevu') return inchange(h, [`repas_non_modifiable:${creneau}`]);
+  const e = demarrer(ctx, h, historique, options);
+  if (actuel?.origine === 'reste' && h.preparations.some((p) => p.id === actuel.preparationId)) {
+    const { horizon, perdue } = deplacerReste(ctx, h, date, creneau, e.appro, options.ajustementsParDate);
+    e.h = horizon;
+    if (perdue) e.avertissements.push(`reste_perdu:${date}:${creneau}`);
+  }
+  const nouveau = replanifier(e, date, [creneau], actuel ? [actuel.recetteId] : []).find((m) => m.creneau === creneau);
+  if (!nouveau) return inchange(h, [`aucune_recette:${creneau}`]);
+  if (actuel?.origine === 'cuisine' && actuel.preparationId !== undefined) reaffecter(e, actuel.preparationId, nouveau);
+  return resultat(e);
+}
+
+/**
+ * « Régénérer » un jour d'un horizon (§4.4, §4.6) : ses repas cuisinés prévus sont replanifiés sans leurs recettes
+ * actuelles ; les lots qu'ils nourrissaient suivent leur nouvelle cuisson (voir reaffecter). Un créneau resté sans
+ * recette garde son repas d'origine, et son lot. Lève une Error si la date n'est pas dans l'horizon.
+ */
+export function regenererJourDansHorizon(
+  ctx: ContextePlan, h: PlanHorizon, date: string, historique: readonly RepasPlanifie[], options: OptionsEdition = {},
+): ResultatEdition {
+  const libres = jourDe(h, date).repas.filter((m) => m.origine === 'cuisine' && m.statut === 'prevu');
+  if (libres.length === 0) return inchange(h, []);
+  const e = demarrer(ctx, h, historique, options);
+  const crees = replanifier(e, date, libres.map((m) => m.creneau), libres.map((m) => m.recetteId));
+  const manquants = libres.filter((m) => !crees.some((n) => n.creneau === m.creneau));
+  if (manquants.length > 0) {
+    const jour = jourDe(e.h, date);
+    majJour(e, { ...jour, repas: [...jour.repas, ...manquants].sort((a, b) => rang(a.creneau) - rang(b.creneau)) });
+  }
+  for (const m of libres) {
+    const nouveau = crees.find((n) => n.creneau === m.creneau);
+    if (m.preparationId !== undefined && nouveau) reaffecter(e, m.preparationId, nouveau);
+  }
+  return resultat(e);
+}
+
+/**
+ * Change le statut d'un repas (« Mangé », « Mangé ailleurs », « Désactiver »). Si une cuisson qui nourrissait un lot
+ * est mangée ailleurs ou désactivée, personne ne cuisine le lot : ses portions prévues sont replanifiées et la
+ * préparation disparaît. Un reste ne change que de statut (la boîte reste cuisinée). Le rééquilibrage des autres
+ * repas du jour (§5.2) suit les nouveaux ajustements : reajusterJourDansHorizon ou regenererJourDansHorizon.
+ * Lève une Error si le créneau est vide ou la date hors de l'horizon.
+ */
+export function changerStatutRepas(
+  ctx: ContextePlan, h: PlanHorizon, date: string, creneau: Creneau, statut: Exclude<StatutRepas, 'prevu'>,
+  historique: readonly RepasPlanifie[], options: OptionsEdition = {},
+): ResultatEdition {
+  const jour = jourDe(h, date);
+  const m = jour.repas.find((x) => x.creneau === creneau);
+  if (!m) throw new Error(`changerStatutRepas : aucun repas au créneau ${creneau} du ${date}`);
+  if (m.statut === statut) return inchange(h, []);
+  const e = demarrer(ctx, h, historique, options);
+  majJour(e, { ...jour, repas: jour.repas.map((x) => (x === m ? { ...m, statut } : x)) });
+  const cuisinait = m.statut === 'prevu' || m.statut === 'mange';
+  if (m.origine === 'cuisine' && m.preparationId !== undefined && cuisinait && statut !== 'mange') {
+    reaffecter(e, m.preparationId, undefined);
+  }
+  return resultat(e);
 }
 
 /**
