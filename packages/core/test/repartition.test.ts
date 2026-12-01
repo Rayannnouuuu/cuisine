@@ -27,6 +27,15 @@ describe('ciblesRepas', () => {
     const r = ciblesRepas(2760, R, { desactives: [], mangeAilleurs: { dejeuner: null }, passes: {} });
     expect(r.cibles).toEqual({ petit_dejeuner: 690, collation: 276, diner: 828 });
   });
+  it('collation : 120 kcal minimum quand elle est active (§5.4, M8)', () => {
+    const ailleurs = ciblesRepas(1400, R, { desactives: [], mangeAilleurs: { dejeuner: 900 }, passes: {} });
+    expect(ailleurs.cibles).toEqual({ petit_dejeuner: 245, collation: 120, diner: 294 });
+    const petite = ciblesRepas(1000, { petit_dejeuner: 25, dejeuner: 40, collation: 5, diner: 30 }, AJUSTEMENTS_VIDES);
+    expect(petite.cibles).toEqual({ petit_dejeuner: 232, dejeuner: 371, collation: 120, diner: 278 });
+    expect(petite.ecartKcal).toBe(0);
+    const sansCollation = ciblesRepas(1400, R, { desactives: ['collation'], mangeAilleurs: { dejeuner: 900 }, passes: {} });
+    expect(sansCollation.cibles.collation).toBeUndefined();
+  });
   it('aucun créneau', () => {
     const rien = ciblesRepas(2760, { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 }, AJUSTEMENTS_VIDES);
     expect(rien.cibles).toEqual({});

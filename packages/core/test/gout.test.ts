@@ -39,6 +39,10 @@ describe('construireModeleGout', () => {
   it('exclusion', () => {
     expect(construireModeleGout([r('exclusion')], recettes, ING).exclues).toContain(A.id);
   });
+  it('type de retour inconnu : ignoré, jamais une exclusion (M4)', () => {
+    const inconnu = { ...r('like'), type: 'exclure' } as unknown as Retour;
+    expect(construireModeleGout([inconnu], recettes, ING)).toEqual(GOUT_VIDE);
+  });
   it('bornes : 10 likes', () => {
     const g = construireModeleGout(Array.from({ length: 10 }, () => r('like')), recettes, ING);
     expect(g.recette[A.id]).toBe(10);

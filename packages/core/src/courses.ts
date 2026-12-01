@@ -9,11 +9,16 @@ export interface ListeCourses { du: string; au: string; lignes: LigneCourses[]; 
 
 const ORDRE_RAYONS: readonly Rayon[] = ['fruits_legumes', 'boucherie', 'frais', 'boulangerie', 'epicerie', 'surgeles'];
 const arrondi2 = (x: number): number => Math.round(x * 100) / 100;
+const ARRONDI = 1e-9; // bruit flottant : 3,0000000001 unités font 3 unités, pas 4
 const poidsValide = (p: number | undefined): p is number => p !== undefined && Number.isFinite(p) && p > 0;
 
-/** Taille d'un conditionnement en grammes (1 g/ml), null si inconnue. */
+/**
+ * Taille d'un conditionnement en grammes (1 g/ml), null si inconnue. Sans conditionnement, un ingrédient vendu à
+ * l'unité s'achète par unité entière (M9).
+ */
 function tailleConditionnementG(ing: Ingredient): number | null {
   const c = ing.conditionnement;
+  if (!c && ing.unitePrix === 'unite') return poidsValide(ing.poidsUnitaireG) ? ing.poidsUnitaireG : null;
   if (!c || !Number.isFinite(c.quantite) || c.quantite <= 0) return null;
   if (c.unite !== 'unite') return c.quantite;
   return poidsValide(ing.poidsUnitaireG) ? c.quantite * ing.poidsUnitaireG : null;
@@ -62,7 +67,7 @@ export function listeCourses(
     const ing = ings.get(id) as Ingredient;
     const prix = prixEffectif(ing, prixUtilisateur);
     const taille = tailleConditionnementG(ing);
-    const conditionnements = taille === null ? null : Math.ceil(g / taille);
+    const conditionnements = taille === null ? null : Math.ceil(g / taille - ARRONDI);
     const cout = taille === null || conditionnements === null ? coutG(ing, g, prix) : conditionnements * coutG(ing, taille, prix);
     lignes.push({
       ingredientId: id, nom: ing.nom, rayon: ing.rayon, grammes: g, conditionnements,

@@ -29,28 +29,42 @@ export function construireModeleGout(
     .map((x) => x.r);
 
   for (const { recetteId: id, date, type } of tries) {
-    if (type === 'like' || type === 'dislike') {
-      const w = POIDS[type];
-      ajouter(g.recette, id, w.recette, 10);
-      const rec = recettes.get(id);
-      if (rec) {
-        for (const ligne of rec.lignes) {
-          const ing = ings.get(ligne.ingredientId);
-          if (ing && !ing.placard) ajouter(g.ingredient, ing.id, w.ingredient, 5);
+    switch (type) {
+      case 'like':
+      case 'dislike': {
+        const w = POIDS[type];
+        ajouter(g.recette, id, w.recette, 10);
+        const rec = recettes.get(id);
+        if (rec) {
+          for (const ligne of rec.lignes) {
+            const ing = ings.get(ligne.ingredientId);
+            if (ing && !ing.placard) ajouter(g.ingredient, ing.id, w.ingredient, 5);
+          }
+          for (const cle of clesEtiquettes(rec)) ajouter(g.etiquette, cle, w.etiquette, 5);
         }
-        for (const cle of clesEtiquettes(rec)) ajouter(g.etiquette, cle, w.etiquette, 5);
+        break;
       }
-    } else if (type === 'autre_chose') {
-      ajouter(g.recette, id, -0.5, 10);
-      const jusqu = ajouterJours(date, 3);
-      const actuel = g.ecarteesJusquAu[id];
-      if (actuel === undefined || jusqu > actuel) g.ecarteesJusquAu[id] = jusqu;
-    } else if (type === 'favori') {
-      if (!g.favoris.includes(id)) g.favoris.push(id);
-    } else if (type === 'retrait_favori') {
-      g.favoris = g.favoris.filter((f) => f !== id);
-    } else if (!g.exclues.includes(id)) {
-      g.exclues.push(id);
+      case 'autre_chose': {
+        ajouter(g.recette, id, -0.5, 10);
+        const jusqu = ajouterJours(date, 3);
+        const actuel = g.ecarteesJusquAu[id];
+        if (actuel === undefined || jusqu > actuel) g.ecarteesJusquAu[id] = jusqu;
+        break;
+      }
+      case 'favori':
+        if (!g.favoris.includes(id)) g.favoris.push(id);
+        break;
+      case 'retrait_favori':
+        g.favoris = g.favoris.filter((f) => f !== id);
+        break;
+      case 'exclusion':
+        if (!g.exclues.includes(id)) g.exclues.push(id);
+        break;
+      default: {
+        // Type inconnu (donnée corrompue, énumération qui dérive) : ignoré, jamais une exclusion (M4).
+        const _inconnu: never = type;
+        void _inconnu;
+      }
     }
   }
   return g;

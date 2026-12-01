@@ -43,6 +43,16 @@ describe('listeCourses', () => {
     expect(ligne(l2, 'riz_complet')?.conditionnements).toBe(1);
   });
 
+  it('ingrédient vendu à l’unité sans conditionnement : arrondi à l’unité entière, coût = unités × prix (M9)', () => {
+    const banane: Recette = { ...patesBeurre, id: 'banane', lignes: [{ ingredientId: 'banane', quantite: 1, unite: 'unite', ajustable: true }] };
+    const r = new Map([[banane.id, banane]]);
+    const l = listeCourses([repas('2026-12-07', 'banane', { facteur: 1.5 })], [], r, ING, {}, new Set(), '2026-12-07', '2026-12-13');
+    expect(ligne(l, 'banane')).toMatchObject({ grammes: 180, conditionnements: 2, coutEstimeEur: 0.5 });
+    const deux = listeCourses([repas('2026-12-07', 'banane', { facteur: 1.5 }), repas('2026-12-08', 'banane', { facteur: 1.5 })],
+      [], r, ING, {}, new Set(), '2026-12-07', '2026-12-13');
+    expect(ligne(deux, 'banane')).toMatchObject({ conditionnements: 3, coutEstimeEur: 0.75 });
+  });
+
   it('une préparation compte Σ facteurs (ajustables) et le nombre de portions (fixes) ; le reste est ignoré', () => {
     const prep: Preparation = { id: 'p1', recetteId: 'bowl-poulet', dateCuisson: '2026-12-07', facteurs: [1.2, 1.1], dateLimite: '2026-12-10' };
     const l = liste([

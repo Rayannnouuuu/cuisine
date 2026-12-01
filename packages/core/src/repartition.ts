@@ -4,6 +4,7 @@ import type { AjustementsJour, CiblesJour, Creneau } from './types.ts';
 export const REPARTITION_DEFAUT: Record<Creneau, number> = { petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 30 };
 
 const PART_MAX = 45;
+const COLLATION_MIN_KCAL = 120; // §5.4
 
 export function validerRepartition(r: Record<Creneau, number>): { ok: true } | { ok: false; raison: string } {
   let somme = 0;
@@ -43,7 +44,7 @@ export function ciblesRepas(cibleJourKcal: number, repartition: Record<Creneau, 
     const hors: Creneau[] = [];
     for (const c of libres) {
       const v = (reste * base[c]) / somme;
-      const min = 0.7 * base[c];
+      const min = c === 'collation' ? Math.max(0.7 * base[c], COLLATION_MIN_KCAL) : 0.7 * base[c];
       if (v < min) { valeurs[c] = min; hors.push(c); }
       else if (v > plafond) { valeurs[c] = plafond; hors.push(c); }
     }

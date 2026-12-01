@@ -8,6 +8,11 @@ describe('creerRng', () => {
     expect(sa).toEqual(sb);
     sa.forEach(x => { expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThan(1); });
   });
+  it('valeurs figées de mulberry32 (graine 42) : un plan enregistré se rejoue à l’identique', () => {
+    const r = creerRng(42);
+    expect(r()).toBe(0.6011037519201636);
+    expect(r()).toBe(0.44829055899754167);
+  });
   it('varie selon la graine', () => {
     expect(creerRng(43)()).not.toBe(creerRng(42)());
   });
