@@ -1,0 +1,24 @@
+{
+  "name": "cuisine",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "npm test -w @cuisine/core",
+    "typecheck": "npm run typecheck -w @cuisine/core",
+    "donnees:ciqual": "tsx scripts/import-ciqual.ts",
+    "donnees:valider": "tsx scripts/valider-donnees.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "fast-xml-parser": "^5.12.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
