@@ -64,11 +64,24 @@ describe('violeVariete', () => {
   it('règle 1 : un repas cuisiné daté après `date` ne viole pas', () => {
     expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-12', 'collation', 'poulet')])).toBe(false);
   });
-  it('règle 4 : trois plats de même cuisine par jour', () => {
-    const deja = [repas('2026-12-01', 'petit_dejeuner', 'ita1'), repas('2026-12-01', 'dejeuner', 'ita2')];
-    expect(viole(ita3, 'diner', '2026-12-01', deja)).toBe(true);
-    expect(viole(ita3, 'diner', '2026-12-01', deja.slice(0, 1))).toBe(false);
-    expect(viole(ita3, 'diner', '2026-12-01', [...deja.map((m) => ({ ...m, statut: 'desactive' as const }))])).toBe(false);
-    expect(viole(ita3, 'dejeuner', '2026-12-01', deja)).toBe(false);
+  it('règle 4 : ne compte que les repas principaux du jour, hors créneau évalué', () => {
+    // Cas limite : deux repas italiens au même créneau principal (un seul en pratique).
+    const deux = [repas('2026-12-01', 'dejeuner', 'ita1'), repas('2026-12-01', 'dejeuner', 'ita2')];
+    expect(viole(ita3, 'diner', '2026-12-01', deux)).toBe(true);
+    expect(viole(ita3, 'diner', '2026-12-01', deux.slice(0, 1))).toBe(false);
+    expect(viole(ita3, 'diner', '2026-12-01', deux.map((m) => ({ ...m, statut: 'desactive' as const })))).toBe(false);
+    expect(viole(ita3, 'dejeuner', '2026-12-01', deux)).toBe(false);
+  });
+  it('règle 4 : les cuisines du petit-déjeuner et de la collation ne comptent pas', () => {
+    const horsPrincipaux = [repas('2026-12-01', 'petit_dejeuner', 'ita1'), repas('2026-12-01', 'collation', 'ita2')];
+    expect(viole(ita3, 'diner', '2026-12-01', horsPrincipaux)).toBe(false);
+    expect(viole(ita3, 'diner', '2026-12-01', [...horsPrincipaux, repas('2026-12-01', 'dejeuner', 'ita2')])).toBe(false);
+  });
+  it('règle 4 : jamais pour un petit-déjeuner ou une collation', () => {
+    const deja = [
+      repas('2026-12-01', 'dejeuner', 'ita1'), repas('2026-12-01', 'diner', 'ita2'), repas('2026-12-01', 'petit_dejeuner', 'ita2'),
+    ];
+    expect(viole(ita3, 'collation', '2026-12-01', deja)).toBe(false);
+    expect(viole(ita3, 'petit_dejeuner', '2026-12-01', deja.slice(0, 2))).toBe(false);
   });
 });

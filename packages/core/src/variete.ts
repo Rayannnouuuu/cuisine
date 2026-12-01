@@ -13,6 +13,11 @@ const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.
  * Les restes déjà présents dans `deja` comptent comme des repas pour les règles 3 et 4
  * face à un nouveau candidat. Pour réévaluer un créneau, l'appelant retire d'abord le repas
  * actuel de ce créneau de `deja`.
+ *
+ * Règle 4 (cuisine) : ne porte que sur les repas principaux (déjeuner, dîner). Les « plats » du §5.5
+ * sont ceux qui ont une identité culinaire ; les petits-déjeuners et collations, presque tous
+ * « française », bloqueraient sinon tout plat français chaque jour. Un petit-déjeuner ou une
+ * collation ne la déclenche jamais, et leurs cuisines ne comptent pas.
  */
 export function violeVariete(
   r: Recette, c: Creneau, date: string, deja: readonly RepasPlanifie[],
@@ -35,8 +40,9 @@ export function violeVariete(
     if (rPrec && rPrec.proteinePrincipale === r.proteinePrincipale) return true;
   }
 
-  // 4. au plus deux plats d'une même cuisine par jour
-  const memeCuisine = deja.filter((m) => m.date === date && m.creneau !== c && actif(m)
-    && recettes.get(m.recetteId)?.cuisine === r.cuisine).length;
+  // 4. au plus deux plats d'une même cuisine par jour, parmi les repas principaux
+  if (!CRENEAUX_PRINCIPAUX.includes(c)) return false;
+  const memeCuisine = deja.filter((m) => m.date === date && m.creneau !== c && CRENEAUX_PRINCIPAUX.includes(m.creneau)
+    && actif(m) && recettes.get(m.recetteId)?.cuisine === r.cuisine).length;
   return memeCuisine >= 2;
 }
