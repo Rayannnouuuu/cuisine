@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chargerIngredients, estAutorisee, evaluerRecette, GOUT_VIDE, validerIngredient, validerRecette } from '../packages/core/src/index.ts';
-import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from '../packages/core/test/profils-acceptation.ts';
+import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils.ts';
 import type { Creneau, ExtraitCiqual, Ingredient, IngredientSource, Recette } from '../packages/core/src/index.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,8 +74,9 @@ function verifierCouverture(toutes: readonly Recette[], ings: ReadonlyMap<string
   const compatibles = (c: Creneau, prefs: typeof PREFS_A, profil: typeof PROFIL_A): Recette[] =>
     toutes.filter((r) => estAutorisee(r, c, LUNDI, prefs, ings, GOUT_VIDE).ok
       && evaluerRecette(r, ings, 1).coutEur <= profil.budgets[c] * 1.1);
+  // §7 : au moins 30 recettes compatibles par créneau pour le profil réel (A) ; B, volontairement contraint : 15.
   for (const c of cr) {
-    exiger(`${c} compatibles A`, compatibles(c, PREFS_A, PROFIL_A).length, 15);
+    exiger(`${c} compatibles A`, compatibles(c, PREFS_A, PROFIL_A).length, 30);
     exiger(`${c} compatibles B`, compatibles(c, PREFS_B, PROFIL_B).length, 15);
   }
   const pdj = toutes.filter((r) => r.creneaux.includes('petit_dejeuner'));
@@ -93,6 +94,8 @@ function verifierCouverture(toutes: readonly Recette[], ings: ReadonlyMap<string
   exiger('plats PST découverte', plats.filter((r) => r.proteinePrincipale === 'pst' && r.etiquettes.includes('decouverte')).length, 10);
   exiger('cuisines des plats', new Set(plats.map((r) => r.cuisine)).size, 6);
   exiger('plats avec 150 g de légumes', plats.filter((r) => evaluerRecette(r, ings, 1).legumesG >= 150).length, Math.ceil(0.8 * plats.length));
+  // Plats compatibles B, tous temps confondus (temps max de semaine levé à 999 min) : le critère porte sur le régime,
+  // l'allergie, le matériel et le budget ; le temps est déjà couvert par « compatibles B » ci-dessus.
   const vegB = (r: Recette, c: Creneau, max: number): boolean =>
     estAutorisee(r, c, LUNDI, { ...PREFS_B, tempsMaxMin: { semaine: { petit_dejeuner: 999, dejeuner: 999, collation: 999, diner: 999 }, weekend: PREFS_B.tempsMaxMin.weekend } }, ings, GOUT_VIDE).ok
     && evaluerRecette(r, ings, 1).coutEur <= max;

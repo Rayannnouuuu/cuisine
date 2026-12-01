@@ -1,8 +1,8 @@
 // Profils A (utilisateur réel d'amorçage) et B (végétarienne, sans four, petits budgets) des critères d'acceptation.
-// Partagés entre acceptation.test.ts et scripts/valider-donnees.ts (couverture --strict).
-import { REPARTITION_DEFAUT } from '../src/repartition.ts';
-import { TEMPS_MAX_DEFAUT } from '../src/validation.ts';
-import type { Materiel, Preferences, Profil } from '../src/types.ts';
+// Partagés entre scripts/valider-donnees.ts (couverture --strict) et packages/core/test/acceptation.test.ts.
+import { REPARTITION_DEFAUT } from '../packages/core/src/repartition.ts';
+import { TEMPS_MAX_DEFAUT } from '../packages/core/src/validation.ts';
+import type { Materiel, Preferences, Profil } from '../packages/core/src/types.ts';
 
 const TOUT_MATERIEL: Materiel[] = ['four', 'micro_ondes', 'airfryer', 'mixeur', 'plaques', 'cuiseur_riz'];
 

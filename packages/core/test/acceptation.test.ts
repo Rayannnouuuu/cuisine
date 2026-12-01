@@ -8,7 +8,7 @@ import {
   planifierHorizon, planifierJour, regenererJour, regenererJourDansHorizon, remplacerDansHorizon, remplacerRepas,
   validerIngredient, validerRecette, verifierHorizon,
 } from '../src/index.ts';
-import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils-acceptation.ts';
+import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from '../../../scripts/profils.ts';
 import type {
   ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, LigneRecette, ModeleGout, PlanHorizon, PlanJour, Preferences,
   Preparation, Profil, Recette, RepasPlanifie,

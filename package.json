@@ -10,7 +10,7 @@
   },
   "scripts": {
     "test": "npm test -w @cuisine/core",
-    "typecheck": "npm run typecheck -w @cuisine/core",
+    "typecheck": "npm run typecheck -w @cuisine/core && tsc -p tsconfig.scripts.json",
     "donnees:ciqual": "tsx scripts/import-ciqual.ts",
     "donnees:valider": "tsx scripts/valider-donnees.ts --strict"
   },
