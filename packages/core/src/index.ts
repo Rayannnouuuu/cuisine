@@ -4,3 +4,4 @@ export * from './rng.ts';
 export * from './calories.ts';
 export * from './repartition.ts';
 export * from './nutrition.ts';
+export * from './satiete.ts';
