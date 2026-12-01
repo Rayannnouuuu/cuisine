@@ -1,0 +1,33 @@
+import { ajouterJours, ecartJours } from './dates.ts';
+import { CRENEAUX_PRINCIPAUX } from './types.ts';
+import type { Creneau, ModeleGout, Preferences, Recette, RepasPlanifie } from './types.ts';
+
+const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
+
+/** Vrai si planifier `r` au créneau `c` du jour `date` enfreint une règle de variété (§5.5). */
+export function violeVariete(
+  r: Recette, c: Creneau, date: string, deja: readonly RepasPlanifie[],
+  recettes: ReadonlyMap<string, Recette>, p: Preferences, g: ModeleGout,
+): boolean {
+  // 1. même plat trop proche (les restes d'une même cuisson sont exemptés)
+  const seuil = g.favoris.includes(r.id) ? p.varieteJoursFavori : p.varieteJours;
+  if (deja.some((m) => m.recetteId === r.id && m.origine === 'cuisine'
+    && m.date <= date && ecartJours(m.date, date) < seuil)) return true;
+
+  // 2. recette écartée temporairement
+  const jusquAu = g.ecarteesJusquAu[r.id];
+  if (jusquAu !== undefined && jusquAu > date) return true;
+
+  // 3. même protéine principale à deux repas principaux consécutifs
+  if (CRENEAUX_PRINCIPAUX.includes(c)) {
+    const [dPrec, cPrec]: [string, Creneau] = c === 'dejeuner' ? [ajouterJours(date, -1), 'diner'] : [date, 'dejeuner'];
+    const prec = deja.find((m) => m.date === dPrec && m.creneau === cPrec && actif(m));
+    const rPrec = prec ? recettes.get(prec.recetteId) : undefined;
+    if (rPrec && rPrec.proteinePrincipale === r.proteinePrincipale) return true;
+  }
+
+  // 4. au plus deux plats d'une même cuisine par jour
+  const memeCuisine = deja.filter((m) => m.date === date && m.creneau !== c && actif(m)
+    && recettes.get(m.recetteId)?.cuisine === r.cuisine).length;
+  return memeCuisine >= 2;
+}

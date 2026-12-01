@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { violeVariete } from '../src/variete.ts';
+import { GOUT_VIDE } from '../src/types.ts';
+import type { Creneau, ModeleGout, Recette, RepasPlanifie } from '../src/types.ts';
+import { PREFS_TEST, ZERO, recettesFixture } from './fixtures.ts';
+
+const base = recettesFixture().find((x) => x.id === 'plat-poulet-riz_complet-brocoli')!;
+const mk = (id: string, proteinePrincipale: string, cuisine: string): Recette => ({ ...base, id, proteinePrincipale, cuisine });
+const poulet = mk('poulet', 'poulet', 'francaise');
+const boeuf = mk('boeuf', 'boeuf', 'asiatique');
+const ita1 = mk('ita1', 'oeuf', 'italienne');
+const ita2 = mk('ita2', 'lentilles', 'italienne');
+const ita3 = mk('ita3', 'boeuf', 'italienne');
+const recettes = new Map([poulet, boeuf, ita1, ita2, ita3].map((x) => [x.id, x]));
+
+const repas = (date: string, creneau: Creneau, recetteId: string, extra: Partial<RepasPlanifie> = {}): RepasPlanifie => ({
+  date, creneau, recetteId, facteur: 1, nutriments: ZERO, coutEur: 0, poidsG: 0, legumesG: 0, satiete: 0,
+  origine: 'cuisine', statut: 'prevu', ...extra,
+});
+const viole = (r: Recette, c: Creneau, date: string, deja: RepasPlanifie[], g: ModeleGout = GOUT_VIDE) =>
+  violeVariete(r, c, date, deja, recettes, PREFS_TEST, g);
+
+describe('violeVariete', () => {
+  it('règle 1 : même recette < 7 jours', () => {
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-04', 'collation', 'poulet')])).toBe(true);
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-03', 'collation', 'poulet')])).toBe(false);
+  });
+  it('règle 1 : favori seuil 4 jours', () => {
+    const g = { ...GOUT_VIDE, favoris: ['poulet'] };
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-06', 'collation', 'poulet')], g)).toBe(false);
+    expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-07', 'collation', 'poulet')], g)).toBe(true);
+  });
+  it('règle 1 : même jour viole', () => {
+    expect(viole(poulet, 'diner', '2026-12-10', [repas('2026-12-10', 'dejeuner', 'poulet')])).toBe(true);
+  });
+  it('règle 1 : restes ignorés', () => {
+    expect(viole(poulet, 'diner', '2026-12-10', [repas('2026-12-08', 'dejeuner', 'poulet', { origine: 'reste' })])).toBe(false);
+  });
+  it('règle 2 : recette écartée', () => {
+    const g = { ...GOUT_VIDE, ecarteesJusquAu: { poulet: '2026-12-04' } };
+    expect(viole(poulet, 'dejeuner', '2026-12-02', [], g)).toBe(true);
+    expect(viole(poulet, 'dejeuner', '2026-12-04', [], g)).toBe(false);
+  });
+  it('règle 3 : même protéine sur repas principaux consécutifs', () => {
+    const deja = [repas('2026-12-01', 'diner', 'poulet')];
+    expect(viole(mk('p2', 'poulet', 'mexicaine'), 'dejeuner', '2026-12-02', deja)).toBe(true);
+    expect(viole(boeuf, 'dejeuner', '2026-12-02', deja)).toBe(false);
+    const dej = [repas('2026-12-02', 'dejeuner', 'poulet')];
+    expect(viole(mk('p2', 'poulet', 'mexicaine'), 'diner', '2026-12-02', dej)).toBe(true);
+  });
+  it('règle 3 : repas mangé ailleurs, désactivé ou absent ignorés ; collation non concernée', () => {
+    const p2 = mk('p2', 'poulet', 'mexicaine');
+    expect(viole(p2, 'dejeuner', '2026-12-02', [repas('2026-12-01', 'diner', 'poulet', { statut: 'mange_ailleurs' })])).toBe(false);
+    expect(viole(p2, 'dejeuner', '2026-12-02', [repas('2026-12-01', 'diner', 'poulet', { statut: 'desactive' })])).toBe(false);
+    expect(viole(p2, 'dejeuner', '2026-12-02', [])).toBe(false);
+    expect(viole(p2, 'collation', '2026-12-02', [repas('2026-12-01', 'diner', 'poulet')])).toBe(false);
+    expect(viole(p2, 'dejeuner', '2026-12-02', [repas('2026-12-01', 'diner', 'inconnue')])).toBe(false);
+  });
+  it('règle 4 : trois plats de même cuisine par jour', () => {
+    const deja = [repas('2026-12-01', 'petit_dejeuner', 'ita1'), repas('2026-12-01', 'dejeuner', 'ita2')];
+    expect(viole(ita3, 'diner', '2026-12-01', deja)).toBe(true);
+    expect(viole(ita3, 'diner', '2026-12-01', deja.slice(0, 1))).toBe(false);
+    expect(viole(ita3, 'diner', '2026-12-01', [...deja.map((m) => ({ ...m, statut: 'desactive' as const }))])).toBe(false);
+    expect(viole(ita3, 'dejeuner', '2026-12-01', deja)).toBe(false);
+  });
+});

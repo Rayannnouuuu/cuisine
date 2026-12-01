@@ -7,3 +7,4 @@ export * from './nutrition.ts';
 export * from './satiete.ts';
 export * from './regles.ts';
 export * from './gout.ts';
+export * from './variete.ts';
