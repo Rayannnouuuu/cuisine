@@ -47,10 +47,15 @@ describe('choisirAccompagnements', () => {
   });
 
   it('exclusions strictes', () => {
-    const gluten = ctx({ preferences: { ...PREFS_TEST, famillesExclues: ['gluten'] } });
-    expect(choisirAccompagnements(gluten, repas(900), CIBLE, 10).map((v) => v.accompagnement!.id)).not.toContain('pain');
-    const fruit = ctx({ preferences: { ...PREFS_TEST, ingredientsExclus: ['fruit_accomp'] } });
-    expect(choisirAccompagnements(fruit, repas(900), CIBLE, 10).map((v) => v.accompagnement!.id)).not.toContain('fruit');
+    const fruit = CATALOGUE_ACCOMP[1] as Accompagnement;
+    // Catalogue réduit à un seul accompagnement : le résultat ne dépend pas du tri ni du plafond de 2 variantes.
+    const seul = (a: Accompagnement, preferences = PREFS_TEST): RepasPlanifie[] =>
+      choisirAccompagnements(ctx({ accompagnements: [a], preferences }), repas(900), CIBLE, 10);
+    expect(seul(pain)).toHaveLength(1);
+    expect(seul(pain, { ...PREFS_TEST, famillesExclues: ['gluten'] })).toEqual([]);
+    expect(seul(fruit)).toHaveLength(1);
+    expect(seul(fruit, { ...PREFS_TEST, ingredientsExclus: ['fruit_accomp'] })).toEqual([]);
+    expect(seul(fruit, { ...PREFS_TEST, famillesExclues: ['fruit'] })).toEqual([]);
   });
 
   it('plafond de budget', () => {
