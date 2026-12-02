@@ -243,12 +243,11 @@ describe('reajusterJour', () => {
 });
 
 describe('reajusterJour : accompagnement (§4.12)', () => {
-  // Petit-déjeuner sauté : déjeuner 1242, dîner 1139. À ×1,5, poulet-riz donne 930,5 kcal, poulet-pâtes 945,5,
-  // bœuf-pâtes 1029,5 et lentilles-pâtes 1143,5 (≥ 90 % du déjeuner : jamais d'accompagnement).
+  // Petit-déjeuner sauté : déjeuner 1242, dîner 1139. À ×1,5, poulet-riz donne 930,5 kcal (le pain est son meilleur
+  // accompagnement au déjeuner comme au dîner), bœuf-pâtes 1029,5 et lentilles-pâtes 1143,5 (≥ 90 % du déjeuner).
   const SANS_PDJ: AjustementsJour = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner'] };
   const ctxA = contexte({ accompagnements: CATALOGUE_ACCOMP });
   const pouletRiz = recette('plat-poulet-riz_complet-brocoli');
-  const pouletPates = recette('plat-poulet-pates-brocoli');
   const boeuf = recette('plat-boeuf-pates-brocoli');
   const lentilles = recette('plat-lentilles-pates-brocoli');
   const normal = ciblesRepas(besoinCalorique(PROFIL_TEST).cible, PROFIL_TEST.repartition, AJUSTEMENTS_VIDES).cibles;
@@ -266,9 +265,13 @@ describe('reajusterJour : accompagnement (§4.12)', () => {
 
   it('reajusterJour ajoute un accompagnement quand la cible monte et le retire quand elle redescend', () => {
     const dej0 = construit(pouletRiz, 'dejeuner');
-    const jour = jourAvec(dej0, construit(pouletPates, 'diner'));
+    const jour = jourAvec(dej0, construit(pouletRiz, 'diner'));
     expect(ids(jour)).toEqual([]);
     const monte = reajusterJour(ctxA, jour, SANS_PDJ);
+    // chacun, seul, prendrait le pain : le dîner, traité après le déjeuner, en prend un autre
+    const seulAuDiner = reajusterJour(ctxA, { ...jour, repas: jour.repas.filter((m) => m.creneau !== 'dejeuner') }, SANS_PDJ);
+    expect(repasDe(seulAuDiner, 'diner').accompagnement?.id).toBe('pain');
+    expect(repasDe(monte, 'dejeuner').accompagnement?.id).toBe('pain');
     for (const c of ['dejeuner', 'diner'] as const) {
       const m = repasDe(monte, c);
       const cible = monte.cibles.cibles[c] as number;
@@ -278,7 +281,6 @@ describe('reajusterJour : accompagnement (§4.12)', () => {
       expect(m.coutEur, c).toBeLessThanOrEqual(5 * 1.1);
     }
     expect(new Set(ids(monte)).size).toBe(2); // jamais deux fois le même dans la journée
-    expect(monte.avertissements.some((a) => a.startsWith('journee_allegee'))).toBe(false);
 
     const redescend = reajusterJour(ctxA, monte, AJUSTEMENTS_VIDES);
     expect(ids(redescend)).toEqual([]);

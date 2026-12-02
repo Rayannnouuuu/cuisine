@@ -251,6 +251,53 @@ describe('portionPour : accompagnement (§4.12)', () => {
     // portion qui tient sa cible : jamais d'accompagnement
     expect(portionPour(ctxA, boeuf, 'dejeuner', D, AJUSTEMENTS_VIDES, 'p')?.accompagnement).toBeUndefined();
   });
+
+  it('deux lots placent leurs portions le même jour : jamais deux fois le même accompagnement', () => {
+    // Cuissons conservées de D1 (poulet-riz à midi, bœuf-riz le soir) ; D2 sans petit-déjeuner : leurs portions sont
+    // courtes et, chacune seule, prendraient le pain.
+    const [D1, D2] = DATES.slice(1, 3) as [string, string];
+    const fixture = (id: string): Recette => recettesFixture().find((x) => x.id === id) as Recette;
+    const [A, B] = [fixture('plat-poulet-riz_complet-brocoli'), fixture('plat-boeuf-riz_complet-brocoli')];
+    const ctxA = contexte({ accompagnements: CATALOGUE_ACCOMP.filter((a) => a.id !== 'skyr') });
+    expect(portionPour(ctxA, A, 'dejeuner', D2, SANS_PDJ, 'a')?.accompagnement?.id).toBe('pain');
+    expect(portionPour(ctxA, B, 'diner', D2, SANS_PDJ, 'b')?.accompagnement?.id).toBe('pain');
+    const conserves = [
+      construireRepas(ctxA, A, 'dejeuner', D1, facteurPourCible(A, ING, cibleDe(D1, 'dejeuner')), 'cuisine'),
+      construireRepas(ctxA, B, 'diner', D1, facteurPourCible(B, ING, cibleDe(D1, 'diner')), 'cuisine'),
+    ];
+    const r = planifierHorizon(ctxA, entree({ dates: [D1, D2], conserves, ajustementsParDate: { [D2]: SANS_PDJ } }));
+    const jour2 = r.jours[1]?.repas ?? [];
+    expect(jour2.find((m) => m.creneau === 'dejeuner')).toMatchObject({ recetteId: A.id, origine: 'reste' });
+    expect(jour2.find((m) => m.creneau === 'diner')).toMatchObject({ recetteId: B.id, origine: 'reste' });
+    const ids = jour2.flatMap((m) => m.accompagnement?.id ?? []);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    expect(verifierHorizon(r)).toEqual([]);
+  });
+
+  it('une nouvelle cuisson place sa portion sans reprendre l’accompagnement d’un repas déjà fixé ce jour-là', () => {
+    // Seul X (poulet-riz) peut être cuisiné le soir de D1 ; sa portion va au déjeuner de D2 (sans petit-déjeuner),
+    // dont le dîner conservé porte déjà le pain, que la portion seule prendrait.
+    const [D1, D2] = DATES.slice(1, 3) as [string, string];
+    const fixture = (id: string): Recette => recettesFixture().find((x) => x.id === id) as Recette;
+    const X = fixture('plat-poulet-riz_complet-brocoli');
+    const Y = { ...fixture('plat-boeuf-riz_complet-brocoli'), portionsMax: 1 };
+    const recettes = [...recettesFixture().filter((x) => !x.creneaux.includes('diner')), X, Y];
+    const ctxA = contexte({ recettes, accompagnements: CATALOGUE_ACCOMP });
+    const pain = CATALOGUE_ACCOMP.find((a) => a.id === 'pain') as Accompagnement;
+    expect(portionPour(ctxA, X, 'dejeuner', D2, SANS_PDJ, 'x')?.accompagnement?.id).toBe('pain');
+    const conserves = [
+      construireRepas(ctxA, Y, 'dejeuner', D1, facteurPourCible(Y, ING, cibleDe(D1, 'dejeuner')), 'cuisine'),
+      avecAccompagnement(ctxA, construireRepas(ctxA, Y, 'diner', D2, 1.5, 'cuisine'), pain, 2),
+    ];
+    const r = planifierHorizon(ctxA, entree({ dates: [D1, D2], conserves, ajustementsParDate: { [D2]: SANS_PDJ } }));
+    expect(r.jours[0]?.repas.find((m) => m.creneau === 'diner')).toMatchObject({ recetteId: X.id, origine: 'cuisine' });
+    const portion = r.jours[1]?.repas.find((m) => m.creneau === 'dejeuner');
+    expect(portion).toMatchObject({ recetteId: X.id, origine: 'reste' });
+    expect(portion?.accompagnement).toBeDefined();
+    expect(portion?.accompagnement?.id).not.toBe('pain');
+    expect(verifierHorizon(r)).toEqual([]);
+  });
 });
 
 describe('deplacerReste', () => {
