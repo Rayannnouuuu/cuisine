@@ -1,3 +1,4 @@
+import { choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
 import { scoreGout } from './gout.ts';
 import { evaluerRecette, facteurPourCible } from './nutrition.ts';
@@ -44,6 +45,7 @@ const NIVEAUX: readonly [Niveau, ...Niveau[]] = [
   { relachements: ['variete', 'budget'], variete: false, budget: 1.25, toleranceRepas: 0.1, toleranceJour: 0.05 },
   { relachements: ['variete', 'budget', 'calories'], variete: false, budget: 1.25, toleranceRepas: 0.2, toleranceJour: TOLERANCE_JOUR_RELACHEE },
 ];
+const BUDGET_VARIANTES = 1.25; // plafond des variantes avec accompagnement : budget relâché, chaque niveau filtre ensuite
 const PASSES_JOUR = 10;
 const PASSES_SATIETE = 2;
 const SEUIL_AVERTISSEMENT_JOUR = 0.05;
@@ -74,7 +76,11 @@ export function construireRepas(
   };
 }
 
-/** Candidats autorisés d'un créneau, portion ajustée à la cible, triés par score décroissant (§5.6). */
+/**
+ * Candidats autorisés d'un créneau, portion ajustée à la cible, triés par score décroissant (§5.6). Chaque recette
+ * donne le plat seul et, s'il reste court même à sa portion maximale, ses variantes avec accompagnement (§4.12),
+ * notées avec la même formule sur le repas total. Un seul tirage aléatoire par recette, partagé par ses variantes.
+ */
 function candidats(
   ctx: ContextePlan, date: string, c: Creneau, cible: number, bonus?: (r: Recette) => number,
 ): Candidat[] {
@@ -82,17 +88,24 @@ function candidats(
   const out: Candidat[] = [];
   for (const r of ctx.recettes) {
     if (!estAutorisee(r, c, date, ctx.preferences, ctx.ingredients, ctx.gout).ok) continue;
-    const repas = construireRepas(ctx, r, c, date, facteurPourCible(r, ctx.ingredients, cible), 'cuisine');
-    const n = repas.nutriments;
-    const marge = budget > 0 ? borne01((budget - repas.coutEur) / budget) : 0;
-    const score = 3 * scoreGout(r, ctx.gout, ctx.preferences, ctx.ingredients)
-      + (2 * repas.satiete) / 100
-      + (objectifsAtteints(c, n, repas.legumesG) ? 1 : 0)
-      + marge
-      - (4 * Math.abs(n.kcal - cible)) / cible
-      + (bonus?.(r) ?? 0)
-      + 0.5 * ctx.rng();
-    out.push({ recette: r, repas, score });
+    const seul = construireRepas(ctx, r, c, date, facteurPourCible(r, ctx.ingredients, cible), 'cuisine');
+    const gout = scoreGout(r, ctx.gout, ctx.preferences, ctx.ingredients);
+    const prime = bonus?.(r) ?? 0;
+    const alea = ctx.rng();
+    const score = (repas: RepasPlanifie): number => {
+      const n = repas.nutriments;
+      const marge = budget > 0 ? borne01((budget - repas.coutEur) / budget) : 0;
+      return 3 * gout
+        + (2 * repas.satiete) / 100
+        + (objectifsAtteints(c, n, repas.legumesG) ? 1 : 0)
+        + marge
+        - (4 * Math.abs(n.kcal - cible)) / cible
+        + prime
+        + 0.5 * alea;
+    };
+    for (const repas of [seul, ...choisirAccompagnements(ctx, seul, cible, budget * BUDGET_VARIANTES)]) {
+      out.push({ recette: r, repas, score: score(repas) });
+    }
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -116,7 +129,8 @@ function suivantFixe(p: Planif, c: Creneau): RepasPlanifie | undefined {
 
 /**
  * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais deux cuissons de la même
- * recette le même jour (R7) et, si la variété est active, aucun repas nouvellement cuisiné du jour
+ * recette le même jour (R7), jamais deux fois le même accompagnement dans la journée (§4.12, règle stricte, même
+ * variété relâchée) et, si la variété est active, aucun repas nouvellement cuisiné du jour
  * ne viole la variété (historique, imposés, choix du jour et `futurs` comptent), ni vers l'avant : pas la
  * même protéine principale que le repas principal suivant déjà fixé.
  */
@@ -124,6 +138,8 @@ function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Nivea
   const autres = p.ordre.flatMap((k) => (k === c ? [] : choix[k] ?? []));
   const jour = [...p.e.imposes, ...autres.map((a) => a.repas)];
   if (jour.some((m) => m.origine === 'cuisine' && m.recetteId === x.recette.id)) return false;
+  const accompagnement = x.repas.accompagnement?.id;
+  if (accompagnement !== undefined && jour.some((m) => m.accompagnement?.id === accompagnement)) return false;
   if (!niv.variete) return true;
   const suivant = suivantFixe(p, c);
   if (suivant && p.recettes.get(suivant.recetteId)?.proteinePrincipale === x.recette.proteinePrincipale) return false;

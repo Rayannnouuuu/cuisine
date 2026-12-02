@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { avecAccompagnement } from '../src/accompagnement.ts';
 import { listeCourses } from '../src/courses.ts';
 import { ajouterJours } from '../src/dates.ts';
 import {
@@ -12,8 +13,8 @@ import { construireRepas } from '../src/planificateur.ts';
 import type { ContextePlan } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
 import { AJUSTEMENTS_VIDES, GOUT_VIDE } from '../src/types.ts';
-import type { Creneau, Ingredient, PlanJour, Preparation, Recette, RepasPlanifie } from '../src/types.ts';
-import { ING, PREFS_TEST, PROFIL_TEST, ZERO, recettesFixture } from './fixtures.ts';
+import type { Accompagnement, Creneau, Ingredient, PlanJour, Preparation, Recette, RepasPlanifie } from '../src/types.ts';
+import { CATALOGUE_ACCOMP, ING, PREFS_TEST, PROFIL_TEST, ZERO, recettesFixture } from './fixtures.ts';
 
 const repasV = (date: string, creneau: Creneau, o: Partial<RepasPlanifie> = {}): RepasPlanifie => ({
   date, creneau, recetteId: 'bowl-poulet', facteur: 1, nutriments: ZERO, coutEur: 0, poidsG: 0, legumesG: 0, satiete: 0,
@@ -164,6 +165,28 @@ describe('remplacerDansHorizon', () => {
     expect(r.avertissements).toEqual([]);
     expect(verifierHorizon(r.horizon)).toEqual([]);
     achatsCouvrentLesRestes(r.horizon);
+  });
+
+  it('portion recuisinée avec la nouvelle recette : elle ne reprend pas un accompagnement du jour (§4.12)', () => {
+    // Jeudi sans petit-déjeuner : la portion de Z (×1,5) reste courte au déjeuner et reçoit un accompagnement.
+    const options = { ajustementsParDate: { [D2]: { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as Creneau] } } };
+    const ctx = { ...AVEC_Z(), accompagnements: CATALOGUE_ACCOMP };
+    const libre = remplacerDansHorizon(ctx, H, D1, 'diner', [], options);
+    const pris = de(libre.horizon, D2, 'dejeuner')?.accompagnement?.id as string;
+    expect(de(libre.horizon, D2, 'dejeuner')).toMatchObject({ recetteId: Z.id, origine: 'reste' });
+    expect(pris).toBeDefined();
+    // le dîner de jeudi porte déjà cet accompagnement : la portion en prend un autre
+    const a = CATALOGUE_ACCOMP.find((x) => x.id === pris) as Accompagnement;
+    const diner = de(H, D2, 'diner') as RepasPlanifie;
+    const avecDiner: PlanHorizon = {
+      ...H, jours: H.jours.map((j) => ({ ...j, repas: j.repas.map((m) => (m === diner ? avecAccompagnement(ctx, m, a, a.pasMin) : m)) })),
+    };
+    const r = remplacerDansHorizon(ctx, avecDiner, D1, 'diner', [], options);
+    const portion = de(r.horizon, D2, 'dejeuner');
+    expect(portion).toMatchObject({ recetteId: Z.id, origine: 'reste' });
+    expect(portion?.accompagnement?.id).toBeDefined();
+    expect(portion?.accompagnement?.id).not.toBe(pris);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
   });
 
   it('cuisson sur un jour approvisionné : remplacée, ses restes replanifiés, achats en plus listés', () => {

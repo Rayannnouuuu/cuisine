@@ -30,7 +30,10 @@ function coutG(ing: Ingredient, g: number, prix: number): number {
   return poidsValide(ing.poidsUnitaireG) ? (prix * g) / ing.poidsUnitaireG : 0;
 }
 
-/** Besoins en grammes par ingrédient (restes jamais recomptés : achetés avec leur cuisson). */
+/**
+ * Besoins en grammes par ingrédient : recettes des repas cuisinés (restes jamais recomptés : achetés avec leur
+ * cuisson) et accompagnement de chaque repas, reste compris (§4.12 : il se prépare le jour même).
+ */
 function besoins(
   retenus: readonly RepasPlanifie[], preparations: readonly Preparation[],
   recettes: ReadonlyMap<string, Recette>, ings: ReadonlyMap<string, Ingredient>,
@@ -38,8 +41,10 @@ function besoins(
   const parId = new Map(preparations.map((p) => [p.id, p]));
   const total = new Map<string, number>();
   for (const m of retenus) {
+    const a = m.accompagnement;
+    if (a && ings.has(a.ingredientId)) total.set(a.ingredientId, (total.get(a.ingredientId) ?? 0) + a.poidsG);
     const recette = recettes.get(m.recetteId);
-    if (!recette) continue;
+    if (m.origine !== 'cuisine' || !recette) continue;
     const prep = m.preparationId === undefined ? undefined : parId.get(m.preparationId);
     const multAjustable = prep ? prep.facteurs.reduce((s, f) => s + f, 0) : m.facteur;
     const multFixe = prep ? prep.facteurs.length : 1;
@@ -59,11 +64,10 @@ export function listeCourses(
   joursApprovisionnes: ReadonlySet<string>, du: string, au: string,
 ): ListeCourses {
   const dansPlage = repas.filter((m) => m.date >= du && m.date <= au && !joursApprovisionnes.has(m.date) && m.statut === 'prevu');
-  const totalPortionsEur = dansPlage.reduce((s, m) => s + m.coutEur, 0);
-  const achetes = dansPlage.filter((m) => m.origine === 'cuisine');
+  const totalPortionsEur = dansPlage.reduce((s, m) => s + m.coutEur, 0); // accompagnements compris (coutEur total)
 
   const lignes: LigneCourses[] = [];
-  for (const [id, g] of besoins(achetes, preparations, recettes, ings)) {
+  for (const [id, g] of besoins(dansPlage, preparations, recettes, ings)) {
     const ing = ings.get(id) as Ingredient;
     const prix = prixEffectif(ing, prixUtilisateur);
     const taille = tailleConditionnementG(ing);

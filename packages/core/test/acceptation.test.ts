@@ -10,8 +10,8 @@ import {
 } from '../src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from '../../../scripts/profils.ts';
 import type {
-  ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, LigneRecette, ModeleGout, PlanHorizon, PlanJour, Preferences,
-  Preparation, Profil, Recette, RepasPlanifie,
+  Accompagnement, AjustementsJour, ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, LigneRecette, ModeleGout,
+  PlanHorizon, PlanJour, Preferences, Preparation, Profil, Recette, RepasPlanifie,
 } from '../src/index.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data');
@@ -23,6 +23,7 @@ const recettes: Recette[] = readdirSync(join(racine, 'recettes')).filter((f) => 
   .flatMap((f) => lire<Recette[]>(`recettes/${f}`));
 const ingredients = chargerIngredients(sources, extrait);
 const parId = new Map(recettes.map((r) => [r.id, r]));
+const accompagnements = lire<Accompagnement[]>('accompagnements.json');
 
 const DEBUT = '2026-12-07';
 const DATES = Array.from({ length: 30 }, (_, i) => ajouterJours(DEBUT, i));
@@ -33,13 +34,39 @@ const CAS: Cas[] = [
   { nom: 'B', profil: PROFIL_B, preferences: PREFS_B, exclues: ['viande', 'poisson', 'fruits_a_coque'], part: 0.2 },
 ];
 
-const planifier = (c: Cas): { ctx: ContextePlan; h: PlanHorizon } => {
+const planifier = (
+  c: Cas, catalogue?: readonly Accompagnement[], ajustementsParDate: Readonly<Record<string, AjustementsJour>> = {},
+): { ctx: ContextePlan; h: PlanHorizon } => {
   const ctx: ContextePlan = {
     profil: c.profil, preferences: c.preferences, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(2026),
+    ...(catalogue ? { accompagnements: catalogue } : {}),
   };
-  const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+  const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate, conserves: [], preparations: [] });
   return { ctx, h };
 };
+
+/** Critère 2 : calories du jour à ±5 %, ou ±10 % avec relâchement calories. */
+function verifierCritere2(c: Cas, h: PlanHorizon): void {
+  const cible = besoinCalorique(c.profil).cible;
+  for (const j of h.jours) {
+    const kcal = j.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
+    const ecart = Math.abs(kcal - cible) / cible;
+    const ok = ecart <= 0.05 || (j.relachements.includes('calories') && ecart <= 0.1);
+    expect(ok, `${j.date} : ${kcal.toFixed(0)} / ${cible} (${(ecart * 100).toFixed(1)} %)`).toBe(true);
+  }
+}
+
+/** Critère 3 : budget par repas, accompagnement compris (+10 %, ou +25 % avec relâchement budget). */
+function verifierCritere3(c: Cas, h: PlanHorizon): void {
+  for (const j of h.jours) {
+    for (const m of j.repas) {
+      const b = c.profil.budgets[m.creneau];
+      const msg = `${j.date} ${m.creneau} ${m.recetteId} ${m.coutEur.toFixed(2)} / ${b}`;
+      expect(m.coutEur <= b * 1.25 + 1e-9, msg).toBe(true);
+      if (m.coutEur > b * 1.1 + 1e-9) expect(j.relachements, msg).toContain('budget');
+    }
+  }
+}
 
 describe('critère 11 : données', () => {
   it('chaque ingrédient et chaque recette sont valides, reliés à Ciqual et à un prix', () => {
@@ -70,26 +97,9 @@ describe.each(CAS)('profil $nom : 30 jours sur les vraies données', (c) => {
     }
   });
 
-  it('critère 2 : calories du jour à ±5 %, ou ±10 % avec relâchement calories', () => {
-    const cible = besoinCalorique(c.profil).cible;
-    for (const j of h.jours) {
-      const kcal = j.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
-      const ecart = Math.abs(kcal - cible) / cible;
-      const ok = ecart <= 0.05 || (j.relachements.includes('calories') && ecart <= 0.1);
-      expect(ok, `${j.date} : ${kcal.toFixed(0)} / ${cible} (${(ecart * 100).toFixed(1)} %)`).toBe(true);
-    }
-  });
+  it('critère 2 : calories du jour à ±5 %, ou ±10 % avec relâchement calories', () => verifierCritere2(c, h));
 
-  it('critère 3 : budget par repas', () => {
-    for (const j of h.jours) {
-      for (const m of j.repas) {
-        const b = c.profil.budgets[m.creneau];
-        const msg = `${j.date} ${m.creneau} ${m.recetteId} ${m.coutEur.toFixed(2)} / ${b}`;
-        expect(m.coutEur <= b * 1.25 + 1e-9, msg).toBe(true);
-        if (m.coutEur > b * 1.1 + 1e-9) expect(j.relachements, msg).toContain('budget');
-      }
-    }
-  });
+  it('critère 3 : budget par repas', () => verifierCritere3(c, h));
 
   it('critère 4 : aucune famille exclue', () => {
     const exclues = famillesExclues(c.preferences);
@@ -182,18 +192,69 @@ describe('critère 4 : non-vacuité', () => {
   });
 });
 
-describe('critère 8 / I1 : petit-déjeuner sauté, profil A (vraies données)', () => {
-  it('la journée finit sous la cible et l’indique (journée allégée)', () => {
+const SANS_PDJ: AjustementsJour = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner'] };
+
+describe('critère 8 : petit-déjeuner sauté, profil A, accompagnements', () => {
+  it('le déjeuner reçoit un accompagnement et la journée tient sa cible, sans journée allégée', () => {
     const ctx: ContextePlan = {
       profil: PROFIL_A, preferences: PREFS_A, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(5),
+      accompagnements,
     };
-    const ajustements = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as const] };
-    const j = planifierJour(ctx, { date: '2026-12-08', ajustements, historique: [], imposes: [] });
+    const j = planifierJour(ctx, { date: '2026-12-08', ajustements: SANS_PDJ, historique: [], imposes: [] });
     expect(j.cibles.cibles).toEqual({ dejeuner: 1242, collation: 380, diner: 1139 });
-    const manque = besoinCalorique(PROFIL_A).cible - j.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
-    expect(manque).toBeGreaterThan(0.05 * 2760);
-    expect(j.avertissements).toContain(`journee_allegee:${Math.round(manque)}`);
+    expect(j.repas.find((m) => m.creneau === 'dejeuner')?.accompagnement).toBeDefined();
+    const total = j.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
+    expect(Math.abs(total - 2760), `${total.toFixed(0)} kcal`).toBeLessThanOrEqual(0.05 * 2760);
+    expect(j.avertissements.filter((a) => a.startsWith('journee_allegee'))).toEqual([]);
   });
+});
+
+describe('30 jours sans petit-déjeuner, profil A', () => {
+  let h: PlanHorizon;
+  let tous: RepasPlanifie[];
+  beforeAll(() => {
+    h = planifier(CAS[0] as Cas, accompagnements, Object.fromEntries(DATES.map((d) => [d, SANS_PDJ]))).h;
+    tous = h.jours.flatMap((j) => j.repas);
+  });
+
+  it('au moins 90 % des jours sans journee_allegee', () => {
+    const alleges = h.jours.filter((j) => j.avertissements.some((a) => a.startsWith('journee_allegee')));
+    expect(h.jours).toHaveLength(30);
+    expect(tous.some((m) => m.creneau === 'petit_dejeuner')).toBe(false);
+    expect(tous.some((m) => m.accompagnement !== undefined)).toBe(true);
+    expect((30 - alleges.length) / 30, alleges.map((j) => `${j.date} ${j.avertissements.join(' ')}`).join(', '))
+      .toBeGreaterThanOrEqual(0.9);
+  });
+
+  it('jamais deux fois le même accompagnement dans la journée, jamais à la collation', () => {
+    for (const j of h.jours) {
+      const ids = j.repas.flatMap((m) => m.accompagnement?.id ?? []);
+      expect(new Set(ids).size, `${j.date} ${ids.join(' ')}`).toBe(ids.length);
+    }
+    expect(tous.filter((m) => m.creneau === 'collation' && m.accompagnement !== undefined)).toEqual([]);
+  });
+
+  it('tout repas, accompagnement compris, au plus budget × 1,25', () => {
+    for (const m of tous) {
+      const b = PROFIL_A.budgets[m.creneau];
+      expect(m.coutEur <= b * 1.25 + 1e-9, `${m.date} ${m.creneau} ${m.recetteId} ${m.coutEur.toFixed(2)} / ${b}`).toBe(true);
+    }
+  });
+
+  it('invariants des restes', () => {
+    expect(verifierHorizon(h)).toEqual([]);
+  });
+});
+
+describe.each(CAS)('profil $nom : critères 2 et 3 avec le catalogue d’accompagnements (30 jours)', (c) => {
+  let h: PlanHorizon;
+  beforeAll(() => {
+    h = planifier(c, accompagnements).h;
+  });
+
+  it('critère 2 : calories du jour à ±5 %, ou ±10 % avec relâchement calories', () => verifierCritere2(c, h));
+
+  it('critère 3 : budget par repas, accompagnement compris', () => verifierCritere3(c, h));
 });
 
 const PREFS_A3: Preferences = { ...PREFS_A, restes: { actif: true, portionsParCuisson: 3, conservationMaxJours: 3 } };

@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { avecAccompagnement } from '../src/accompagnement.ts';
 import { construireRepas } from '../src/planificateur.ts';
 import { facteurPourCible } from '../src/nutrition.ts';
-import type { Preparation, Recette, RepasPlanifie } from '../src/types.ts';
+import type { Accompagnement, Preparation, Recette, RepasPlanifie } from '../src/types.ts';
 import { ajouterJours, ecartJours, jourSemaine } from '../src/dates.ts';
 import { verifierHorizon } from '../src/edition.ts';
-import { deplacerReste, planifierHorizon } from '../src/horizon.ts';
+import { deplacerReste, planifierHorizon, portionPour } from '../src/horizon.ts';
 import type { EntreeHorizon, PlanHorizon } from '../src/horizon.ts';
 import type { ContextePlan } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
 import { ciblesRepas } from '../src/repartition.ts';
 import { besoinCalorique } from '../src/calories.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
-import { ING, PREFS_TEST, PROFIL_TEST, recettesFixture } from './fixtures.ts';
+import { CATALOGUE_ACCOMP, ING, PREFS_TEST, PROFIL_TEST, recettesFixture } from './fixtures.ts';
 
 const DEBUT = '2026-12-01';
 const DATES = Array.from({ length: 14 }, (_, i) => ajouterJours(DEBUT, i));
@@ -227,6 +228,31 @@ describe('planifierHorizon : règles de placement', () => {
   });
 });
 
+const SANS_PDJ = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as const] };
+
+describe('portionPour : accompagnement (§4.12)', () => {
+  // Bœuf-pâtes à ×1,5 : 1029,5 kcal, soit 83 % d'un déjeuner à 1242 kcal (petit-déjeuner sauté).
+  const boeuf = recettesFixture().find((x) => x.id === 'plat-boeuf-pates-brocoli') as Recette;
+  const D = DATES[1] as string;
+
+  it('une portion courte reçoit un accompagnement', () => {
+    const ctxA = contexte({ accompagnements: CATALOGUE_ACCOMP });
+    expect(portionPour(contexte(), boeuf, 'dejeuner', D, SANS_PDJ, 'p')).toBeUndefined(); // sans catalogue : hors ±10 %
+    const p = portionPour(ctxA, boeuf, 'dejeuner', D, SANS_PDJ, 'p') as RepasPlanifie;
+    expect(p).toMatchObject({ origine: 'reste', preparationId: 'p', facteur: 1.5, recetteId: boeuf.id });
+    expect(p.accompagnement).toBeDefined();
+    expect(Math.abs(p.nutriments.kcal - 1242)).toBeLessThanOrEqual(0.1 * 1242);
+    expect(p.coutEur).toBeLessThanOrEqual(5 * 1.1);
+    // interdits : un autre accompagnement, ou aucune portion
+    const autre = portionPour(ctxA, boeuf, 'dejeuner', D, SANS_PDJ, 'p', new Set([p.accompagnement?.id as string]));
+    expect(autre?.accompagnement?.id).not.toBe(p.accompagnement?.id);
+    const ids = new Set(CATALOGUE_ACCOMP.map((a) => a.id));
+    expect(portionPour(ctxA, boeuf, 'dejeuner', D, SANS_PDJ, 'p', ids)).toBeUndefined();
+    // portion qui tient sa cible : jamais d'accompagnement
+    expect(portionPour(ctxA, boeuf, 'dejeuner', D, AJUSTEMENTS_VIDES, 'p')?.accompagnement).toBeUndefined();
+  });
+});
+
 describe('deplacerReste', () => {
   const ctx = contexte();
   const [D0, D1, D2, D3, D4] = DATES as [string, string, string, string, string];
@@ -349,6 +375,34 @@ describe('deplacerReste', () => {
     expect(perdue.perdue).toBe(true);
     expect(perdue.horizon.preparations).toEqual([{ ...prep, facteurs: [cuisine.facteur, p1.facteur] }]);
     expect(verifierHorizon(perdue.horizon, [cuisine, p1])).toEqual([]);
+  });
+
+  it('deplacerReste respecte les accompagnements du jour', () => {
+    // D3 sans petit-déjeuner : le déjeuner monte à 1242 kcal, la portion déplacée (r à ×1,5) a besoin d'un accompagnement.
+    const ctxA = contexte({ accompagnements: CATALOGUE_ACCOMP });
+    const aj = { [D3]: SANS_PDJ };
+    const cuisine = m(r, D0, 'diner', 'cuisine', id0);
+    const p1 = m(r, D1, 'dejeuner', 'reste', id0);
+    const c3 = m(autre, D3, 'dejeuner', 'cuisine');
+    const diner3 = m(autre, D3, 'diner', 'cuisine');
+    const prep = prep0(D3, [cuisine.facteur, p1.facteur]);
+    const dejeunerD3 = (h: PlanHorizon) => repas(h).find((x) => x.date === D3 && x.creneau === 'dejeuner') as RepasPlanifie;
+
+    const libre = deplacerReste(ctxA, horizonDe([cuisine, p1, c3, diner3], prep), D1, 'dejeuner', new Set(), aj);
+    const pris = dejeunerD3(libre.horizon).accompagnement?.id as string;
+    expect(dejeunerD3(libre.horizon)).toMatchObject({ origine: 'reste', preparationId: id0 });
+    expect(pris).toBeDefined();
+
+    // le dîner du jour cible porte déjà cet accompagnement : la portion en prend un autre
+    const deja = CATALOGUE_ACCOMP.find((a) => a.id === pris) as Accompagnement;
+    const dinerAccompagne = avecAccompagnement(ctxA, diner3, deja, deja.pasMin);
+    const res = deplacerReste(ctxA, horizonDe([cuisine, p1, c3, dinerAccompagne], prep), D1, 'dejeuner', new Set(), aj);
+    const portion = dejeunerD3(res.horizon);
+    expect(portion).toMatchObject({ origine: 'reste', preparationId: id0 });
+    expect(portion.accompagnement).toBeDefined();
+    expect(portion.accompagnement?.id).not.toBe(pris);
+    expect(Math.abs(portion.nutriments.kcal - 1242)).toBeLessThanOrEqual(0.1 * 1242);
+    expect(verifierHorizon(res.horizon)).toEqual([]);
   });
 
   it('lève une erreur pour un repas qui n’est pas un reste', () => {

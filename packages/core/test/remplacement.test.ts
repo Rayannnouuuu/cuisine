@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planifierJour } from '../src/planificateur.ts';
+import { construireRepas, planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { reajusterJour, regenererJour, remplacerRepas } from '../src/remplacement.ts';
 import { besoinCalorique } from '../src/calories.ts';
@@ -8,7 +8,7 @@ import { ciblesRepas } from '../src/repartition.ts';
 import { creerRng } from '../src/rng.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
 import type { AjustementsJour, PlanJour, Recette, RepasPlanifie } from '../src/types.ts';
-import { ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
+import { CATALOGUE_ACCOMP, ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
 
 const DATE = '2026-12-01';
 const contexte = (o: Partial<ContextePlan> = {}): ContextePlan => ({
@@ -239,5 +239,64 @@ describe('reajusterJour', () => {
     const libre = reajusterJour(ctx, j2, AJUSTEMENTS_VIDES, new Set(['autre@2026-11-30']));
     expect(repasDe(libre, 'diner').facteur).not.toBe(reste.facteur);
     expect(r.repas.filter((m) => m.creneau !== 'diner')).toEqual(libre.repas.filter((m) => m.creneau !== 'diner'));
+  });
+});
+
+describe('reajusterJour : accompagnement (§4.12)', () => {
+  // Petit-déjeuner sauté : déjeuner 1242, dîner 1139. À ×1,5, poulet-riz donne 930,5 kcal, poulet-pâtes 945,5,
+  // bœuf-pâtes 1029,5 et lentilles-pâtes 1143,5 (≥ 90 % du déjeuner : jamais d'accompagnement).
+  const SANS_PDJ: AjustementsJour = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner'] };
+  const ctxA = contexte({ accompagnements: CATALOGUE_ACCOMP });
+  const pouletRiz = recette('plat-poulet-riz_complet-brocoli');
+  const pouletPates = recette('plat-poulet-pates-brocoli');
+  const boeuf = recette('plat-boeuf-pates-brocoli');
+  const lentilles = recette('plat-lentilles-pates-brocoli');
+  const normal = ciblesRepas(besoinCalorique(PROFIL_TEST).cible, PROFIL_TEST.repartition, AJUSTEMENTS_VIDES).cibles;
+  const construit = (r: Recette, c: 'dejeuner' | 'diner', o: 'cuisine' | 'reste' = 'cuisine', prep?: string): RepasPlanifie =>
+    construireRepas(ctxA, r, c, DATE, facteurPourCible(r, ING, normal[c] as number), o, prep);
+  /** Jour planifié dont le déjeuner et le dîner sont remplacés ; le petit-déjeuner est désactivé (statut). */
+  const jourAvec = (dej: RepasPlanifie, din: RepasPlanifie): PlanJour => {
+    const jour = planifierJour(ctxA, entree());
+    const par = (m: RepasPlanifie): RepasPlanifie => (
+      m.creneau === 'dejeuner' ? dej : m.creneau === 'diner' ? din : m.creneau === 'petit_dejeuner' ? { ...m, statut: 'desactive' } : m
+    );
+    return { ...jour, repas: jour.repas.map(par) };
+  };
+  const ids = (p: PlanJour): string[] => p.repas.flatMap((m) => m.accompagnement?.id ?? []);
+
+  it('reajusterJour ajoute un accompagnement quand la cible monte et le retire quand elle redescend', () => {
+    const dej0 = construit(pouletRiz, 'dejeuner');
+    const jour = jourAvec(dej0, construit(pouletPates, 'diner'));
+    expect(ids(jour)).toEqual([]);
+    const monte = reajusterJour(ctxA, jour, SANS_PDJ);
+    for (const c of ['dejeuner', 'diner'] as const) {
+      const m = repasDe(monte, c);
+      const cible = monte.cibles.cibles[c] as number;
+      expect(m.facteur, c).toBe(1.5);
+      expect(m.accompagnement, c).toBeDefined();
+      expect(Math.abs(m.nutriments.kcal - cible), c).toBeLessThanOrEqual(0.1 * cible);
+      expect(m.coutEur, c).toBeLessThanOrEqual(5 * 1.1);
+    }
+    expect(new Set(ids(monte)).size).toBe(2); // jamais deux fois le même dans la journée
+    expect(monte.avertissements.some((a) => a.startsWith('journee_allegee'))).toBe(false);
+
+    const redescend = reajusterJour(ctxA, monte, AJUSTEMENTS_VIDES);
+    expect(ids(redescend)).toEqual([]);
+    expect(repasDe(redescend, 'dejeuner')).toEqual(dej0);
+  });
+
+  it('lot figé : la boîte garde sa taille, l’accompagnement comble', () => {
+    const boite = construit(boeuf, 'diner', 'reste', 'p@2026-11-30');
+    const figees = new Set(['p@2026-11-30']);
+    const jour = jourAvec(construit(lentilles, 'dejeuner'), boite);
+    const r = reajusterJour(ctxA, jour, SANS_PDJ, figees);
+    const d = repasDe(r, 'diner');
+    expect(d).toMatchObject({ facteur: boite.facteur, origine: 'reste', preparationId: 'p@2026-11-30' });
+    expect(d.accompagnement).toBeDefined();
+    expect(d.nutriments.kcal - (d.accompagnement?.nutriments.kcal ?? 0)).toBeCloseTo(boite.nutriments.kcal, 6);
+    expect(Math.abs(d.nutriments.kcal - 1139)).toBeLessThanOrEqual(0.1 * 1139);
+    expect(repasDe(r, 'dejeuner').accompagnement).toBeUndefined(); // lentilles-pâtes tient sa cible seul
+    // la cible redescend : la boîte, inchangée, perd son accompagnement
+    expect(repasDe(reajusterJour(ctxA, r, AJUSTEMENTS_VIDES, figees), 'diner')).toEqual(boite);
   });
 });

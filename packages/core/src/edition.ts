@@ -1,5 +1,5 @@
 import { ajouterJours } from './dates.ts';
-import { chronologique, deplacerReste, idPreparation, portionPour, reglesRestes, sansPreparation } from './horizon.ts';
+import { chronologique, deplacerReste, idPreparation, interditsDuJour, portionPour, reglesRestes, sansPreparation } from './horizon.ts';
 import type { PlanHorizon } from './horizon.ts';
 import { planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
@@ -127,7 +127,7 @@ function reaffecter(e: Etat, prepId: string, nouveau: RepasPlanifie | undefined)
     }
     const accepte = r && regles && p.date <= limite && !e.appro.has(p.date) && lot.length < regles.portions - 1
       && !lot.some((x) => x.date === p.date);
-    const q = accepte ? portionPour(e.ctx, r, p.creneau, p.date, ajustements(e, p.date), id) : undefined;
+    const q = accepte ? portionPour(e.ctx, r, p.creneau, p.date, ajustements(e, p.date), id, interditsDuJour(e.h, p)) : undefined;
     devient.set(p, q);
     if (q) lot.push(q);
     else aReplanifier.push(p);

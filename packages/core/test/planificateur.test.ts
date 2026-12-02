@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { choisirAccompagnements } from '../src/accompagnement.ts';
 import { evaluerRecette, facteurPourCible } from '../src/nutrition.ts';
 import { construireRepas, planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
@@ -6,7 +7,7 @@ import { creerRng } from '../src/rng.ts';
 import { objectifsJour, scoreSatiete } from '../src/satiete.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
 import type { Creneau, PlanJour, Profil, Recette, RepasPlanifie } from '../src/types.ts';
-import { ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
+import { CATALOGUE_ACCOMP, ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
 
 const DATE = '2026-12-01';
 
@@ -260,5 +261,66 @@ describe('planifierJour', () => {
     const p = planifierJour(ctx, entree());
     expect(performance.now() - debut).toBeLessThan(1000);
     expect(p.repas.length).toBeGreaterThan(0);
+  });
+});
+
+describe('planifierJour : accompagnement (§4.12)', () => {
+  // Petit-déjeuner sauté : déjeuner 1242, collation 380, dîner 1139 ; le déjeuner n'atteint que 75 % de sa cible.
+  const SANS_PDJ = { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as const] };
+  const CIBLES_SANS_PDJ = { dejeuner: 1242, collation: 380, diner: 1139 };
+  const court = [
+    fixe('dejeuner-court', 'dejeuner', 0.75 * CIBLES_SANS_PDJ.dejeuner),
+    fixe('collation-juste', 'collation', CIBLES_SANS_PDJ.collation),
+    fixe('diner-juste', 'diner', CIBLES_SANS_PDJ.diner),
+  ];
+  const repasDe = (p: PlanJour, c: Creneau): RepasPlanifie | undefined => p.repas.find((m) => m.creneau === c);
+
+  it('un plat trop court reçoit un accompagnement', () => {
+    const p = planifierJour(contexte({ recettes: court, accompagnements: CATALOGUE_ACCOMP }), entree({ ajustements: SANS_PDJ }));
+    expect(p.cibles.cibles).toEqual(CIBLES_SANS_PDJ);
+    const dej = repasDe(p, 'dejeuner') as RepasPlanifie;
+    expect(dej.recetteId).toBe('dejeuner-court');
+    expect(dej.accompagnement).toBeDefined();
+    expect(Math.abs(dej.nutriments.kcal - CIBLES_SANS_PDJ.dejeuner)).toBeLessThanOrEqual(0.1 * CIBLES_SANS_PDJ.dejeuner);
+    expect(dej.coutEur).toBeLessThanOrEqual(5.5);
+    // seulement si nécessaire : les plats qui tiennent leur cible n'en reçoivent pas
+    expect(repasDe(p, 'diner')?.accompagnement).toBeUndefined();
+    expect(repasDe(p, 'collation')?.accompagnement).toBeUndefined();
+    expect(p.avertissements).toEqual([]);
+  });
+
+  it('jamais deux fois le même accompagnement dans la journée', () => {
+    // Déjeuner et dîner courts : pour chacun, pris seul, le pain est le meilleur accompagnement.
+    const recettes = [
+      fixe('petit_dejeuner-juste', 'petit_dejeuner', CIBLES.petit_dejeuner), fixe('collation-juste', 'collation', CIBLES.collation),
+      fixe('dejeuner-court', 'dejeuner', 0.78 * CIBLES.dejeuner), fixe('diner-court', 'diner', 0.82 * CIBLES.diner),
+    ];
+    const deux = CATALOGUE_ACCOMP.filter((a) => a.id === 'pain' || a.id === 'fruit');
+    const seul = CATALOGUE_ACCOMP.filter((a) => a.id === 'pain');
+    const ctx2 = contexte({ recettes, accompagnements: deux });
+    for (const c of ['dejeuner', 'diner'] as const) {
+      const r = recettes.find((x) => x.id === `${c}-court`) as Recette;
+      const plat = construireRepas(ctx2, r, c, DATE, 1, 'cuisine');
+      expect(choisirAccompagnements(ctx2, plat, CIBLES[c], 5 * 1.25)[0]?.accompagnement?.id, c).toBe('pain');
+    }
+
+    const p = planifierJour(ctx2, entree());
+    const ids = p.repas.flatMap((m) => m.accompagnement?.id ?? []);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+
+    // Un seul accompagnement au catalogue : un seul repas le porte, même variété relâchée.
+    const q = planifierJour(contexte({ recettes, accompagnements: seul }), entree());
+    expect(q.repas).toHaveLength(4);
+    expect(q.repas.filter((m) => m.accompagnement !== undefined)).toHaveLength(1);
+    expect(q.relachements).toContain('variete');
+  });
+
+  it('sans catalogue, aucun accompagnement', () => {
+    const p = planifierJour(contexte({ recettes: court }), entree({ ajustements: SANS_PDJ }));
+    expect(p.repas.some((m) => m.accompagnement !== undefined)).toBe(false);
+    expect(planifierJour(contexte({ recettes: court, accompagnements: [] }), entree({ ajustements: SANS_PDJ }))).toEqual(p);
+    // et un catalogue présent ne change rien quand aucun plat n'est court
+    expect(planifierJour(contexte({ accompagnements: CATALOGUE_ACCOMP }), entree())).toEqual(planifierJour(contexte(), entree()));
   });
 });

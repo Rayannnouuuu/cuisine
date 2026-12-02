@@ -1,3 +1,4 @@
+import { choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
 import { ajouterJours, jourSemaine } from './dates.ts';
 import { construireRepas, planifierJour } from './planificateur.ts';
@@ -34,16 +35,30 @@ const cibleCreneau = (ctx: ContextePlan, aj: AjustementsJour | undefined, c: Cre
 /**
  * Portion de reste de `r` au créneau `c` de `date` si elle est autorisée, à ±10 % de la cible et dans le budget.
  * Le temps de préparation ne compte pas : une boîte se réchauffe (§4.11, I4) ; toutes les autres règles valent.
+ * Une portion courte reçoit le meilleur accompagnement (§4.12) hors `interdits` (ceux des autres repas du jour) ; la
+ * tolérance et le budget portent alors sur le total.
  */
 export function portionPour(
   ctx: ContextePlan, r: Recette, c: Creneau, date: string, aj: AjustementsJour | undefined, prepId: string,
+  interdits: ReadonlySet<string> = new Set<string>(),
 ): RepasPlanifie | undefined {
   const cible = cibleCreneau(ctx, aj, c);
   const raisons = estAutorisee(r, c, date, ctx.preferences, ctx.ingredients, ctx.gout).raisons.filter((x) => x !== 'temps');
   if (cible === undefined || raisons.length > 0) return undefined;
-  const m = construireRepas(ctx, r, c, date, facteurPourCible(r, ctx.ingredients, cible), 'reste', prepId);
-  const ok = Math.abs(m.nutriments.kcal - cible) <= TOLERANCE_PORTION * cible && m.coutEur <= ctx.profil.budgets[c] * BUDGET_PORTION;
-  return ok ? m : undefined;
+  const plafond = ctx.profil.budgets[c] * BUDGET_PORTION;
+  const seul = construireRepas(ctx, r, c, date, facteurPourCible(r, ctx.ingredients, cible), 'reste', prepId);
+  const m = choisirAccompagnements(ctx, seul, cible, plafond, interdits)[0] ?? seul;
+  return Math.abs(m.nutriments.kcal - cible) <= TOLERANCE_PORTION * cible && m.coutEur <= plafond ? m : undefined;
+}
+
+/** Accompagnements portés par `repas` : un repas du même jour ne peut pas reprendre les mêmes (§4.12). */
+export function accompagnementsDe(repas: readonly RepasPlanifie[]): Set<string> {
+  return new Set(repas.flatMap((m) => (m.accompagnement ? [m.accompagnement.id] : [])));
+}
+
+/** Accompagnements des repas de `h` le jour de `m`, hors `sauf` (par défaut `m` lui-même). */
+export function interditsDuJour(h: PlanHorizon, m: RepasPlanifie, sauf: readonly RepasPlanifie[] = [m]): Set<string> {
+  return accompagnementsDe((h.jours.find((j) => j.date === m.date)?.repas ?? []).filter((x) => !sauf.includes(x)));
 }
 
 /** Portions par cuisson (cuisson comprise) et fenêtre de conservation de `r`, ou undefined s'il n'y a pas de restes. */
@@ -188,7 +203,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     const id = lot.id ?? idPreparation(`${lot.recette.id}@${lot.cuisson.date}`, pris);
     for (const c of CRENEAUX_PRINCIPAUX) {
       if (fixes(d).some((x) => x.creneau === c)) continue;
-      const p = portionPour(ctx, lot.recette, c, d, aj, id);
+      const p = portionPour(ctx, lot.recette, c, d, aj, id, accompagnementsDe(fixes(d)));
       if (!p) continue;
       lot.id = id;
       lot.prolonge = true;
@@ -216,7 +231,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     for (const { d, c } of candidats) {
       if (portions.length >= regles.portions - 1) break;
       if (portions.some((p) => p.date === d) || fixes(d).some((x) => x.creneau === c)) continue;
-      const p = portionPour(ctx, r, c, d, e.ajustementsParDate[d], id);
+      const p = portionPour(ctx, r, c, d, e.ajustementsParDate[d], id, accompagnementsDe(fixes(d)));
       if (!p) continue;
       portions.push(p);
       placer(p);
@@ -232,7 +247,8 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
 /**
  * « Autre chose » sur une portion (§4.11) : la portion passe sur le prochain repas cuisiné libre (hors
  * préparation) situé après elle dans ]dateCuisson, dateLimite], sur une date non approvisionnée et sans autre
- * portion de la même préparation ; ce repas est remplacé. Sinon la portion est retirée (perdue) ; si c'était
+ * portion de la même préparation ; ce repas est remplacé (portionPour : un accompagnement éventuel n'est pris à aucun
+ * autre repas du jour cible). Sinon la portion est retirée (perdue) ; si c'était
  * la dernière et que la cuisson est dans `h`, la préparation disparaît et le repas cuisiné perd son preparationId.
  * Si la cuisson n'est pas dans `h` (elle est dans l'historique, NB-1), la préparation reste et chaque repas garde son
  * preparationId. Les portions absentes de `h` (antérieures, dans l'historique) gardent leurs facteurs, en tête.
@@ -258,7 +274,9 @@ export function deplacerReste(
       && CRENEAUX_PRINCIPAUX.includes(m.creneau) && m.origine === 'cuisine' && m.preparationId === undefined
       && m.statut === 'prevu' && !autres.some((x) => x.date === m.date))
     .sort(chronologique)
-    .map((m) => ({ m, p: portionPour(ctx, r, m.creneau, m.date, ajustementsParDate[m.date], prep.id) }))
+    .map((m) => ({
+      m, p: portionPour(ctx, r, m.creneau, m.date, ajustementsParDate[m.date], prep.id, interditsDuJour(h, m, [m, portion])),
+    }))
     .find((x) => x.p !== undefined);
 
   const nouvelle = cible?.p;

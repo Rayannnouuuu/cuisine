@@ -1,12 +1,15 @@
+import { choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
+import { accompagnementsDe } from './horizon.ts';
 import { facteurPourCible } from './nutrition.ts';
 import { avertissementsJournee, construireRepas, planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
 import { ciblesRepas } from './repartition.ts';
-import { AJUSTEMENTS_VIDES } from './types.ts';
+import { AJUSTEMENTS_VIDES, CRENEAUX } from './types.ts';
 import type { AjustementsJour, Creneau, PlanJour, Recette, Relachement, RepasPlanifie } from './types.ts';
 
 const BONUS_ACHETES = 2;
+const BUDGET_REAJUSTE = 1.1; // plafond d'un repas réajusté avec accompagnement : budget + 10 % (§5)
 const ORDRE_RELACHEMENTS: readonly Relachement[] = ['variete', 'budget', 'calories'];
 
 const nonPlacard = (r: Recette, ctx: ContextePlan): string[] =>
@@ -29,10 +32,17 @@ export function bonusAchetes(ctx: ContextePlan, achetes: ReadonlySet<string>): (
   };
 }
 
-/** Ingrédients non placard à acheter en plus pour ces repas : ordre des lignes, sans doublon. */
+/**
+ * Ingrédients non placard à acheter en plus pour ces repas : lignes de chaque recette puis ingrédient de son
+ * accompagnement (§4.12), sans doublon.
+ */
 export function achatsEnPlus(ctx: ContextePlan, repas: readonly RepasPlanifie[], achetes: ReadonlySet<string>): string[] {
-  const recettes = repas.flatMap((m) => ctx.recettes.find((r) => r.id === m.recetteId) ?? []);
-  return [...new Set(recettes.flatMap((r) => nonPlacard(r, ctx)).filter((i) => !achetes.has(i)))];
+  const ids = repas.flatMap((m) => {
+    const r = ctx.recettes.find((x) => x.id === m.recetteId);
+    const a = m.accompagnement?.ingredientId;
+    return [...(r ? nonPlacard(r, ctx) : []), ...(a !== undefined && !ctx.ingredients.get(a)?.placard ? [a] : [])];
+  });
+  return [...new Set(ids.filter((i) => !achetes.has(i)))];
 }
 
 /**
@@ -106,6 +116,8 @@ export function regenererJour(
  * (×0,75 à ×1,5), restes compris, qui gardent leur préparation : `reajusterJourDansHorizon` en met les facteurs à jour.
  * Seule exception (M-b) : un reste d'une préparation de `figees` (lot déjà cuisiné) garde son facteur, car une boîte
  * cuisinée ne change plus de taille.
+ * Accompagnement (§4.12) : chaque repas prévu repart sans accompagnement ; resté court, il reçoit le meilleur
+ * (budget + 10 %), absent des repas déjà traités du jour (créneaux dans l'ordre, repas non recalculés d'abord).
  */
 export function reajusterJour(
   ctx: ContextePlan, jour: PlanJour, ajustements: AjustementsJour = AJUSTEMENTS_VIDES, figees: ReadonlySet<string> = new Set(),
@@ -117,13 +129,22 @@ export function reajusterJour(
     }
   }
   const cibles = ciblesRepas(besoinCalorique(ctx.profil).cible, ctx.profil.repartition, { ...ajustements, passes });
-  const repas = jour.repas.map((m) => {
-    const r = ctx.recettes.find((x) => x.id === m.recetteId);
+  const recetteDe = (m: RepasPlanifie): Recette | undefined => ctx.recettes.find((x) => x.id === m.recetteId);
+  const recalcule = (m: RepasPlanifie): boolean => m.statut === 'prevu' && cibles.cibles[m.creneau] !== undefined && !!recetteDe(m);
+  const pris = accompagnementsDe(jour.repas.filter((m) => !recalcule(m)));
+  const repas = [...jour.repas];
+  const ordre = repas.map((m, i) => ({ m, i })).sort((a, b) => CRENEAUX.indexOf(a.m.creneau) - CRENEAUX.indexOf(b.m.creneau));
+  for (const { m, i } of ordre) {
+    const r = recetteDe(m);
     const cible = cibles.cibles[m.creneau];
+    if (!recalcule(m) || !r || cible === undefined) continue;
     const fige = m.origine === 'reste' && m.preparationId !== undefined && figees.has(m.preparationId);
-    if (m.statut !== 'prevu' || !r || cible === undefined || fige) return m;
-    return construireRepas(ctx, r, m.creneau, m.date, facteurPourCible(r, ctx.ingredients, cible), m.origine, m.preparationId);
-  });
+    const facteur = fige ? m.facteur : facteurPourCible(r, ctx.ingredients, cible);
+    const seul = fige && !m.accompagnement ? m : construireRepas(ctx, r, m.creneau, m.date, facteur, m.origine, m.preparationId);
+    const choisi = choisirAccompagnements(ctx, seul, cible, ctx.profil.budgets[m.creneau] * BUDGET_REAJUSTE, pris)[0] ?? seul;
+    if (choisi.accompagnement) pris.add(choisi.accompagnement.id);
+    repas[i] = choisi;
+  }
   const avertissements = [
     ...jour.avertissements.filter((a) => !a.startsWith('journee_')),
     ...avertissementsJournee(ctx, cibles, ajustements, repas),
