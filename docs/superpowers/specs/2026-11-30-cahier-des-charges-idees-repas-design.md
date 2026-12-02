@@ -1,6 +1,6 @@
 # Cahier des charges — Appli d'idées de repas anti-fringales
 
-*Date : 30/11/2026 · Statut : validé le 01/12/2026 · Nom de code : `cuisine`*
+*Date : 30/11/2026 · Statut : validé le 01/12/2026, complété le 02/12/2026 (§4.12, §9.2) · Nom de code : `cuisine`*
 
 ---
 
@@ -229,6 +229,29 @@ C'est une demande de l'utilisateur : un plat peut servir plusieurs jours.
 - **Liste de courses :** elle reprend la quantité totale cuisinée.
 - **« Autre chose » sur une portion de reste :** la portion est déplacée sur le prochain repas compatible de la fenêtre. Sinon, elle est perdue et l'appli l'indique.
 - **Variété :** les portions d'une même cuisson ne comptent pas dans la règle des 7 jours.
+
+### 4.12 Accompagnement ajustable (décidé le 02/12)
+
+C'est la réponse au cas du petit-déjeuner sauté : le déjeuner doit alors monter à environ 1 240 kcal (45 % de la journée), ce qu'aucun plat n'atteint, même à ×1,5.
+
+- **Principe :** quand un plat, même à sa portion maximale, reste à plus de 10 % sous la cible de son repas, l'appli ajoute **un** accompagnement dosé pour combler l'écart. Exemple : « Chili de bœuf + 2 tranches de pain complet (60 g) ».
+- **Catalogue :** une dizaine d'accompagnements simples, sans cuisson ou presque :
+  - pain complet ;
+  - fruits (pomme, banane, clémentines) ;
+  - fromage blanc, skyr, yaourt grec ;
+  - compote ;
+  - semoule ;
+  - pois chiches en conserve.
+
+  Chacun se dose par pas (une tranche, un fruit, 100 g…), entre un minimum et un maximum, d'environ 60 à 360 kcal. Le catalogue est un fichier de données versionné (`data/accompagnements.json`).
+- **Seulement si nécessaire :** un plat qui tient la cible tout seul n'en reçoit jamais.
+- **Créneaux :** petit-déjeuner, déjeuner et dîner, jamais la collation.
+- **Règles :**
+  - mêmes exclusions strictes que les recettes (régime, familles, aliments refusés) ;
+  - le coût de l'accompagnement compte dans le budget du repas ;
+  - jamais deux fois le même accompagnement dans la journée ;
+  - il apparaît sur la fiche du repas et dans la liste de courses.
+- **Restes :** une boîte déjà cuisinée ne change plus de taille. Si sa cible monte, c'est l'accompagnement qui comble l'écart.
 
 ---
 
@@ -523,6 +546,29 @@ L'utilisateur a choisi la direction C parmi trois propositions. Planche de réf�
 
 Un fichier `DESIGN.md` détaillé (échelle typographique, espacements, composants) sera écrit au début du plan 3 (PWA).
 
+### 9.2 Contrat du serveur (précisé le 02/12)
+
+Choix du concepteur, pour le plan 2 :
+
+- **Stockage :** les objets du cœur métier sont stockés tels quels en JSON (`jsonb`), une ligne par jour planifié, par préparation, par ingrédient et par recette. Ils ne sont jamais recalculés après coup (§5.6, étape 6).
+  - Par jour : le plan, ses ajustements (repas sautés, mangés ailleurs) et l'indicateur « approvisionné ».
+  - Le modèle de goût n'est pas stocké : il se reconstruit à partir des retours.
+- **Fenêtres :** l'état chargé couvre les 14 jours passés (variété, restes) et les jours planifiés à venir.
+- **Repas passés :** à chaque appel, un repas encore « prévu » dont l'heure est passée devient « mangé ». Il n'est plus jamais modifié par « Autre chose » ou « Régénérer ». On peut encore le déclarer « mangé ailleurs ».
+- **Une seule fonction serveur** (`cuisine`) :
+  - appelée par l'appli avec le jeton de l'utilisateur, qui passe par la sécurité par ligne (RLS) ;
+  - appelée par les tâches planifiées avec un jeton gardé dans le coffre-fort de la base (Vault).
+- **Clés :**
+  - l'appli utilise la clé publiable (`sb_publishable_…`) ;
+  - le serveur utilise la clé secrète, fournie par Supabase dans l'environnement de la fonction ;
+  - les anciennes clés `anon` et `service_role` ne servent pas (fin de vie fin 2026).
+- **Clés de notification (VAPID) :** générées par le serveur au premier passage, gardées dans le coffre-fort, jamais dans le dépôt.
+- **Tâches planifiées :**
+  - deux passages chaque nuit (20 h et 2 h UTC) pour compléter l'horizon, le second rattrapant le premier ;
+  - un contrôle toutes les 5 minutes pour la notification du matin.
+- **Conflits :** chaque écriture vérifie un numéro de version. Deux actions simultanées (double tapotement) ne peuvent donc pas s'écraser : la seconde est rejouée sur l'état à jour.
+- **Compte unique :** la base refuse la création d'un second compte.
+
 ---
 
 ## 10. Exigences non fonctionnelles
@@ -639,6 +685,7 @@ Elles sont à confirmer par l'utilisateur, mais ne bloquent pas le démarrage.
   - **Budget :** environ 5 € par repas. C'est un plafond par repas.
   - **Plats sur plusieurs jours :** oui (§4.11).
   - **Cuisines préférées et objectif :** saisis dans l'appli.
+- **Petit-déjeuner sauté (reçu le 02/12) :** accompagnement ajustable (§4.12).
 - **Téléphone : iPhone.** L'appli vise d'abord Safari sur iOS. Les notifications exigent d'ajouter l'appli à l'écran d'accueil (iOS 16.4 ou plus), donc le **guidage de cette étape au premier lancement est une exigence de la V1**. Android n'est pas une cible de test.
 
 ---
