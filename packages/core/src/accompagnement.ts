@@ -52,10 +52,11 @@ export function choisirAccompagnements(
     let meilleure: { v: RepasPlanifie; ecart: number } | null = null;
     for (let n = a.pasMin; n <= a.pasMax; n++) {
       const v = avecAccompagnement(ctx, repas, a, n);
+      if (v.coutEur > plafondEur) continue;
       const ecart = Math.abs(v.nutriments.kcal - cible);
       if (meilleure === null || ecart < meilleure.ecart) meilleure = { v, ecart }; // égalité : plus petit n
     }
-    if (meilleure === null || meilleure.v.coutEur > plafondEur) continue;
+    if (meilleure === null) continue;
     variantes.push({ ...meilleure, id: a.id });
   }
   variantes.sort((x, y) => x.ecart - y.ecart || y.v.satiete - x.v.satiete || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));

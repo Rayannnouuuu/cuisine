@@ -61,6 +61,14 @@ describe('choisirAccompagnements', () => {
     expect(choisirAccompagnements(ctx(), repas(900), CIBLE, 2.01)).toEqual([]);
   });
 
+  it('plafond de budget : dose choisie parmi celles qui tiennent', () => {
+    // pain : 0,12 € le pas ; plat à 2 € ; plafond 2,3 € : seuls 1 et 2 pas tiennent (le meilleur, 4 pas, non)
+    const r = choisirAccompagnements(ctx({ accompagnements: [pain] }), repas(900), CIBLE, 2.3);
+    expect(r).toHaveLength(1);
+    expect(r[0]!.accompagnement!.quantite).toBe(60);
+    expect(r[0]!.coutEur).toBeLessThanOrEqual(2.3);
+  });
+
   it('interdits', () => {
     const ids = choisirAccompagnements(ctx(), repas(900), CIBLE, 10, new Set(['pain'])).map((v) => v.accompagnement!.id);
     expect(ids).not.toContain('pain');
