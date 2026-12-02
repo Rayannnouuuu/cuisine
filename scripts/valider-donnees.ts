@@ -4,9 +4,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chargerIngredients, estAutorisee, evaluerRecette, GOUT_VIDE, validerIngredient, validerRecette } from '../packages/core/src/index.ts';
+import { chargerIngredients, estAutorisee, evaluerRecette, GOUT_VIDE, validerAccompagnement, validerIngredient, validerRecette } from '../packages/core/src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from './profils.ts';
-import type { Creneau, ExtraitCiqual, Ingredient, IngredientSource, Recette } from '../packages/core/src/index.ts';
+import type { Accompagnement, Creneau, ExtraitCiqual, Ingredient, IngredientSource, Recette } from '../packages/core/src/index.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
@@ -62,6 +62,15 @@ for (const f of fichiers) {
   }
 }
 
+const fAcc = 'data/accompagnements.json';
+const accompagnements = lire<Accompagnement[]>(join(racine, 'data/accompagnements.json'), []);
+const idsAcc = new Set<string>();
+for (const a of accompagnements) {
+  if (idsAcc.has(a.id)) ajouter(fAcc, [`${a.id} : identifiant en double`]);
+  idsAcc.add(a.id);
+  ajouter(fAcc, validerAccompagnement(a, ings));
+}
+
 /** Couverture (Tasks 16 et 17), bloquante avec --strict. Un lundi : limites de semaine, déjeuners emportés pour A. */
 function verifierCouverture(toutes: readonly Recette[], ings: ReadonlyMap<string, Ingredient>): string[] {
   const echecs: string[] = [];
@@ -113,5 +122,5 @@ for (const [fichier, msgs] of erreurs) {
   for (const m of msgs) console.error(`  - ${m}`);
   total += msgs.length;
 }
-console.log(`${sources.length} ingrédients, ${nbRecettes} recettes, ${total} erreur${total > 1 ? 's' : ''}.`);
+console.log(`${sources.length} ingrédients, ${nbRecettes} recettes, ${accompagnements.length} accompagnements, ${total} erreur${total > 1 ? 's' : ''}.`);
 process.exit(total > 0 ? 1 : 0);

@@ -1,6 +1,6 @@
 import { REPARTITION_DEFAUT } from '../src/repartition.ts';
 import type {
-  Ingredient, LigneRecette, Materiel, Nutriments, Preferences, Profil, Rayon, Recette,
+  Accompagnement, Ingredient, LigneRecette, Materiel, Nutriments, Preferences, Profil, Rayon, Recette,
 } from '../src/types.ts';
 
 export const ZERO: Nutriments = { kcal: 0, proteines: 0, glucides: 0, lipides: 0, sucres: 0, fibres: 0 };
@@ -38,6 +38,8 @@ export const ING: Map<string, Ingredient> = new Map(
     ing('pomme', [52, 0.3, 12, 0.2, 10, 2.4], 0.35, 'unite', 150, ['fruit'], 'fruits_legumes'),
     ing('amandes', [600, 21, 8, 52, 4, 12], 15, 'kg', undefined, ['fruits_a_coque'], 'epicerie'),
     ing('pain_complet', [240, 9, 41, 2.5, 3, 7], 4, 'kg', undefined, ['feculent', 'gluten'], 'boulangerie'),
+    ing('pain_accomp', [234, 8.5, 42, 2, 3, 7], 4, 'kg', undefined, ['feculent', 'gluten'], 'boulangerie'),
+    ing('fruit_accomp', [54, 0.4, 12, 0.2, 11, 2], 3, 'kg', 150, ['fruit'], 'fruits_legumes'),
   ].map((i) => [i.id, i] as const),
 );
 
@@ -164,3 +166,10 @@ export function recettesFixture(): Recette[] {
   }
   return out;
 }
+
+/** Petit catalogue d'accompagnements pour les tests : pain (gluten), fruit (fruit), skyr (laitier). */
+export const CATALOGUE_ACCOMP: Accompagnement[] = [
+  { id: 'pain', nom: 'Pain', ingredientId: 'pain_accomp', unite: 'g', pas: 30, pasMin: 1, pasMax: 4, libellePas: 'tranche', creneaux: ['petit_dejeuner', 'dejeuner', 'diner'] },
+  { id: 'fruit', nom: 'Fruit', ingredientId: 'fruit_accomp', unite: 'unite', pas: 1, pasMin: 1, pasMax: 2, libellePas: 'fruit', creneaux: ['petit_dejeuner', 'dejeuner', 'diner'] },
+  { id: 'skyr', nom: 'Skyr', ingredientId: 'skyr', unite: 'g', pas: 100, pasMin: 2, pasMax: 3, creneaux: ['petit_dejeuner', 'dejeuner', 'diner'] },
+];

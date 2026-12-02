@@ -48,3 +48,9 @@ Ingrédients sans entrée Ciqual propre (ou à 0 kcal) : on utilise l'entrée la
 - mélange cinq-épices : quatre épices, poudre (11056)
 - compote de pomme sans sucres ajoutés : compote de pomme, préemballée (13038 ; 107 kcal pour 100 g, sucrée : valeur un peu haute)
 - sauce piquante, câpres, tomates séchées, ciboulette séchée : non repris (entrées à 0 kcal)
+
+## Accompagnements
+
+`accompagnements.json` : aliments d'appoint ajustables (§4.12), par pas (ex. 30 g de pain, 1 pomme), de `pasMin` à `pasMax` pas, jamais à la collation.
+Quand un plat est à plus de 10 % sous sa cible, le planificateur propose au plus 2 variantes avec la dose qui rapproche le plus le total de la cible, dans le budget et hors exclusions.
+Chaque entrée doit rester entre 60 et 360 kcal à `pasMin` et à `pasMax` (contrôlé par `npm run donnees:valider`).

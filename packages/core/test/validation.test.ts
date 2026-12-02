@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { chargerIngredients, type ExtraitCiqual } from '../src/donnees.ts';
 import {
-  BANDES_KCAL, FAMILLES, MATERIELS, RAYONS, TEMPS_MAX_DEFAUT, validerIngredient, validerRecette,
+  BANDES_KCAL, FAMILLES, MATERIELS, RAYONS, TEMPS_MAX_DEFAUT, validerAccompagnement, validerIngredient, validerRecette,
 } from '../src/validation.ts';
 import { evaluerRecette } from '../src/nutrition.ts';
-import type { IngredientSource, Recette } from '../src/types.ts';
-import { ING, PREFS_TEST, bowlPoulet, recetteDeuxOeufs, recettesFixture } from './fixtures.ts';
+import type { Accompagnement, IngredientSource, Recette } from '../src/types.ts';
+import { CATALOGUE_ACCOMP, ING, PREFS_TEST, bowlPoulet, recetteDeuxOeufs, recettesFixture } from './fixtures.ts';
 
 const EXTRAIT: ExtraitCiqual = Object.fromEntries(
   [...ING.values()].map((i) => [i.ciqualCode, { nom: i.nom, pour100g: i.pour100g }]),
@@ -148,5 +148,35 @@ describe('validerRecette', () => {
   });
   it('rapporte toutes les erreurs', () => {
     expect(validerRecette(recette({ etapes: [], creneaux: [], proteinePrincipale: '' }), ING).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('validerAccompagnement', () => {
+  const base = CATALOGUE_ACCOMP[0] as Accompagnement;
+  const acc = (s: Partial<Accompagnement>): Accompagnement => ({ ...base, ...s });
+  it('un accompagnement valide : aucune erreur', () => {
+    for (const a of CATALOGUE_ACCOMP) expect(validerAccompagnement(a, ING)).toEqual([]);
+  });
+  it('ingrédient inconnu', () => {
+    expect(validerAccompagnement(acc({ ingredientId: 'nope' }), ING).join('|')).toMatch(/ingrédient inconnu/);
+  });
+  it('unité unite sans poidsUnitaireG', () => {
+    expect(validerAccompagnement(acc({ unite: 'unite', pas: 1, ingredientId: 'poulet' }), ING).join('|')).toMatch(/poidsUnitaireG/);
+  });
+  it('pas ≤ 0', () => {
+    expect(validerAccompagnement(acc({ pas: 0 }), ING).join('|')).toMatch(/pas invalide/);
+  });
+  it('bornes de pas', () => {
+    expect(validerAccompagnement(acc({ pasMin: 0 }), ING).join('|')).toMatch(/pasMin/);
+    expect(validerAccompagnement(acc({ pasMin: 3, pasMax: 2 }), ING).join('|')).toMatch(/pasMin/);
+    expect(validerAccompagnement(acc({ pasMax: 7 }), ING).join('|')).toMatch(/pasMax/);
+  });
+  it('créneaux vides ou avec collation', () => {
+    expect(validerAccompagnement(acc({ creneaux: [] }), ING).join('|')).toMatch(/créneau/);
+    expect(validerAccompagnement(acc({ creneaux: ['collation'] }), ING).join('|')).toMatch(/collation/);
+  });
+  it('kcal hors bande', () => {
+    expect(validerAccompagnement(acc({ pas: 10, pasMax: 4 }), ING).join('|')).toMatch(/kcal à pasMin/);
+    expect(validerAccompagnement(acc({ pas: 100 }), ING).join('|')).toMatch(/kcal à pasMax/);
   });
 });

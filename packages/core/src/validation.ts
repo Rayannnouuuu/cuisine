@@ -1,7 +1,7 @@
 import { evaluerRecette, grammes } from './nutrition.ts';
 import type { ExtraitCiqual } from './donnees.ts';
 import { CRENEAUX, CRENEAUX_PRINCIPAUX } from './types.ts';
-import type { Creneau, Ingredient, IngredientSource, Materiel, Rayon, Recette } from './types.ts';
+import type { Accompagnement, Creneau, Ingredient, IngredientSource, Materiel, Rayon, Recette } from './types.ts';
 
 export const FAMILLES: readonly string[] = [
   'viande', 'poulet', 'boeuf', 'porc', 'agneau', 'poisson', 'fruits_de_mer', 'oeuf', 'laitier', 'gluten',
@@ -103,6 +103,39 @@ export function validerRecette(r: Recette, ings: ReadonlyMap<string, Ingredient>
     } catch (x) {
       err(`évaluation impossible : ${(x as Error).message}`);
     }
+  }
+  return e;
+}
+
+const ACCOMP_KCAL: readonly [number, number] = [60, 360];
+
+export function validerAccompagnement(a: Accompagnement, ings: ReadonlyMap<string, Ingredient>): string[] {
+  const e: string[] = [];
+  const id = vide(a.id) ? '(sans identifiant)' : a.id;
+  const err = (m: string): void => { e.push(`${id} : ${m}`); };
+  if (vide(a.id)) err('identifiant vide');
+  if (vide(a.nom)) err('nom vide');
+  if (!UNITES_LIGNE.includes(a.unite)) err(`unité inconnue : ${a.unite}`);
+  const pasOk = positif(a.pas);
+  if (!pasOk) err(`pas invalide (${a.pas}), il doit être > 0`);
+  if (!(a.pasMin >= 1)) err(`pasMin invalide (${a.pasMin}), il doit être ≥ 1`);
+  if (a.pasMin > a.pasMax) err(`pasMin (${a.pasMin}) supérieur à pasMax (${a.pasMax})`);
+  if (a.pasMax > 6) err(`pasMax invalide (${a.pasMax}), il doit être ≤ 6`);
+  if (a.creneaux.length === 0) err('aucun créneau');
+  for (const c of a.creneaux) {
+    if (!CRENEAUX.includes(c)) err(`créneau inconnu : ${c}`);
+    else if (c === 'collation') err('créneau collation interdit');
+  }
+  const ing = ings.get(a.ingredientId);
+  if (!ing) { err(`ingrédient inconnu : ${a.ingredientId}`); return e; }
+  if (a.unite === 'unite' && !positif(ing.poidsUnitaireG)) { err(`unité unite sans poidsUnitaireG pour ${a.ingredientId}`); return e; }
+  if (pasOk && positif(a.pasMin) && positif(a.pasMax)) {
+    const kcal = (n: number): number => (ing.pour100g.kcal * grammes({ ingredientId: ing.id, quantite: n * a.pas, unite: a.unite, ajustable: false }, ing)) / 100;
+    const [min, max] = ACCOMP_KCAL;
+    const k1 = kcal(a.pasMin);
+    const k2 = kcal(a.pasMax);
+    if (k1 < min) err(`${Math.round(k1)} kcal à pasMin, sous le minimum de ${min} kcal`);
+    if (k2 > max) err(`${Math.round(k2)} kcal à pasMax, au-dessus du maximum de ${max} kcal`);
   }
   return e;
 }

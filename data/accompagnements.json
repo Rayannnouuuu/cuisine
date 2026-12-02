@@ -1,0 +1,145 @@
+[
+  {
+    "id": "pain-complet",
+    "nom": "Pain complet",
+    "ingredientId": "pain_complet",
+    "unite": "g",
+    "pas": 30,
+    "pasMin": 1,
+    "pasMax": 4,
+    "libellePas": "tranche",
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "pomme",
+    "nom": "Pomme",
+    "ingredientId": "pomme",
+    "unite": "unite",
+    "pas": 1,
+    "pasMin": 1,
+    "pasMax": 2,
+    "libellePas": "pomme",
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "banane",
+    "nom": "Banane",
+    "ingredientId": "banane",
+    "unite": "unite",
+    "pas": 1,
+    "pasMin": 1,
+    "pasMax": 2,
+    "libellePas": "banane",
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "clementines",
+    "nom": "Clémentines",
+    "ingredientId": "clementine",
+    "unite": "unite",
+    "pas": 1,
+    "pasMin": 2,
+    "pasMax": 4,
+    "libellePas": "clémentine",
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "fromage-blanc",
+    "nom": "Fromage blanc 0 %",
+    "ingredientId": "fromage_blanc_0",
+    "unite": "g",
+    "pas": 100,
+    "pasMin": 2,
+    "pasMax": 4,
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "skyr",
+    "nom": "Skyr",
+    "ingredientId": "skyr",
+    "unite": "g",
+    "pas": 100,
+    "pasMin": 2,
+    "pasMax": 3,
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "yaourt-grec",
+    "nom": "Yaourt grec",
+    "ingredientId": "yaourt_grec",
+    "unite": "unite",
+    "pas": 1,
+    "pasMin": 1,
+    "pasMax": 2,
+    "libellePas": "pot",
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "compote",
+    "nom": "Compote de pomme",
+    "ingredientId": "compote_pomme",
+    "unite": "g",
+    "pas": 100,
+    "pasMin": 1,
+    "pasMax": 2,
+    "creneaux": [
+      "petit_dejeuner",
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "semoule",
+    "nom": "Semoule",
+    "ingredientId": "semoule",
+    "unite": "g",
+    "pas": 25,
+    "pasMin": 2,
+    "pasMax": 4,
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ]
+  },
+  {
+    "id": "pois-chiches",
+    "nom": "Pois chiches",
+    "ingredientId": "pois_chiches_boite",
+    "unite": "g",
+    "pas": 50,
+    "pasMin": 2,
+    "pasMax": 4,
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ]
+  }
+]

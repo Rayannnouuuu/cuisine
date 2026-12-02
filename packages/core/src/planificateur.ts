@@ -6,7 +6,7 @@ import { ciblesRepas } from './repartition.ts';
 import { objectifsAtteints, objectifsJour, scoreSatiete } from './satiete.ts';
 import { CRENEAUX } from './types.ts';
 import type {
-  AjustementsJour, CiblesJour, Creneau, Ingredient, ModeleGout, PlanJour, Preferences, Profil, Recette,
+  Accompagnement, AjustementsJour, CiblesJour, Creneau, Ingredient, ModeleGout, PlanJour, Preferences, Profil, Recette,
   Relachement, RepasPlanifie,
 } from './types.ts';
 import { violeVariete } from './variete.ts';
@@ -15,6 +15,8 @@ export interface ContextePlan {
   profil: Profil; preferences: Preferences; recettes: readonly Recette[];
   ingredients: ReadonlyMap<string, Ingredient>; prixUtilisateur: Readonly<Record<string, number>>;
   gout: ModeleGout; rng: () => number;
+  /** Catalogue d'accompagnements (§4.12) ; absent, la fonction est désactivée. */
+  accompagnements?: readonly Accompagnement[];
 }
 
 export interface EntreeJour {

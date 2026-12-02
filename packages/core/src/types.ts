@@ -46,6 +46,17 @@ export interface RepasPlanifie {
   date: string; creneau: Creneau; recetteId: string; facteur: number;
   nutriments: Nutriments; coutEur: number; poidsG: number; legumesG: number; satiete: number;
   origine: 'cuisine' | 'reste'; preparationId?: string; statut: StatutRepas;
+  /** Accompagnement ajouté (§4.12) : nutriments, coutEur, poidsG et satiete sont alors les totaux plat + accompagnement. */
+  accompagnement?: AccompagnementPlanifie;
+}
+/** Accompagnement du catalogue : une quantité de `pas` par pas, de `pasMin` à `pasMax` pas. */
+export interface Accompagnement {
+  id: string; nom: string; ingredientId: string; unite: 'g' | 'ml' | 'unite';
+  pas: number; pasMin: number; pasMax: number; libellePas?: string; creneaux: Creneau[];
+}
+export interface AccompagnementPlanifie {
+  id: string; ingredientId: string; quantite: number; unite: 'g' | 'ml' | 'unite';
+  nutriments: Nutriments; coutEur: number; poidsG: number;
 }
 export interface Preparation { id: string; recetteId: string; dateCuisson: string; facteurs: number[]; dateLimite: string }
 export type Relachement = 'variete' | 'budget' | 'calories';
