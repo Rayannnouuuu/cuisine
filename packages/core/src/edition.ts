@@ -17,6 +17,8 @@ import type { AjustementsJour, Creneau, PlanJour, Preparation, RepasPlanifie, St
  * `restes_replanifies:<n>` (n créneaux de portions replanifiés sans le lot). Ceux de chaque jour restent dans son
  * PlanJour. Les ingrédients achetés ne valent que sur les jours approvisionnés : bonus de score et `achatsEnPlus`
  * (union des nouvelles recettes de ces jours, ordre des lignes, sans doublon).
+ * `h` doit contenir **tous** les jours planifiés postérieurs à `historique` (M-d) : les opérations ne voient que les
+ * repas de `h` et de l'historique, et les portions situées après le dernier jour de `h` deviendraient orphelines.
  */
 
 export interface OptionsEdition {
@@ -222,18 +224,34 @@ export function changerStatutRepas(
 }
 
 /**
+ * Lots déjà cuisinés (M-b) : cuisson mangée, ou dans l'historique antérieur à `h` sans être mangée ailleurs ni
+ * désactivée. Leurs boîtes ne changent plus de taille.
+ */
+export function preparationsCuisinees(h: PlanHorizon, historique: readonly RepasPlanifie[]): Set<string> {
+  const cuites = [
+    ...h.jours.flatMap((j) => j.repas).filter((m) => m.statut === 'mange'),
+    ...anterieurs(h, historique).filter((m) => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive'),
+  ];
+  return new Set(cuites.flatMap((m) => (m.origine === 'cuisine' && m.preparationId !== undefined ? [m.preparationId] : [])));
+}
+
+/**
  * Mêmes recettes, portions recalculées (reajusterJour) pour un jour de l'horizon, avec ses ajustements enregistrés ;
  * les facteurs des préparations touchées suivent (les portions absentes de l'horizon et de l'historique gardent les
- * leurs, en tête). Lève une Error si la date n'est pas dans l'horizon.
+ * leurs, en tête). Les restes d'un lot déjà cuisiné (preparationsCuisinees) gardent leur taille, et les facteurs de
+ * sa préparation ne sont pas réécrits (M-b). Lève une Error si la date n'est pas dans l'horizon.
  */
 export function reajusterJourDansHorizon(
   ctx: ContextePlan, h: PlanHorizon, date: string, historique: readonly RepasPlanifie[], options: OptionsEdition = {},
 ): ResultatEdition {
   const e = demarrer(ctx, h, historique, options);
-  const jour = reajusterJour(ctx, jourDe(h, date), ajustements(e, date));
+  const figees = preparationsCuisinees(h, historique);
+  const jour = reajusterJour(ctx, jourDe(h, date), ajustements(e, date), figees);
   majJour(e, jour);
   const connus = tousLesRepas(e.h, e.historique);
-  const touchees = new Set(jour.repas.flatMap((m) => (m.preparationId === undefined ? [] : [m.preparationId])));
+  const touchees = new Set(jour.repas.flatMap((m) => (
+    m.preparationId === undefined || figees.has(m.preparationId) ? [] : [m.preparationId]
+  )));
   const facteurs = (p: Preparation): number[] => {
     const liees = connus.filter((m) => m.preparationId === p.id);
     const portions = liees.filter((m) => m.origine === 'reste');
@@ -251,7 +269,8 @@ export function reajusterJourDansHorizon(
  * `cuisson_sans_preparation:<date>:<creneau>`, `preparation_orpheline:<id>` (aucune cuisson ne la porte),
  * `cuissons_multiples:<id>`, `cuisson_incoherente:<id>` (date ou recette), `meme_jour:<id>:<date>`,
  * `portion_incoherente:<id>:<date>` (recette), `portion_hors_fenetre:<id>:<date>` (hors ]dateCuisson, dateLimite]),
- * `facteurs_incoherents:<id>` (facteurs ≠ [cuisson, …portions par ordre chronologique]).
+ * `facteurs_incoherents:<id>` (facteurs ≠ [cuisson, …portions par ordre chronologique]), `lot_non_cuisine:<id>`
+ * (cuisson mangée ailleurs ou désactivée alors qu'une portion est encore prévue, M-a).
  */
 export function verifierHorizon(h: PlanHorizon, historique: readonly RepasPlanifie[] = []): string[] {
   const erreurs: string[] = [];
@@ -283,10 +302,36 @@ export function verifierHorizon(h: PlanHorizon, historique: readonly RepasPlanif
       if (m.recetteId !== p.recetteId) erreurs.push(`portion_incoherente:${p.id}:${m.date}`);
       if (m.date <= p.dateCuisson || m.date > p.dateLimite) erreurs.push(`portion_hors_fenetre:${p.id}:${m.date}`);
     }
+    const nonCuisine = cuisson?.statut === 'mange_ailleurs' || cuisson?.statut === 'desactive';
+    if (nonCuisine && portions.some((m) => m.statut === 'prevu')) erreurs.push(`lot_non_cuisine:${p.id}`);
     const attendus = [cuisson?.facteur ?? p.facteurs[0], ...portions.map((m) => m.facteur)];
     if (attendus.length !== p.facteurs.length || attendus.some((f, i) => f !== p.facteurs[i])) {
       erreurs.push(`facteurs_incoherents:${p.id}`);
     }
   }
   return erreurs;
+}
+
+/** Sérialisation canonique (clés triées, propriétés undefined omises) : deux valeurs égales donnent la même chaîne. */
+const canonique = (v: unknown): string => JSON.stringify(v, (_cle, x: unknown) => (
+  x !== null && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+    : x
+));
+const repasCanoniques = (j: PlanJour): string => canonique([...j.repas].sort((a, b) => rang(a.creneau) - rang(b.creneau)));
+
+/**
+ * Après une replanification (nuit, changement de réglages), garde les jours dont les repas n'ont pas changé (M-e) :
+ * repas structurellement égaux → le jour d'`avant` lui-même, avec ses relâchements et avertissements enregistrés.
+ * Un jour dont les repas ont changé est celui d'`apres`, ses relâchements unis à ceux d'avant (unionRelachements, M1) ;
+ * un jour absent d'`avant` est celui d'`apres`, tel quel. Renvoie les jours d'`apres`, dans leur ordre.
+ */
+export function garderJoursInchanges(avant: readonly PlanJour[], apres: readonly PlanJour[]): PlanJour[] {
+  const anciens = new Map(avant.map((j) => [j.date, j]));
+  return apres.map((j) => {
+    const ancien = anciens.get(j.date);
+    if (!ancien) return j;
+    if (repasCanoniques(ancien) === repasCanoniques(j)) return ancien;
+    return { ...j, relachements: unionRelachements(ancien.relachements, j.relachements) };
+  });
 }

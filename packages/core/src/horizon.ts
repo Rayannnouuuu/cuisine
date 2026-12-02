@@ -16,7 +16,8 @@ export interface EntreeHorizon {
   preparations: readonly Preparation[];                        // préparations existantes (cuisson dans conserves ou historique)
   joursApprovisionnes?: ReadonlySet<string>;                   // courses faites : jours figés en entier
 }
-export interface PlanHorizon { jours: PlanJour[]; preparations: Preparation[] }
+/** `avertissements` : ceux de planifierHorizon, qui les renvoie toujours (voir sa JSDoc). */
+export interface PlanHorizon { jours: PlanJour[]; preparations: Preparation[]; avertissements?: string[] }
 
 const TOLERANCE_PORTION = 0.1;
 const BUDGET_PORTION = 1.1;
@@ -90,6 +91,8 @@ interface Lot {
  * Préparations renvoyées : celles d'entrée encore portées par une cuisson des conserves ou de l'historique, facteurs
  * recalculés sur leurs portions présentes, puis les nouvelles, aux identifiants uniques. Un reste conservé dont la
  * préparation n'est pas gardée est écarté et son créneau replanifié, sauf sur un jour approvisionné.
+ * Avertissements (M-c) : `portions_achetees_perdues:<id>:<n>` quand une préparation gardée d'un lot engagé (cuisson
+ * sur un jour approvisionné, mangée ou dans l'historique : ses portions sont achetées) perd n portions faute de place.
  */
 export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHorizon {
   const recettes = new Map(ctx.recettes.map((r) => [r.id, r]));
@@ -149,12 +152,19 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     const id = liens.get(m);
     return id === undefined ? m : { ...m, preparationId: id };
   };
+  const engage = (c: RepasPlanifie): boolean => appro.has(c.date) || c.statut === 'mange' || e.historique.includes(c);
+  const avertissements: string[] = [];
+  const recalculees = [...gardees.values()].map((p) => {
+    const cuisson = cuissons.get(p.id) as RepasPlanifie;
+    const facteurs = facteursDe(cuisson, p.id);
+    const perdues = p.facteurs.length - facteurs.length;
+    if (engage(cuisson) && perdues > 0) avertissements.push(`portions_achetees_perdues:${p.id}:${perdues}`);
+    return { ...p, facteurs };
+  });
   return {
     jours: jours.map((j) => (j.repas.some((m) => liens.has(m)) ? { ...j, repas: j.repas.map(lier) } : j)),
-    preparations: [
-      ...[...gardees.values()].map((p) => ({ ...p, facteurs: facteursDe(cuissons.get(p.id) as RepasPlanifie, p.id) })),
-      ...nouvelles,
-    ],
+    preparations: [...recalculees, ...nouvelles],
+    avertissements,
   };
 
   function lotDe(m: RepasPlanifie): Lot[] {
@@ -223,8 +233,9 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
  * « Autre chose » sur une portion (§4.11) : la portion passe sur le prochain repas cuisiné libre (hors
  * préparation) situé après elle dans ]dateCuisson, dateLimite], sur une date non approvisionnée et sans autre
  * portion de la même préparation ; ce repas est remplacé. Sinon la portion est retirée (perdue) ; si c'était
- * la dernière, la préparation disparaît et le repas cuisiné perd son preparationId. Les portions absentes de `h`
- * (antérieures, dans l'historique) gardent leurs facteurs, en tête.
+ * la dernière et que la cuisson est dans `h`, la préparation disparaît et le repas cuisiné perd son preparationId.
+ * Si la cuisson n'est pas dans `h` (elle est dans l'historique, NB-1), la préparation reste et chaque repas garde son
+ * preparationId. Les portions absentes de `h` (antérieures, dans l'historique) gardent leurs facteurs, en tête.
  * Dans les deux cas le créneau d'origine est libéré : `remplacerDansHorizon` (edition.ts) le replanifie.
  * Lève une Error si le repas n'est pas un reste ou si sa préparation est inconnue.
  */
@@ -256,7 +267,8 @@ export function deplacerReste(
   const jours = h.jours.map((j) => ({ ...j, repas: j.repas.flatMap((m) => remplace(m) ?? []) }));
   const portions = jours.flatMap((j) => j.repas).filter((m) => m.preparationId === prep.id && m.origine === 'reste')
     .sort(chronologique);
-  if (portions.length === 0 && absentes === 0) {
+  const cuissonDansH = tous.some((m) => m.preparationId === prep.id && m.origine === 'cuisine');
+  if (portions.length === 0 && absentes === 0 && cuissonDansH) {
     return {
       horizon: {
         jours: jours.map((j) => ({ ...j, repas: j.repas.map((m) => (m.preparationId === prep.id ? sansPreparation(m) : m)) })),

@@ -228,4 +228,16 @@ describe('reajusterJour', () => {
     expect(repasDe(r, 'diner')).toMatchObject({ origine: 'reste', preparationId: 'p@2026-11-30', recetteId: reste.recetteId });
     expect(repasDe(r, 'diner').facteur).not.toBe(reste.facteur);
   });
+
+  it('lot figé : le reste garde sa taille, les autres repas suivent la nouvelle cible (M-b)', () => {
+    const jour = planifierJour(contexte(), entree());
+    const reste = { ...repasDe(jour, 'diner'), origine: 'reste' as const, preparationId: 'p@2026-11-30' };
+    const j2 = { ...jour, repas: jour.repas.map((m) => (m.creneau === 'diner' ? reste : m)) };
+    const ctx = contexte({ profil: { ...PROFIL_TEST, poidsKg: 95 } });
+    const r = reajusterJour(ctx, j2, AJUSTEMENTS_VIDES, new Set(['p@2026-11-30']));
+    expect(repasDe(r, 'diner')).toBe(reste);
+    const libre = reajusterJour(ctx, j2, AJUSTEMENTS_VIDES, new Set(['autre@2026-11-30']));
+    expect(repasDe(libre, 'diner').facteur).not.toBe(reste.facteur);
+    expect(r.repas.filter((m) => m.creneau !== 'diner')).toEqual(libre.repas.filter((m) => m.creneau !== 'diner'));
+  });
 });

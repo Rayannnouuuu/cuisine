@@ -104,8 +104,12 @@ export function regenererJour(
  * jour approvisionné ; rééquilibrage après « mangé ailleurs »). Les repas non prévus restent tels quels ; les kcal
  * d'un repas mangé comptent comme passées (R10). Chaque repas prévu reçoit le facteur de sa nouvelle cible
  * (×0,75 à ×1,5), restes compris, qui gardent leur préparation : `reajusterJourDansHorizon` en met les facteurs à jour.
+ * Seule exception (M-b) : un reste d'une préparation de `figees` (lot déjà cuisiné) garde son facteur, car une boîte
+ * cuisinée ne change plus de taille.
  */
-export function reajusterJour(ctx: ContextePlan, jour: PlanJour, ajustements: AjustementsJour = AJUSTEMENTS_VIDES): PlanJour {
+export function reajusterJour(
+  ctx: ContextePlan, jour: PlanJour, ajustements: AjustementsJour = AJUSTEMENTS_VIDES, figees: ReadonlySet<string> = new Set(),
+): PlanJour {
   const passes = { ...ajustements.passes };
   for (const m of jour.repas) {
     if (m.statut === 'mange' && !ajustements.desactives.includes(m.creneau) && ajustements.mangeAilleurs[m.creneau] === undefined) {
@@ -116,7 +120,8 @@ export function reajusterJour(ctx: ContextePlan, jour: PlanJour, ajustements: Aj
   const repas = jour.repas.map((m) => {
     const r = ctx.recettes.find((x) => x.id === m.recetteId);
     const cible = cibles.cibles[m.creneau];
-    if (m.statut !== 'prevu' || !r || cible === undefined) return m;
+    const fige = m.origine === 'reste' && m.preparationId !== undefined && figees.has(m.preparationId);
+    if (m.statut !== 'prevu' || !r || cible === undefined || fige) return m;
     return construireRepas(ctx, r, m.creneau, m.date, facteurPourCible(r, ctx.ingredients, cible), m.origine, m.preparationId);
   });
   const avertissements = [

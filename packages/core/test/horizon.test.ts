@@ -151,6 +151,24 @@ describe('planifierHorizon : mode incrémental (C2)', () => {
     expect(verifierHorizon(sans)).toEqual([]);
   });
 
+  it('M-c : portions achetées perdues signalées', () => {
+    const cuisson = { ...xD1, preparationId: idX };
+    const prep: Preparation = { id: idX, recetteId: X.id, dateCuisson: D1, facteurs: [cuisson.facteur, 1.4], dateLimite: ajouterJours(D1, 3) };
+    // aucun créneau principal le lendemain : la portion achetée ne trouve pas de place
+    const ajustementsParDate = { [D2]: { ...AJUSTEMENTS_VIDES, desactives: ['dejeuner' as const, 'diner' as const] } };
+    const base = entree({ dates: [D1, D2], conserves: [cuisson], preparations: [prep], ajustementsParDate });
+    const perdue = [`portions_achetees_perdues:${idX}:1`];
+    // lot engagé : cuisson sur un jour approvisionné, mangée, ou dans l'historique
+    expect(planifierHorizon(ctxX(), { ...base, joursApprovisionnes: new Set([D1]) }).avertissements).toEqual(perdue);
+    expect(planifierHorizon(ctxX(), { ...base, conserves: [{ ...cuisson, statut: 'mange' }] }).avertissements).toEqual(perdue);
+    const passee = planifierHorizon(ctxX(), { ...base, dates: [D2], historique: [cuisson], conserves: [] });
+    expect(passee.avertissements).toEqual(perdue);
+    // lot non engagé (cuisson prévue sur un jour à planifier) : rien n'était acheté
+    expect(planifierHorizon(ctxX(), base).avertissements).toEqual([]);
+    // horizon ordinaire
+    expect(planifierHorizon(ctxX(), entree({ dates: [D1, D2], conserves: [xD1] })).avertissements).toEqual([]);
+  });
+
   it('un reste conservé dont la préparation est inconnue est écarté et son créneau replanifié', () => {
     const fantome = construireRepas(ctxX(), X, 'dejeuner', D2, 1, 'reste', 'fantome@2026-11-30');
     const r = planifierHorizon(ctxX(), entree({ dates: [D2], conserves: [fantome] }));
