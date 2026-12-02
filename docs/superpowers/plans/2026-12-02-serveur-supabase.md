@@ -196,7 +196,7 @@ Les quatre passent avant chaque commit.
     - Jour avant : relâchements `['variete']`. Jour après : mêmes repas (objets différents mais égaux), relâchements `[]`. Le résultat est l'objet d'avant (`toBe`).
     - Repas différents avec `['budget']` : le jour après est renvoyé avec les relâchements `['variete', 'budget']`.
     - Un jour absent d'avant est renvoyé tel quel.
-- [ ] **Step 2 : lancer et voir échouer.** `npx vitest run -w @cuisine/core edition horizon remplacement` : les 5 nouveaux tests sont en FAIL.
+- [ ] **Step 2 : lancer et voir échouer.** `npm exec -w @cuisine/core -- vitest run edition horizon remplacement` : les 5 nouveaux tests sont en FAIL.
 - [ ] **Step 3 : implémenter**
   - **NB-1** dans `deplacerReste`. Quand la dernière portion de `h` est perdue et qu'aucune cuisson du lot n'est dans `h` (elle est dans l'historique) :
     - garder la préparation avec `[facteurs[0], …portions absentes]`, comme la décision G du plan 1 ;
@@ -303,7 +303,7 @@ Noms affichés : Pain complet, Pomme, Banane, Clémentines, Fromage blanc 0 %, S
   - `donnees.test.ts` › `data/accompagnements.json` :
     - 10 entrées, identifiants uniques ;
     - `validerAccompagnement` vaut `[]` pour chacune avec les vrais ingrédients.
-- [ ] **Step 2 : lancer et voir échouer.** `npx vitest run -w @cuisine/core accompagnement validation donnees`
+- [ ] **Step 2 : lancer et voir échouer.** `npm exec -w @cuisine/core -- vitest run accompagnement validation donnees`
 - [ ] **Step 3 : implémenter**
   - Les types, `accompagnement.ts`, `validerAccompagnement` et le fichier de données.
   - `scripts/valider-donnees.ts` valide aussi `data/accompagnements.json`, y compris les doublons.
@@ -422,7 +422,7 @@ export function recalculerApresReglages(
     - J1 est identique ;
     - de J2 à J4, chaque repas coûte ≤ 3 × 1,25 €.
   - `un repas mangé n'est jamais modifié` : le déjeuner de J1 au statut `mange` reste identique après une exclusion qui le viserait.
-- [ ] **Step 2 : lancer et voir échouer.** `npx vitest run -w @cuisine/core recalcul`
+- [ ] **Step 2 : lancer et voir échouer.** `npm exec -w @cuisine/core -- vitest run recalcul`
 - [ ] **Step 3 : implémenter** `recalculerApresReglages` dans `recalcul.ts`.
 - [ ] **Step 4 : lancer.** `npm test`
 - [ ] **Step 5 : commit.** `feat(core): recalcul de l'horizon après un changement de réglages (§4.4)`
@@ -513,7 +513,7 @@ export async function enTantQue<T>(db: PGlite, role: 'anon' | 'authenticated' | 
   - `compte unique` : le premier `creerUtilisateur` réussit, le second lève `compte_unique`.
   - `suppression en cascade` : `delete from auth.users` laisse 0 ligne dans chaque table d'utilisateur.
   - `contraintes` : type de retour inconnu, prix 0, `au < du`, deux listes ouvertes → chacun lève une erreur.
-- [ ] **Step 2 : lancer et voir échouer.** `npm install`, puis `npx vitest run -w @cuisine/serveur schema`
+- [ ] **Step 2 : lancer et voir échouer.** `npm install`, puis `npm exec -w @cuisine/serveur -- vitest run schema`
 - [ ] **Step 3 : implémenter** `prelude.sql`, les deux migrations et `pglite.ts`.
 - [ ] **Step 4 : lancer.** `npm test`, `npm run typecheck`
 - [ ] **Step 5 : commit.** `feat(base): schéma, RLS et compte unique, testés dans PGlite`
@@ -582,7 +582,7 @@ export async function enTantQue<T>(db: PGlite, role: 'anon' | 'authenticated' | 
   - `export complet sans clés push`.
   - `suppression` : `supprimer_mes_donnees` en tant que A efface A et toutes ses lignes, mais pas B.
   - `charger_reference` : avec une ligne de chaque table insérée en `postgres`, il renvoie les trois listes triées.
-- [ ] **Step 2 : lancer et voir échouer.** `npx vitest run -w @cuisine/serveur rpc`
+- [ ] **Step 2 : lancer et voir échouer.** `npm exec -w @cuisine/serveur -- vitest run rpc`
 - [ ] **Step 3 : implémenter** `20261202100200_rpc.sql`.
 - [ ] **Step 4 : lancer.** `npm test`
 - [ ] **Step 5 : commit.** `feat(base): RPC charger/enregistrer l'état avec version, export et suppression`
