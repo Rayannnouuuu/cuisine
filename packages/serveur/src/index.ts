@@ -6,3 +6,5 @@ export * from './cas-plan.ts';
 export * from './cas-reglages.ts';
 export * from './cas-courses.ts';
 export * from './resume.ts';
+export * from './depot.ts';
+export * from './http.ts';

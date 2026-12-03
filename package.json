@@ -13,10 +13,12 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json",
     "donnees:ciqual": "tsx scripts/import-ciqual.ts",
     "donnees:seed": "tsx scripts/generer-seed.ts",
-    "donnees:valider": "tsx scripts/valider-donnees.ts --strict"
+    "donnees:valider": "tsx scripts/valider-donnees.ts --strict",
+    "fonctions:construire": "tsx scripts/construire-fonctions.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "0.28.2",
     "fast-xml-parser": "^5.12.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
