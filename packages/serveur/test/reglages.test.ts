@@ -1,6 +1,6 @@
-import { creerRng, REPARTITION_DEFAUT } from '@cuisine/core';
+import { creerRng, REPARTITION_DEFAUT, verifierHorizon } from '@cuisine/core';
 import { describe, expect, it } from 'vitest';
-import { assurerHorizon } from '../src/cas-plan.ts';
+import { assurerHorizon, horizonEtHistorique } from '../src/cas-plan.ts';
 import { appliquerReglages, enregistrerRetour, validerSaisie } from '../src/cas-reglages.ts';
 import type { Saisie } from '../src/cas-reglages.ts';
 import { ErreurMetier } from '../src/etat.ts';
@@ -99,6 +99,20 @@ describe('appliquerReglages', () => {
     expect(r.etat.preferences.varieteJours).toBe(5);
     expect(r.etat.jours).toEqual(etat.jours);
     r.etat.jours.forEach((j, i) => expect(j).toBe(etat.jours[i]));
+  });
+
+  it('horizon réduit avec recalcul : aucun jour stocké n\'est laissé incohérent', () => {
+    const e = etatVide();
+    const etat = assurerHorizon({ ...e, reglages: { ...e.reglages, horizonJours: 7 } }, ref, J0, creerRng(11)).etat;
+    const s = saisieDe(etat);
+    const bas = { petit_dejeuner: 0.5, dejeuner: 1, collation: 0.3, diner: 1 };
+    const r = appliquerReglages(etat, ref, J0, {
+      ...s, profil: { ...s.profil, budgets: bas }, reglages: { ...s.reglages, horizonJours: 3 },
+    }, creerRng(3));
+    expect(r.etat.jours).toHaveLength(7);
+    const { h, historique } = horizonEtHistorique(r.etat, J0);
+    expect(h.jours).toHaveLength(7);
+    expect(verifierHorizon(h, historique)).toEqual([]);
   });
 
   it('horizon plus long : les jours manquants sont planifiés', () => {

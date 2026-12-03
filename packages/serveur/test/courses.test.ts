@@ -44,13 +44,15 @@ describe('marquerCoursesFaites', () => {
     const etat = assure(7);
     const lundi = J0;
     const jeudi = ajouterJours(J0, 3);
+    const dim = ajouterJours(J0, 6);
+    const avant = (du: string) => listeDeCourses(etat, ref, J0, du, dim).liste.lignes;
+    expect(avant(jeudi), 'précondition : jeudi apporte des lignes').not.toEqual(avant(ajouterJours(J0, 4)));
     const ouvert = listeDeCourses(etat, ref, J0, lundi, jeudi).etat;
     const r = marquerCoursesFaites(ouvert, ref, J0);
     expect(r.etat.ingredientsAchetes.length).toBeGreaterThan(0);
     expect(r.etat.listeOuverte).toBeNull();
     expect(r.etat.listeFaite).toMatchObject({ du: lundi, au: jeudi });
     expect(r.etat.jours.filter((j) => j.approvisionne).map((j) => j.date)).toEqual([0, 1, 2, 3].map((n) => ajouterJours(J0, n)));
-    const dim = ajouterJours(J0, 6);
     const a = listeDeCourses(r.etat, ref, J0, jeudi, dim).liste;
     const b = listeDeCourses(r.etat, ref, J0, ajouterJours(J0, 4), dim).liste;
     expect(a.lignes).toEqual(b.lignes);

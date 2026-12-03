@@ -18,17 +18,15 @@ describe('resumeDuJour', () => {
         cibles: { cibleJourKcal: 2760, cibles: {}, ecartKcal: 0, modifie: false },
         repas: [
           { ...base, creneau: 'petit_dejeuner', recetteId: r1!.id, nutriments: nutr(600), coutEur: 1.5, statut: 'mange' },
-          { ...base, creneau: 'dejeuner', recetteId: r2!.id, nutriments: nutr(1000.4), coutEur: 3.255, statut: 'prevu',
+          { ...base, creneau: 'dejeuner', recetteId: r2!.id, nutriments: nutr(1000.4), coutEur: 3.27, statut: 'prevu',
             accompagnement: { id: acc.id, ingredientId: acc.ingredientId, quantite: 100, unite: acc.unite, nutriments: nutr(100), coutEur: 0.2, poidsG: 100 } },
           { ...base, creneau: 'collation', recetteId: r3!.id, nutriments: nutr(300), coutEur: 0.5, statut: 'desactive' },
           { ...base, creneau: 'diner', recetteId: r3!.id, nutriments: nutr(800), coutEur: 2, statut: 'prevu' },
         ],
       },
     };
-    const kcal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(2400.4);
-    const eur = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(6.755);
     expect(resumeDuJour(jour, ref)).toEqual({
-      titre: `Aujourd'hui : ≈ ${kcal} kcal · ≈ ${eur} €`,
+      titre: 'Aujourd\'hui : ≈ 2\u202f400 kcal · ≈ 6,77 €',
       corps: `Déjeuner · ${r2!.nom} + ${acc.nom}\nDîner · ${r3!.nom}`,
     });
   });

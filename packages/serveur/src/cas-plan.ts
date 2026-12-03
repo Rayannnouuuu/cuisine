@@ -41,11 +41,13 @@ export function figerRepasPasses(etat: EtatUtilisateur, maintenant: Date): EtatU
 
 const dansFenetre = (d: string, du: string, auExclu: string): boolean => d >= du && d < auExclu;
 
-/** Horizon stocké (aujourd'hui → + horizonJours − 1) et historique stocké des 14 jours précédents. */
+/**
+ * Horizon stocké (TOUS les jours stockés à partir d'aujourd'hui, quel que soit horizonJours : contrat M-d du cœur)
+ * et historique stocké des 14 jours précédents. horizonJours ne décide que des jours que assurerHorizon crée.
+ */
 export function horizonEtHistorique(etat: EtatUtilisateur, aujourdhui: string): { h: PlanHorizon; historique: RepasPlanifie[] } {
-  const fin = ajouterJours(aujourdhui, etat.reglages.horizonJours);
   const debutHisto = ajouterJours(aujourdhui, -FENETRE_HISTORIQUE_JOURS);
-  const jours = etat.jours.filter((j) => dansFenetre(j.date, aujourdhui, fin)).sort((a, b) => a.date.localeCompare(b.date));
+  const jours = etat.jours.filter((j) => j.date >= aujourdhui).sort((a, b) => a.date.localeCompare(b.date));
   const historique = etat.jours.filter((j) => dansFenetre(j.date, debutHisto, aujourdhui))
     .sort((a, b) => a.date.localeCompare(b.date)).flatMap((j) => j.plan.repas);
   return { h: { jours: jours.map((j) => j.plan), preparations: etat.preparations }, historique };
@@ -174,10 +176,10 @@ export function changerStatut(
   };
   cumuler(changerStatutRepas(ctx, courant, date, creneau, statut, historique, options));
   cumuler(reajusterJourDansHorizon(ctx, courant, date, historique, options));
+  const cibles = courant.jours.find((j) => j.date === date)?.cibles.cibles ?? {};
   for (const c of CRENEAUX) {
-    const jour = courant.jours.find((j) => j.date === date);
-    const m = jour?.repas.find((x) => x.creneau === c);
-    const cible = jour?.cibles.cibles[c];
+    const m = courant.jours.find((j) => j.date === date)?.repas.find((x) => x.creneau === c);
+    const cible = cibles[c];
     if (m && m.statut === 'prevu' && cible !== undefined && Math.abs(m.nutriments.kcal - cible) > 0.1 * cible) {
       cumuler(remplacerDansHorizon(ctx, courant, date, c, historique, options));
     }
