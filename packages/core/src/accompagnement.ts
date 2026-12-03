@@ -7,6 +7,8 @@ import type { Accompagnement, Ingredient, LigneRecette, Nutriments, RepasPlanifi
 
 /** §4.12 : un plat à moins de 10 % sous sa cible reçoit un accompagnement proposé. */
 export const SEUIL_ACCOMPAGNEMENT = 0.1;
+/** Pénalité de score d'un candidat accompagné (C6) : à qualité voisine, le plat seul reste préféré. */
+export const PENALITE_ACCOMPAGNEMENT = 0.25;
 const MAX_VARIANTES = 2;
 
 const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';

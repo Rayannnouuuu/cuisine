@@ -1,4 +1,4 @@
-import { accompagnementsDe, choisirAccompagnements } from './accompagnement.ts';
+import { PENALITE_ACCOMPAGNEMENT, accompagnementsDe, choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
 import { scoreGout } from './gout.ts';
 import { evaluerRecette, facteurPourCible } from './nutrition.ts';
@@ -80,8 +80,8 @@ export function construireRepas(
 /**
  * Candidats autorisés d'un créneau, portion ajustée à la cible, triés par score décroissant (§5.6). Chaque recette
  * donne le plat seul et, s'il reste court même à sa portion maximale, ses variantes avec accompagnement (§4.12) hors
- * `interdits`, à chaque plafond de budget des niveaux (sans doublon), notées avec la même formule sur le repas total.
- * Un seul tirage aléatoire par recette, partagé par ses variantes.
+ * `interdits`, à chaque plafond de budget des niveaux (sans doublon), notées avec la même formule sur le repas total,
+ * moins PENALITE_ACCOMPAGNEMENT (C6). Un seul tirage aléatoire par recette, partagé par ses variantes.
  */
 function candidats(
   ctx: ContextePlan, date: string, c: Creneau, cible: number, interdits: ReadonlySet<string>, bonus?: (r: Recette) => number,
@@ -97,13 +97,14 @@ function candidats(
     const score = (repas: RepasPlanifie): number => {
       const n = repas.nutriments;
       const marge = budget > 0 ? borne01((budget - repas.coutEur) / budget) : 0;
-      return 3 * gout
+      const s = 3 * gout
         + (2 * repas.satiete) / 100
         + (objectifsAtteints(c, n, repas.legumesG) ? 1 : 0)
         + marge
         - (4 * Math.abs(n.kcal - cible)) / cible
         + prime
         + 0.5 * alea;
+      return repas.accompagnement ? s - PENALITE_ACCOMPAGNEMENT : s;
     };
     const variantes = PLAFONDS_VARIANTES.flatMap((f) => choisirAccompagnements(ctx, seul, cible, budget * f, interdits));
     const nouvelle = (v: RepasPlanifie, i: number): boolean => variantes.findIndex((w) => (

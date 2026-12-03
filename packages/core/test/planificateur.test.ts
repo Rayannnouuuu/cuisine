@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avecAccompagnement, choisirAccompagnements } from '../src/accompagnement.ts';
+import { PENALITE_ACCOMPAGNEMENT, avecAccompagnement, choisirAccompagnements } from '../src/accompagnement.ts';
 import { evaluerRecette, facteurPourCible } from '../src/nutrition.ts';
 import { construireRepas, planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
@@ -367,6 +367,21 @@ describe('planifierJour : accompagnement (§4.12)', () => {
     const p = planifierJour(ctx, entree({ ajustements: SANS_PDJ, imposes: [desactive] }));
     expect(repasDe(p, 'dejeuner')?.accompagnement?.id).toBe('skyr');
     expect(p.relachements).toEqual([]);
+  });
+
+  it('le plat seul reste préféré : un plat qui tient sa cible passe avant un plat court accompagné (C6)', () => {
+    // Déjeuner : « seul » à 95 % de la cible, « court » à 78 % (+ 3 tranches de pain : −0,2 %). Sans pénalité, le plat
+    // accompagné, plus proche de la cible, l'emporterait (d'environ 0,15 point de score).
+    const recettes = [
+      ...(['petit_dejeuner', 'collation', 'diner'] as const).map((c) => fixe(`${c}-juste`, c, CIBLES[c])),
+      fixe('dejeuner-seul', 'dejeuner', 0.95 * CIBLES.dejeuner), fixe('dejeuner-court', 'dejeuner', 0.78 * CIBLES.dejeuner),
+    ];
+    const pain = CATALOGUE_ACCOMP.filter((a) => a.id === 'pain');
+    const p = planifierJour(contexte({ recettes, accompagnements: pain, rng: () => 0.5 }), entree());
+    expect(repasDe(p, 'dejeuner')).toMatchObject({ recetteId: 'dejeuner-seul' });
+    expect(repasDe(p, 'dejeuner')?.accompagnement).toBeUndefined();
+    expect(p.relachements).toEqual([]);
+    expect(PENALITE_ACCOMPAGNEMENT).toBe(0.25);
   });
 
   it('sans catalogue, aucun accompagnement', () => {
