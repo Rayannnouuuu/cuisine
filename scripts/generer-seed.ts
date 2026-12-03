@@ -1,9 +1,11 @@
 // Usage : npm run donnees:seed [-- --verifier]
-// Génère les migrations de données de référence depuis data/ (déterministe, triées par id).
+// Génère les migrations de données de référence depuis data/ (déterministe, triées par id), et leurs empreintes
+// (supabase/donnees-empreintes.json : count et md5 par table, calculés dans PGlite par supabase/verifier-reference.sql).
 // Avec --verifier : n'écrit rien ; code 1 si les fichiers committés diffèrent.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
 import { lireEtValider } from './donnees.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,11 +31,37 @@ function lignes(table: string, valeurs: readonly { id: string }[]): string {
   }).join('');
 }
 
+const MIGRATIONS = 'supabase/migrations';
+const REQUETE = 'supabase/verifier-reference.sql';
 const fichiers: Record<string, string> = {
-  'supabase/migrations/20261202100300_donnees_ingredients.sql':
+  [`${MIGRATIONS}/20261202100300_donnees_ingredients.sql`]:
     ENTETE + lignes('ingredient', [...d.ings.values()]) + lignes('accompagnement', d.accompagnements),
-  'supabase/migrations/20261202100400_donnees_recettes.sql': ENTETE + lignes('recette', d.recettes),
+  [`${MIGRATIONS}/20261202100400_donnees_recettes.sql`]: ENTETE + lignes('recette', d.recettes),
 };
+
+/**
+ * count et md5 de chaque table de référence (C20) : migrations chargées dans PGlite (Postgres 17, même sortie texte
+ * jsonb que Supabase) dans leur ordre, les migrations de données étant celles générées ici, puis REQUETE exécutée.
+ * Comme les tests, le prélude remplace les extensions de Supabase.
+ */
+async function empreintes(): Promise<string> {
+  const lire = (chemin: string): string => fichiers[chemin] ?? readFileSync(join(racine, chemin), 'utf8');
+  const noms = new Set([
+    ...readdirSync(join(racine, MIGRATIONS)).map((f) => `${MIGRATIONS}/${f}`),
+    ...Object.keys(fichiers),
+  ]);
+  const db = new PGlite();
+  try {
+    await db.exec(lire('supabase/tests/prelude.sql'));
+    for (const f of [...noms].filter((n) => n.endsWith('.sql') && !n.endsWith('_extensions.sql')).sort()) await db.exec(lire(f));
+    const r = await db.query<{ table: string; count: number; md5: string }>(lire(REQUETE));
+    const tables = Object.fromEntries(r.rows.map((x) => [x.table, { count: x.count, md5: x.md5 }]));
+    return `${JSON.stringify({ requete: REQUETE, tables }, null, 2)}\n`;
+  } finally {
+    await db.close();
+  }
+}
+fichiers['supabase/donnees-empreintes.json'] = await empreintes();
 
 let perimes = 0;
 for (const [chemin, contenu] of Object.entries(fichiers)) {

@@ -50,6 +50,19 @@ describe('données de référence', () => {
     expect(reference.accompagnements).toEqual(attendu)
   })
 
+  it('C20 : les empreintes publiées égalent celles calculées dans PGlite (count et md5 par table)', async () => {
+    interface Empreinte { count: number; md5: string }
+    const publiees = lire<{ requete: string; tables: Record<string, Empreinte> }>('supabase/donnees-empreintes.json')
+    expect(publiees.requete).toBe('supabase/verifier-reference.sql')
+    const r = await db.query<Empreinte & { table: string }>(readFileSync(join(racine, publiees.requete), 'utf8'))
+    const calculees = Object.fromEntries(r.rows.map((x) => [x.table, { count: x.count, md5: x.md5 }]))
+    expect(Object.keys(calculees)).toEqual(['accompagnement', 'ingredient', 'recette'])
+    expect(calculees).toEqual(publiees.tables)
+    expect(calculees.ingredient!.count).toBe(reference.ingredients.length)
+    expect(calculees.recette!.count).toBe(reference.recettes.length)
+    expect(calculees.accompagnement!.count).toBe(reference.accompagnements.length)
+  })
+
   it.each(['20261202100300_donnees_ingredients.sql', '20261202100400_donnees_recettes.sql'])(
     'chaque migration générée fait moins de 900 Ko (%s)',
     (f) => {

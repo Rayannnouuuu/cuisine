@@ -1,0 +1,17 @@
+{
+  "requete": "supabase/verifier-reference.sql",
+  "tables": {
+    "accompagnement": {
+      "count": 10,
+      "md5": "9348ab36f82920dade9a5cf86a4992e8"
+    },
+    "ingredient": {
+      "count": 271,
+      "md5": "2833542d62d0b1c3d5bfb7af00ba879b"
+    },
+    "recette": {
+      "count": 210,
+      "md5": "01a80d698a13b15ab558f31156ee3289"
+    }
+  }
+}
