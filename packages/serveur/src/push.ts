@@ -15,6 +15,11 @@ export interface MessagePush {
   url: string;
 }
 export type IssuePush = 'envoyee' | 'expiree' | 'echec';
+/** Issue d'un envoi et statut HTTP du service push ; sans statut, l'envoi a levé (réseau, chiffrement, clés). */
+export interface EnvoiPush {
+  issue: IssuePush;
+  statut?: number;
+}
 
 function base64urlVersOctets(texte: string): Uint8Array {
   const b64 = texte.replace(/-/g, '+').replace(/_/g, '/');
@@ -39,6 +44,30 @@ export async function genererClesVapid(): Promise<ClesVapid> {
   return { publique: octetsVersBase64url(point), privee: jwk.d };
 }
 
+export async function envoyerPush(
+  a: AbonnementPush,
+  m: MessagePush,
+  cles: ClesVapid,
+  sujet: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<EnvoiPush> {
+  try {
+    const payload = await buildPushPayload(
+      { data: JSON.stringify(m), options: { ttl: 3600, urgency: 'normal' } },
+      { endpoint: a.endpoint, expirationTime: null, keys: { p256dh: a.p256dh, auth: a.auth } },
+      { subject: sujet, publicKey: cles.publique, privateKey: cles.privee },
+    );
+    const { status: statut } = await fetchImpl(a.endpoint, payload);
+    if (statut >= 200 && statut < 300) return { issue: 'envoyee', statut };
+    if (statut === 404 || statut === 410) return { issue: 'expiree', statut };
+    return { issue: 'echec', statut };
+  } catch {
+    // Aucun détail relayé : l'erreur pourrait citer la clé privée ou l'abonnement.
+    return { issue: 'echec' };
+  }
+}
+
+/** Issue seule de envoyerPush. */
 export async function envoyerNotification(
   a: AbonnementPush,
   m: MessagePush,
@@ -46,18 +75,5 @@ export async function envoyerNotification(
   sujet: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<IssuePush> {
-  try {
-    const payload = await buildPushPayload(
-      { data: JSON.stringify(m), options: { ttl: 3600, urgency: 'normal' } },
-      { endpoint: a.endpoint, expirationTime: null, keys: { p256dh: a.p256dh, auth: a.auth } },
-      { subject: sujet, publicKey: cles.publique, privateKey: cles.privee },
-    );
-    const reponse = await fetchImpl(a.endpoint, payload);
-    if (reponse.status >= 200 && reponse.status < 300) return 'envoyee';
-    if (reponse.status === 404 || reponse.status === 410) return 'expiree';
-    return 'echec';
-  } catch {
-    // Aucun détail relayé : l'erreur pourrait citer la clé privée ou l'abonnement.
-    return 'echec';
-  }
+  return (await envoyerPush(a, m, cles, sujet, fetchImpl)).issue;
 }

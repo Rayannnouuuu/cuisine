@@ -11,7 +11,7 @@ import { fenetreChargement, REGLAGES_DEFAUT } from '../src/etat.ts';
 import type { EtatUtilisateur, JourStocke } from '../src/etat.ts';
 import { creerGestionnaire } from '../src/http.ts';
 import type { Dependances } from '../src/http.ts';
-import { envoyerNotification } from '../src/push.ts';
+import { envoyerPush, genererClesVapid } from '../src/push.ts';
 import type { AbonnementPush, MessagePush } from '../src/push.ts';
 import { etatVide, referenceReelle } from './donnees.ts';
 import { baseDeTest, creerUtilisateur, depotPglite } from './pglite.ts';
@@ -463,7 +463,7 @@ function contexteTaches() {
     // L'envoi réel (chiffrement compris) s'exécute ; seul le service push est simulé.
     envoyer: (abo, message, cles, sujet) => {
       c.envois.push({ endpoint: abo.endpoint, message });
-      return envoyerNotification(abo, message, cles, sujet, servicePush);
+      return envoyerPush(abo, message, cles, sujet, servicePush);
     },
   });
   const tache = (action: string, entetes: Record<string, string> = { 'x-jeton-taches': c.jeton }) => appeler(h(), { action }, entetes);
@@ -675,7 +675,45 @@ describe('tâches : dépôt simulé', () => {
     const r = await appeler(h, { action: 'matin' }, { 'x-jeton-taches': 'bon' });
     expect(r.corps).toEqual({ traites: 1, erreurs: 0 });
     expect(appels).toEqual(['enregistrer', 'envoi leve', 'envoi expire', 'envoi ok', 'marquer true 2026-12-07']);
-    expect(journal).toHaveLength(1);
-    expect(journal[0]).not.toContain('indisponible');
+    expect(journal).toEqual(['tâche matin : push_echec:exception', 'tâche matin : suppression d\'un abonnement expiré — Error']);
+    expect(journal.join('\n')).not.toContain('indisponible');
+    expect(journal.join('\n')).not.toContain('boom');
+  });
+
+  it('M-2 : un envoi refusé (403, 503) est journalisé par classe de statut, sans endpoint, clé ni utilisateur', async () => {
+    const journal: string[] = [];
+    const appels: string[] = [];
+    const U = randomUUID();
+    const cles = await genererClesVapid();
+    const abos = await Promise.all(['refuse-403', 'panne-503', 'ok'].map((n) => abonnement(`https://push.exemple.test/${n}`)));
+    const service = {
+      chargerReference: async () => referenceReelle(),
+      chargerEtat: async () => etatVide(),
+      enregistrer: async () => ({ version: 1, listeId: null }),
+      notificationsDues: async () => [{ utilisateur: U, date: J0 }],
+      marquerNotifie: async () => { appels.push('marquer'); },
+      abonnements: async () => abos,
+      clesVapid: async () => cles,
+      verifierJetonTaches: async (j: string) => j === 'bon',
+    } as unknown as Depot;
+    /** Service push simulé : le statut est lu dans l'endpoint. */
+    const servicePush = (async (url: string | URL | Request) => {
+      const statut = /-(\d{3})$/.exec(String(url))?.[1];
+      return new Response(null, { status: statut ? Number(statut) : 201 });
+    }) as typeof fetch;
+    const h = gestionnaire({
+      maintenant: () => new Date('2026-12-07T06:35:00Z'),
+      depotService: () => service,
+      envoyer: (abo, message, c, sujet) => envoyerPush(abo, message, c, sujet, servicePush),
+      journal: (m) => journal.push(m),
+    });
+    const r = await appeler(h, { action: 'matin' }, { 'x-jeton-taches': 'bon' });
+    expect(r.corps).toEqual({ traites: 1, erreurs: 0 });
+    expect(appels).toEqual(['marquer']);
+    expect(journal).toEqual(['tâche matin : push_echec:4xx', 'tâche matin : push_echec:5xx']);
+    const texte = journal.join('\n');
+    for (const secret of [U, cles.privee, cles.publique, 'push.exemple.test', ...abos.flatMap((a) => [a.p256dh, a.auth])]) {
+      expect(texte).not.toContain(secret);
+    }
   });
 });

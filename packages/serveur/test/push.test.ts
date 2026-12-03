@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { envoyerNotification, genererClesVapid } from '../src/push.ts';
+import { envoyerNotification, envoyerPush, genererClesVapid } from '../src/push.ts';
 import type { AbonnementPush, ClesVapid, MessagePush } from '../src/push.ts';
 
 function base64url(octets: Uint8Array): string {
@@ -93,5 +93,30 @@ describe('statuts', () => {
       throw new Error('réseau coupé');
     }) as unknown as typeof fetch;
     expect(await envoyerNotification(abo, message, cles, 'mailto:moi@example.test', casse)).toBe('echec');
+  });
+});
+
+describe('envoyerPush : issue et statut du service push (M-2)', () => {
+  const cas: Array<[number, string]> = [
+    [201, 'envoyee'],
+    [410, 'expiree'],
+    [403, 'echec'],
+    [503, 'echec'],
+  ];
+  for (const [statut, issue] of cas) {
+    it(`${statut} -> ${issue}, statut ${statut}`, async () => {
+      const cles = await genererClesVapid();
+      const abo = await abonnementDeTest();
+      expect(await envoyerPush(abo, message, cles, 'mailto:moi@example.test', faussFetch(statut))).toEqual({ issue, statut });
+    });
+  }
+
+  it('une exception de fetch donne echec, sans statut', async () => {
+    const cles = await genererClesVapid();
+    const abo = await abonnementDeTest();
+    const casse = (async () => {
+      throw new Error('réseau coupé');
+    }) as unknown as typeof fetch;
+    expect(await envoyerPush(abo, message, cles, 'mailto:moi@example.test', casse)).toEqual({ issue: 'echec' });
   });
 });

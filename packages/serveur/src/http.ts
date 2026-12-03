@@ -9,8 +9,8 @@ import type { Depot } from './depot.ts';
 import { differences } from './differences.ts';
 import { ErreurMetier, fenetreChargement, REGLAGES_DEFAUT } from './etat.ts';
 import type { CodeErreur, Ecritures, EtatUtilisateur, Reference, Resultat } from './etat.ts';
-import { envoyerNotification, genererClesVapid } from './push.ts';
-import type { ClesVapid, IssuePush } from './push.ts';
+import { envoyerPush, genererClesVapid } from './push.ts';
+import type { AbonnementPush, ClesVapid, EnvoiPush, IssuePush, MessagePush } from './push.ts';
 import { resumeDuJour } from './resume.ts';
 import { dateLocale, heureLocale } from './temps.ts';
 
@@ -21,8 +21,8 @@ export interface Dependances {
   depotService(): Depot;
   /** Sujet VAPID : SUPABASE_URL. */
   sujetVapid: string;
-  /** Injectable pour les tests. */
-  envoyer?: typeof envoyerNotification;
+  /** Injectable pour les tests (envoyerPush par défaut) ; une issue seule, sans statut, est acceptée. */
+  envoyer?: (a: AbonnementPush, m: MessagePush, cles: ClesVapid, sujet: string) => Promise<IssuePush | EnvoiPush>;
   genererCles?: typeof genererClesVapid;
   /** Journal des erreurs internes : seulement des noms et des codes, jamais un message ni une pile. */
   journal?: (message: string) => void;
@@ -143,8 +143,12 @@ function decrire(e: unknown): string {
   return e instanceof Error ? e.name : typeof e;
 }
 
+/** Ligne de journal d'un envoi en échec (M-2) : la classe de statut seule, jamais l'endpoint, une clé ni l'utilisateur. */
+const echecPush = (statut: number | undefined): string =>
+  `tâche matin : push_echec:${statut === undefined ? 'exception' : `${Math.floor(statut / 100)}xx`}`;
+
 export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Response> {
-  const envoyer = d.envoyer ?? envoyerNotification;
+  const envoyer = d.envoyer ?? envoyerPush;
   const genererCles = d.genererCles ?? genererClesVapid;
   const journal = d.journal ?? (() => {});
 
@@ -260,13 +264,15 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
         if (!etat) continue;
         const message = { ...resumeDuJour(etat.jours.find((j) => j.date === date), ref), url: `/?jour=${date}` };
         for (const abonnement of await service.abonnements(utilisateur)) {
-          let issue: IssuePush;
+          let envoi: EnvoiPush;
           try {
-            issue = await envoyer(abonnement, message, cles, d.sujetVapid);
+            const r = await envoyer(abonnement, message, cles, d.sujetVapid);
+            envoi = typeof r === 'string' ? { issue: r } : r;
           } catch {
-            issue = 'echec';
+            envoi = { issue: 'echec' }; // sans statut : classé « exception »
           }
-          if (issue !== 'expiree') continue;
+          if (envoi.issue === 'echec') journal(echecPush(envoi.statut));
+          if (envoi.issue !== 'expiree') continue;
           // Un abonnement expiré qu'on ne parvient pas à supprimer le sera au prochain matin : les autres sont servis.
           await service.supprimerAbonnement(utilisateur, abonnement.endpoint)
             .catch((e: unknown) => journal(`tâche matin : suppression d'un abonnement expiré — ${decrire(e)}`));
