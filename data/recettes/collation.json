@@ -1709,5 +1709,585 @@
     "portionsMax": 1,
     "conservationJours": 0,
     "source": "amorcage"
+  },
+  {
+    "id": "col-tartine-cacahuete-banane-skyr",
+    "nom": "Tartine cacahuète-banane et skyr",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "beurre_cacahuete",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "skyr",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de beurre de cacahuète.",
+      "Couper la banane en rondelles et les poser dessus.",
+      "Servir avec le skyr à la cuillère."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "vegetale",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-skyr-flocons-pomme-lin",
+    "nom": "Skyr, flocons, pomme et graines de lin",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "skyr",
+        "quantite": 160,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pomme",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_lin",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le skyr dans un bol.",
+      "Ajouter la pomme en dés, les flocons et les graines de lin.",
+      "Saupoudrer de cannelle."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-tartine-houmous-pois-chiches",
+    "nom": "Tartine houmous, tomate et pois chiches",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 35,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pois_chiches_boite",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika_fume",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de houmous.",
+      "Disposer la tomate en tranches et les pois chiches égouttés.",
+      "Saupoudrer de paprika fumé."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-smoothie-soja-cacahuete",
+    "nom": "Smoothie soja, banane et cacahuète",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "lait_soja",
+        "quantite": 200,
+        "unite": "ml",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "beurre_cacahuete",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 15,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Mettre tous les ingrédients dans le mixeur.",
+      "Mixer jusqu'à obtenir une texture lisse.",
+      "Servir aussitôt."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "mixeur"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-pain-comte-poire-noix",
+    "nom": "Tartine de comté, poire et noix",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "comte",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poire",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "noix",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": true
+      }
+    ],
+    "etapes": [
+      "Couper la poire en lamelles.",
+      "Poser le comté en tranches sur le pain.",
+      "Ajouter la poire et les noix concassées."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "fruits_a_coque",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-yaourt-grec-dattes-amandes",
+    "nom": "Yaourt grec, dattes et amandes",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_grec",
+        "quantite": 125,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "dattes",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "amandes",
+        "quantite": 9,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_chia",
+        "quantite": 6,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cannelle",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le yaourt dans un bol.",
+      "Ajouter les dattes dénoyautées et coupées en morceaux.",
+      "Parsemer d'amandes concassées, de chia et de cannelle."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "fruits_a_coque",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-fromage-blanc-banane-flocons",
+    "nom": "Fromage blanc, banane et flocons d'avoine",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "fromage_blanc_3",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "banane",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 25,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 6,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le fromage blanc dans un bol.",
+      "Ajouter la banane en rondelles et les flocons.",
+      "Napper de miel."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-tortilla-houmous-edamame",
+    "nom": "Wrap houmous, edamame et crudités",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "tortilla_ble",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "houmous",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "edamame_surgele",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "carotte",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Décongeler l'edamame 1 minute au micro-ondes.",
+      "Tartiner la tortilla de houmous.",
+      "Garnir d'edamame, de carotte râpée et de salade, puis rouler."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 0,
+    "materiel": [
+      "micro_ondes"
+    ],
+    "cuisine": "libanaise",
+    "etiquettes": [
+      "sale",
+      "vegetarien",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "legumineuse",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-tartine-ricotta-poire",
+    "nom": "Tartine ricotta, poire et chia",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_complet",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "ricotta",
+        "quantite": 65,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "poire",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "graines_chia",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "miel",
+        "quantite": 4,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner le pain de ricotta.",
+      "Couper la poire en lamelles et les poser dessus.",
+      "Parsemer de chia et napper de miel."
+    ],
+    "tempsPreparationMin": 4,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "mediterraneenne",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_proteines",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "col-yaourt-soja-flocons-fruits-rouges",
+    "nom": "Yaourt de soja, fruits rouges et flocons",
+    "creneaux": [
+      "collation"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "yaourt_soja",
+        "quantite": 180,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "fruits_rouges_surgeles",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "flocons_avoine",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "graines_courge",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Verser le yaourt de soja dans un bol.",
+      "Ajouter les fruits rouges, les flocons et les graines de courge."
+    ],
+    "tempsPreparationMin": 3,
+    "tempsCuissonMin": 0,
+    "materiel": [],
+    "cuisine": "scandinave",
+    "etiquettes": [
+      "sucre",
+      "vegetarien",
+      "sans_cuisson",
+      "rapide",
+      "riche_fibres"
+    ],
+    "proteinePrincipale": "soja",
+    "transportable": true,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
   }
 ]

@@ -226,6 +226,11 @@ describe('30 jours sans petit-déjeuner, profil A', () => {
       .toBeGreaterThanOrEqual(0.9);
   });
 
+  it('au plus 10 jours sur 30 avec le relâchement variete', () => {
+    const relaches = h.jours.filter((j) => j.relachements.includes('variete'));
+    expect(relaches.length, relaches.map((j) => j.date).join(', ')).toBeLessThanOrEqual(10);
+  });
+
   it('jamais deux fois le même accompagnement dans la journée, jamais à la collation', () => {
     for (const j of h.jours) {
       const ids = j.repas.flatMap((m) => m.accompagnement?.id ?? []);
