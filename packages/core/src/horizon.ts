@@ -1,4 +1,4 @@
-import { choisirAccompagnements } from './accompagnement.ts';
+import { accompagnementsDe, choisirAccompagnements, interditsDuJour } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
 import { ajouterJours, jourSemaine } from './dates.ts';
 import { construireRepas, planifierJour } from './planificateur.ts';
@@ -49,16 +49,6 @@ export function portionPour(
   const seul = construireRepas(ctx, r, c, date, facteurPourCible(r, ctx.ingredients, cible), 'reste', prepId);
   const m = choisirAccompagnements(ctx, seul, cible, plafond, interdits)[0] ?? seul;
   return Math.abs(m.nutriments.kcal - cible) <= TOLERANCE_PORTION * cible && m.coutEur <= plafond ? m : undefined;
-}
-
-/** Accompagnements portés par `repas` : un repas du même jour ne peut pas reprendre les mêmes (§4.12). */
-export function accompagnementsDe(repas: readonly RepasPlanifie[]): Set<string> {
-  return new Set(repas.flatMap((m) => (m.accompagnement ? [m.accompagnement.id] : [])));
-}
-
-/** Accompagnements des repas de `h` le jour de `m`, hors `sauf` (par défaut `m` lui-même). */
-export function interditsDuJour(h: PlanHorizon, m: RepasPlanifie, sauf: readonly RepasPlanifie[] = [m]): Set<string> {
-  return accompagnementsDe((h.jours.find((j) => j.date === m.date)?.repas ?? []).filter((x) => !sauf.includes(x)));
 }
 
 /** Portions par cuisson (cuisson comprise) et fenêtre de conservation de `r`, ou undefined s'il n'y a pas de restes. */

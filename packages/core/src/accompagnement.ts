@@ -1,3 +1,4 @@
+import type { PlanHorizon } from './horizon.ts';
 import { grammes, prixEffectif } from './nutrition.ts';
 import type { ContextePlan } from './planificateur.ts';
 import { famillesExclues } from './regles.ts';
@@ -7,6 +8,30 @@ import type { Accompagnement, Ingredient, LigneRecette, Nutriments, RepasPlanifi
 /** §4.12 : un plat à moins de 10 % sous sa cible reçoit un accompagnement proposé. */
 export const SEUIL_ACCOMPAGNEMENT = 0.1;
 const MAX_VARIANTES = 2;
+
+const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
+
+/**
+ * Accompagnements des repas actifs de `repas` (ni désactivés ni mangés ailleurs) : jamais deux fois le même dans la
+ * journée (§4.12), ils sont interdits aux autres repas du jour.
+ */
+export function accompagnementsDe(repas: readonly RepasPlanifie[]): Set<string> {
+  return new Set(repas.flatMap((m) => (actif(m) && m.accompagnement ? [m.accompagnement.id] : [])));
+}
+
+/** Accompagnements des repas actifs de `h` le jour de `m`, hors `sauf` (par défaut `m` lui-même). */
+export function interditsDuJour(h: PlanHorizon, m: RepasPlanifie, sauf: readonly RepasPlanifie[] = [m]): Set<string> {
+  return accompagnementsDe((h.jours.find((j) => j.date === m.date)?.repas ?? []).filter((x) => !sauf.includes(x)));
+}
+
+/** Repas d'`apres` dont l'accompagnement est nouveau ou change (id ou quantité) face au repas du même créneau d'`avant`. */
+export function accompagnementsModifies(avant: readonly RepasPlanifie[], apres: readonly RepasPlanifie[]): RepasPlanifie[] {
+  return apres.filter((m) => {
+    const a = m.accompagnement;
+    const b = avant.find((x) => x.creneau === m.creneau)?.accompagnement;
+    return a !== undefined && (a.id !== b?.id || a.quantite !== b.quantite);
+  });
+}
 
 function ingredientDe(ctx: ContextePlan, a: Accompagnement): Ingredient {
   const ing = ctx.ingredients.get(a.ingredientId);

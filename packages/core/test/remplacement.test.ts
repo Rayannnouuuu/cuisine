@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { avecAccompagnement } from '../src/accompagnement.ts';
 import { construireRepas, planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { reajusterJour, regenererJour, remplacerRepas } from '../src/remplacement.ts';
@@ -7,7 +8,7 @@ import { facteurPourCible } from '../src/nutrition.ts';
 import { ciblesRepas } from '../src/repartition.ts';
 import { creerRng } from '../src/rng.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
-import type { AjustementsJour, PlanJour, Recette, RepasPlanifie } from '../src/types.ts';
+import type { Accompagnement, AjustementsJour, PlanJour, Recette, RepasPlanifie } from '../src/types.ts';
 import { CATALOGUE_ACCOMP, ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
 
 const DATE = '2026-12-01';
@@ -300,5 +301,18 @@ describe('reajusterJour : accompagnement (§4.12)', () => {
     expect(repasDe(r, 'dejeuner').accompagnement).toBeUndefined(); // lentilles-pâtes tient sa cible seul
     // la cible redescend : la boîte, inchangée, perd son accompagnement
     expect(repasDe(reajusterJour(ctxA, r, AJUSTEMENTS_VIDES, figees), 'diner')).toEqual(boite);
+  });
+
+  it('un repas désactivé ne bloque pas son accompagnement', () => {
+    // Le petit-déjeuner, désactivé, portait du skyr (seul accompagnement du catalogue) : le déjeuner court peut en prendre.
+    const skyr = CATALOGUE_ACCOMP.find((a) => a.id === 'skyr') as Accompagnement;
+    const ctxS = contexte({ accompagnements: [skyr] });
+    const jour = jourAvec(construit(pouletRiz, 'dejeuner'), construit(lentilles, 'diner'));
+    const pdj = repasDe(jour, 'petit_dejeuner');
+    const pdjSkyr = avecAccompagnement(ctxS, pdj, skyr, 2);
+    expect(pdjSkyr.statut).toBe('desactive');
+    const r = reajusterJour(ctxS, { ...jour, repas: jour.repas.map((m) => (m === pdj ? pdjSkyr : m)) }, SANS_PDJ);
+    expect(repasDe(r, 'petit_dejeuner')).toBe(pdjSkyr);
+    expect(repasDe(r, 'dejeuner').accompagnement?.id).toBe('skyr');
   });
 });

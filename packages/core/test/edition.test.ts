@@ -387,6 +387,30 @@ describe('reajusterJourDansHorizon', () => {
   });
 });
 
+describe('reajusterJourDansHorizon : accompagnement sur un jour approvisionné (§4.12, §4.6)', () => {
+  it('un accompagnement ajouté au réajustement figure dans les achats en plus, sauf s’il est déjà acheté', () => {
+    // Jeudi approvisionné, petit-déjeuner sauté : la portion de X monte à ×1,5, reste courte et reçoit un accompagnement.
+    const ctx = ctxE({ accompagnements: CATALOGUE_ACCOMP });
+    const ajustementsParDate = { [D2]: { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as Creneau] } };
+    const recettesD2 = tous(H).filter((m) => m.date === D2).flatMap((m) => parId.get(m.recetteId)?.lignes ?? []);
+    const achetes = new Set(recettesD2.map((l) => l.ingredientId));
+    const options = { joursApprovisionnes: new Set([D0, D1, D2]), ingredientsAchetes: achetes, ajustementsParDate };
+    const r = reajusterJourDansHorizon(ctx, H, D2, [], options);
+    const accomp = de(r.horizon, D2, 'dejeuner')?.accompagnement;
+    expect(accomp).toBeDefined();
+    const ajoutes = [...new Set(tous(r.horizon).filter((m) => m.date === D2).flatMap((m) => m.accompagnement?.ingredientId ?? []))];
+    expect(r.achatsEnPlus).toContain(accomp?.ingredientId);
+    expect(r.achatsEnPlus).toEqual(ajoutes);
+    // déjà achetés : rien en plus ; sans ingrédients achetés connus, ou jour non approvisionné : rien non plus
+    expect(reajusterJourDansHorizon(ctx, H, D2, [], { ...options, ingredientsAchetes: new Set([...achetes, ...ajoutes]) }).achatsEnPlus)
+      .toEqual([]);
+    expect(reajusterJourDansHorizon(ctx, H, D2, [], { ...options, ingredientsAchetes: undefined }).achatsEnPlus).toEqual([]);
+    expect(reajusterJourDansHorizon(ctx, H, D2, [], { ...options, joursApprovisionnes: new Set([D0, D1]) }).achatsEnPlus).toEqual([]);
+    // accompagnement inchangé (même id, même quantité) : rien à acheter
+    expect(reajusterJourDansHorizon(ctx, r.horizon, D2, [], options).achatsEnPlus).toEqual([]);
+  });
+});
+
 describe('garderJoursInchanges', () => {
   it('M-e : garderJoursInchanges', () => {
     const [, j1, j2] = H.jours as [PlanJour, PlanJour, PlanJour];

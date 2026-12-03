@@ -1,4 +1,4 @@
-import { choisirAccompagnements } from './accompagnement.ts';
+import { accompagnementsDe, choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
 import { scoreGout } from './gout.ts';
 import { evaluerRecette, facteurPourCible } from './nutrition.ts';
@@ -45,7 +45,8 @@ const NIVEAUX: readonly [Niveau, ...Niveau[]] = [
   { relachements: ['variete', 'budget'], variete: false, budget: 1.25, toleranceRepas: 0.1, toleranceJour: 0.05 },
   { relachements: ['variete', 'budget', 'calories'], variete: false, budget: 1.25, toleranceRepas: 0.2, toleranceJour: TOLERANCE_JOUR_RELACHEE },
 ];
-const BUDGET_VARIANTES = 1.25; // plafond des variantes avec accompagnement : budget relâché, chaque niveau filtre ensuite
+/** Plafonds des variantes avec accompagnement : budget de chaque niveau (× 1,1 puis × 1,25), filtré ensuite par `valide`. */
+const PLAFONDS_VARIANTES: readonly number[] = [...new Set(NIVEAUX.map((n) => n.budget))];
 const PASSES_JOUR = 10;
 const PASSES_SATIETE = 2;
 const SEUIL_AVERTISSEMENT_JOUR = 0.05;
@@ -78,11 +79,12 @@ export function construireRepas(
 
 /**
  * Candidats autorisés d'un créneau, portion ajustée à la cible, triés par score décroissant (§5.6). Chaque recette
- * donne le plat seul et, s'il reste court même à sa portion maximale, ses variantes avec accompagnement (§4.12),
- * notées avec la même formule sur le repas total. Un seul tirage aléatoire par recette, partagé par ses variantes.
+ * donne le plat seul et, s'il reste court même à sa portion maximale, ses variantes avec accompagnement (§4.12) hors
+ * `interdits`, à chaque plafond de budget des niveaux (sans doublon), notées avec la même formule sur le repas total.
+ * Un seul tirage aléatoire par recette, partagé par ses variantes.
  */
 function candidats(
-  ctx: ContextePlan, date: string, c: Creneau, cible: number, bonus?: (r: Recette) => number,
+  ctx: ContextePlan, date: string, c: Creneau, cible: number, interdits: ReadonlySet<string>, bonus?: (r: Recette) => number,
 ): Candidat[] {
   const budget = ctx.profil.budgets[c];
   const out: Candidat[] = [];
@@ -103,9 +105,11 @@ function candidats(
         + prime
         + 0.5 * alea;
     };
-    for (const repas of [seul, ...choisirAccompagnements(ctx, seul, cible, budget * BUDGET_VARIANTES)]) {
-      out.push({ recette: r, repas, score: score(repas) });
-    }
+    const variantes = PLAFONDS_VARIANTES.flatMap((f) => choisirAccompagnements(ctx, seul, cible, budget * f, interdits));
+    const nouvelle = (v: RepasPlanifie, i: number): boolean => variantes.findIndex((w) => (
+      w.accompagnement?.id === v.accompagnement?.id && w.accompagnement?.quantite === v.accompagnement?.quantite
+    )) === i;
+    for (const repas of [seul, ...variantes.filter(nouvelle)]) out.push({ recette: r, repas, score: score(repas) });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -129,7 +133,7 @@ function suivantFixe(p: Planif, c: Creneau): RepasPlanifie | undefined {
 
 /**
  * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais deux cuissons de la même
- * recette le même jour (R7), jamais deux fois le même accompagnement dans la journée (§4.12, règle stricte, même
+ * recette le même jour (R7), jamais l'accompagnement d'un autre repas actif du jour (§4.12, règle stricte, même
  * variété relâchée) et, si la variété est active, aucun repas nouvellement cuisiné du jour
  * ne viole la variété (historique, imposés, choix du jour et `futurs` comptent), ni vers l'avant : pas la
  * même protéine principale que le repas principal suivant déjà fixé.
@@ -139,7 +143,7 @@ function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Nivea
   const jour = [...p.e.imposes, ...autres.map((a) => a.repas)];
   if (jour.some((m) => m.origine === 'cuisine' && m.recetteId === x.recette.id)) return false;
   const accompagnement = x.repas.accompagnement?.id;
-  if (accompagnement !== undefined && jour.some((m) => m.accompagnement?.id === accompagnement)) return false;
+  if (accompagnement !== undefined && accompagnementsDe(jour).has(accompagnement)) return false;
   if (!niv.variete) return true;
   const suivant = suivantFixe(p, c);
   if (suivant && p.recettes.get(suivant.recetteId)?.proteinePrincipale === x.recette.proteinePrincipale) return false;
@@ -249,7 +253,8 @@ export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
     return { date: e.date, cibles, repas: parCreneau([...e.imposes]), relachements: [], avertissements: ['aucun_repas_a_planifier'] };
   }
 
-  const listes = new Map(ordre.map((c) => [c, candidats(ctx, e.date, c, cibles.cibles[c] ?? 0, e.bonus)] as const));
+  const interdits = accompagnementsDe(e.imposes);
+  const listes = new Map(ordre.map((c) => [c, candidats(ctx, e.date, c, cibles.cibles[c] ?? 0, interdits, e.bonus)] as const));
   const p: Planif = { ctx, e, cibles, ordre, recettes: new Map(ctx.recettes.map((r) => [r.id, r])), listes };
 
   let niv = NIVEAUX[0];

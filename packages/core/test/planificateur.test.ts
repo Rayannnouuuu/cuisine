@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { choisirAccompagnements } from '../src/accompagnement.ts';
+import { avecAccompagnement, choisirAccompagnements } from '../src/accompagnement.ts';
 import { evaluerRecette, facteurPourCible } from '../src/nutrition.ts';
 import { construireRepas, planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
 import { objectifsJour, scoreSatiete } from '../src/satiete.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, GOUT_VIDE } from '../src/types.ts';
-import type { Creneau, PlanJour, Profil, Recette, RepasPlanifie } from '../src/types.ts';
+import type { Accompagnement, Creneau, PlanJour, Profil, Recette, RepasPlanifie } from '../src/types.ts';
 import { CATALOGUE_ACCOMP, ING, PREFS_TEST, PROFIL_TEST, bowlPoulet, recettesFixture } from './fixtures.ts';
 
 const DATE = '2026-12-01';
@@ -255,12 +255,20 @@ describe('planifierJour', () => {
     expect(p.avertissements).toEqual([]);
   });
 
-  it('performance : 300 recettes en moins de 1000 ms', () => {
-    const ctx = contexte({ recettes: recettesDupliquees(300) });
-    const debut = performance.now();
-    const p = planifierJour(ctx, entree());
-    expect(performance.now() - debut).toBeLessThan(1000);
-    expect(p.repas.length).toBeGreaterThan(0);
+  it('performance : 300 recettes en moins de 1000 ms, variantes avec accompagnement comprises', () => {
+    const ctx = (): ContextePlan => contexte({ recettes: recettesDupliquees(300), accompagnements: CATALOGUE_ACCOMP });
+    // journée normale, puis petit-déjeuner sauté : déjeuners et dîners courts, chaque recette donne ses variantes
+    for (const ajustements of [AJUSTEMENTS_VIDES, { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner' as const] }]) {
+      const debut = performance.now();
+      const p = planifierJour(ctx(), entree({ ajustements }));
+      expect(performance.now() - debut).toBeLessThan(1000);
+      expect(p.repas.length).toBeGreaterThan(0);
+    }
+    // le second cas génère bien des variantes : la plupart des plats sont courts face à un déjeuner de 1242 kcal
+    const courts = ctx().recettes.filter((r) => r.creneaux.includes('dejeuner')).filter((r) => choisirAccompagnements(
+      ctx(), construireRepas(ctx(), r, 'dejeuner', DATE, facteurPourCible(r, ING, 1242), 'cuisine'), 1242, 5 * 1.25,
+    ).length > 0);
+    expect(courts.length).toBeGreaterThan(100);
   });
 });
 
@@ -314,6 +322,51 @@ describe('planifierJour : accompagnement (§4.12)', () => {
     expect(q.repas).toHaveLength(4);
     expect(q.repas.filter((m) => m.accompagnement !== undefined)).toHaveLength(1);
     expect(q.relachements).toContain('variete');
+  });
+
+  it('variante au budget strict : la dose qui tient budget × 1,1 est proposée sans relâcher le budget', () => {
+    // Déjeuner à 72 % (0,63 €), budget 0,95 € : 4 tranches de pain, au plus près de la cible, coûtent 1,11 € (> 1,045 €,
+    // ≤ 1,1875 €) ; 3 tranches (0,99 €) laissent le repas à −6 %.
+    const recettes = CRENEAUX.map((c) => fixe(`${c}-plat`, c, c === 'dejeuner' ? 0.72 * CIBLES.dejeuner : CIBLES[c]));
+    const profil = { ...PROFIL_TEST, budgets: { ...budgets(5), dejeuner: 0.95 } };
+    const p = planifierJour(contexte({ recettes, profil, accompagnements: CATALOGUE_ACCOMP.filter((a) => a.id === 'pain') }), entree());
+    expect(p.relachements).toEqual([]);
+    const dej = repasDe(p, 'dejeuner') as RepasPlanifie;
+    expect(dej.accompagnement).toMatchObject({ id: 'pain', quantite: 90 });
+    expect(dej.coutEur).toBeLessThanOrEqual(0.95 * 1.1);
+  });
+
+  it('les accompagnements des repas imposés actifs ne prennent pas les places de variantes', () => {
+    // Déjeuner à 81 % : ses deux meilleures variantes (skyr, fruit) sont déjà portées par le petit-déjeuner et le dîner
+    // imposés ; le pain, troisième, convient.
+    const ctx = contexte({
+      recettes: [fixe('dejeuner-court', 'dejeuner', 0.81 * CIBLES.dejeuner), fixe('collation-juste', 'collation', CIBLES.collation)],
+      accompagnements: CATALOGUE_ACCOMP,
+    });
+    const [skyr, fruit] = ['skyr', 'fruit'].map((id) => CATALOGUE_ACCOMP.find((a) => a.id === id) as Accompagnement) as [
+      Accompagnement, Accompagnement,
+    ];
+    const impose = (c: Creneau, kcal: number, a: Accompagnement, n: number): RepasPlanifie =>
+      avecAccompagnement(ctx, construireRepas(ctx, fixe(`${c}-impose`, c, kcal), c, DATE, 1, 'cuisine'), a, n);
+    const imposes = [impose('petit_dejeuner', CIBLES.petit_dejeuner - 189, skyr, 3), impose('diner', CIBLES.diner - 162, fruit, 2)];
+    const plat = construireRepas(ctx, ctx.recettes[0] as Recette, 'dejeuner', DATE, 1, 'cuisine');
+    expect(choisirAccompagnements(ctx, plat, CIBLES.dejeuner, 5 * 1.25).map((v) => v.accompagnement?.id)).toEqual(['skyr', 'fruit']);
+    const p = planifierJour(ctx, entree({ imposes }));
+    expect(p.cibles.cibles).toEqual({ dejeuner: CIBLES.dejeuner, collation: CIBLES.collation });
+    expect(repasDe(p, 'dejeuner')?.accompagnement?.id).toBe('pain');
+    expect(p.relachements).toEqual([]);
+  });
+
+  it('un repas désactivé ne bloque pas son accompagnement pour le reste du jour', () => {
+    // Petit-déjeuner désactivé qui portait du skyr (seul accompagnement du catalogue) ; le déjeuner, à 87 %, peut en prendre.
+    const skyr = CATALOGUE_ACCOMP.filter((a) => a.id === 'skyr');
+    const recettes = [fixe('dejeuner-court', 'dejeuner', 0.87 * CIBLES_SANS_PDJ.dejeuner), ...court.slice(1)];
+    const ctx = contexte({ recettes, accompagnements: skyr });
+    const pdj = construireRepas(ctx, fixe('pdj', 'petit_dejeuner', 500), 'petit_dejeuner', DATE, 1, 'cuisine');
+    const desactive = { ...avecAccompagnement(ctx, pdj, skyr[0] as Accompagnement, 3), statut: 'desactive' as const };
+    const p = planifierJour(ctx, entree({ ajustements: SANS_PDJ, imposes: [desactive] }));
+    expect(repasDe(p, 'dejeuner')?.accompagnement?.id).toBe('skyr');
+    expect(p.relachements).toEqual([]);
   });
 
   it('sans catalogue, aucun accompagnement', () => {

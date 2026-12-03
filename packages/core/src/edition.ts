@@ -1,5 +1,6 @@
+import { accompagnementsModifies, interditsDuJour } from './accompagnement.ts';
 import { ajouterJours } from './dates.ts';
-import { chronologique, deplacerReste, idPreparation, interditsDuJour, portionPour, reglesRestes, sansPreparation } from './horizon.ts';
+import { chronologique, deplacerReste, idPreparation, portionPour, reglesRestes, sansPreparation } from './horizon.ts';
 import type { PlanHorizon } from './horizon.ts';
 import { planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
@@ -16,7 +17,7 @@ import type { AjustementsJour, Creneau, PlanJour, Preparation, RepasPlanifie, St
  * `aucune_recette:<creneau>` (rien ne convient, horizon inchangé), `reste_perdu:<date>:<creneau>`,
  * `restes_replanifies:<n>` (n créneaux de portions replanifiés sans le lot). Ceux de chaque jour restent dans son
  * PlanJour. Les ingrédients achetés ne valent que sur les jours approvisionnés : bonus de score et `achatsEnPlus`
- * (union des nouvelles recettes de ces jours, ordre des lignes, sans doublon).
+ * (nouvelles recettes et accompagnements ajoutés ou changés de ces jours, ordre des lignes, sans doublon).
  * `h` doit contenir **tous** les jours planifiés postérieurs à `historique` (M-d) : les opérations ne voient que les
  * repas de `h` et de l'historique, et les portions situées après le dernier jour de `h` deviendraient orphelines.
  */
@@ -28,7 +29,7 @@ export interface OptionsEdition {
 }
 export interface ResultatEdition { horizon: PlanHorizon; achatsEnPlus: string[]; avertissements: string[] }
 
-/** État d'une opération : horizon courant, repas cuisinés créés, avertissements. */
+/** État d'une opération : horizon courant, repas créés ou d'accompagnement changé (achats en plus), avertissements. */
 interface Etat {
   ctx: ContextePlan; options: OptionsEdition; appro: ReadonlySet<string>; historique: readonly RepasPlanifie[];
   h: PlanHorizon; crees: RepasPlanifie[]; avertissements: string[];
@@ -248,6 +249,7 @@ export function reajusterJourDansHorizon(
   const figees = preparationsCuisinees(h, historique);
   const jour = reajusterJour(ctx, jourDe(h, date), ajustements(e, date), figees);
   majJour(e, jour);
+  e.crees.push(...accompagnementsModifies(jourDe(h, date).repas, jour.repas)); // §4.12 : à acheter si approvisionné
   const connus = tousLesRepas(e.h, e.historique);
   const touchees = new Set(jour.repas.flatMap((m) => (
     m.preparationId === undefined || figees.has(m.preparationId) ? [] : [m.preparationId]

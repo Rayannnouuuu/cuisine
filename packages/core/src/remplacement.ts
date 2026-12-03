@@ -1,6 +1,5 @@
-import { choisirAccompagnements } from './accompagnement.ts';
+import { accompagnementsDe, choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
-import { accompagnementsDe } from './horizon.ts';
 import { facteurPourCible } from './nutrition.ts';
 import { avertissementsJournee, construireRepas, planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
@@ -117,7 +116,7 @@ export function regenererJour(
  * Seule exception (M-b) : un reste d'une préparation de `figees` (lot déjà cuisiné) garde son facteur, car une boîte
  * cuisinée ne change plus de taille.
  * Accompagnement (§4.12) : chaque repas prévu repart sans accompagnement ; resté court, il reçoit le meilleur
- * (budget + 10 %), absent des repas déjà traités du jour (créneaux dans l'ordre, repas non recalculés d'abord).
+ * (budget + 10 %), absent des repas actifs déjà traités du jour (créneaux dans l'ordre, repas non recalculés d'abord).
  */
 export function reajusterJour(
   ctx: ContextePlan, jour: PlanJour, ajustements: AjustementsJour = AJUSTEMENTS_VIDES, figees: ReadonlySet<string> = new Set(),
