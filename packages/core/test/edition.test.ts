@@ -427,4 +427,22 @@ describe('garderJoursInchanges', () => {
     const autres: PlanJour = { ...j1, repas: changes, relachements: ['budget'] };
     expect(garderJoursInchanges([avant], [autres])).toEqual([{ ...autres, relachements: ['variete', 'budget'] }]);
   });
+
+  it('m3 : repas dans un autre ordre → jour inchangé', () => {
+    const [, j1] = H.jours as [PlanJour, PlanJour, PlanJour];
+    const inverse: PlanJour = { ...j1, repas: [...j1.repas].reverse() };
+    expect(j1.repas.length).toBeGreaterThan(1);
+    expect(garderJoursInchanges([j1], [inverse])[0]).toBe(j1);
+  });
+
+  it('C3 : mêmes repas mais cibles différentes → jour neuf, relâchements unis', () => {
+    const [, j1] = H.jours as [PlanJour, PlanJour, PlanJour];
+    const avant: PlanJour = { ...j1, relachements: ['variete'] };
+    const apres: PlanJour = {
+      ...j1, relachements: ['budget'], cibles: { ...j1.cibles, cibleJourKcal: j1.cibles.cibleJourKcal + 100 },
+    };
+    const [r] = garderJoursInchanges([avant], [apres]);
+    expect(r).not.toBe(avant);
+    expect(r).toEqual({ ...apres, relachements: ['variete', 'budget'] });
+  });
 });

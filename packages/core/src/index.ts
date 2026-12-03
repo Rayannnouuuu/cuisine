@@ -16,3 +16,4 @@ export * from './courses.ts';
 export * from './donnees.ts';
 export * from './validation.ts';
 export * from './edition.ts';
+export * from './recalcul.ts';

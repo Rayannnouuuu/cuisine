@@ -323,9 +323,10 @@ const canonique = (v: unknown): string => JSON.stringify(v, (_cle, x: unknown) =
 const repasCanoniques = (j: PlanJour): string => canonique([...j.repas].sort((a, b) => rang(a.creneau) - rang(b.creneau)));
 
 /**
- * Après une replanification (nuit, changement de réglages), garde les jours dont les repas n'ont pas changé (M-e) :
- * repas structurellement égaux → le jour d'`avant` lui-même, avec ses relâchements et avertissements enregistrés.
- * Un jour dont les repas ont changé est celui d'`apres`, ses relâchements unis à ceux d'avant (unionRelachements, M1) ;
+ * Après une replanification (nuit, changement de réglages), garde les jours qui n'ont pas changé (M-e) :
+ * repas ET `cibles` structurellement égaux → le jour d'`avant` lui-même, avec ses relâchements et avertissements
+ * enregistrés (C3 : des cibles changées rendraient ses `cibles` et ses avertissements `journee_*` périmés).
+ * Un jour dont les repas ou les cibles ont changé est celui d'`apres`, ses relâchements unis à ceux d'avant (unionRelachements, M1) ;
  * un jour absent d'`avant` est celui d'`apres`, tel quel. Renvoie les jours d'`apres`, dans leur ordre.
  */
 export function garderJoursInchanges(avant: readonly PlanJour[], apres: readonly PlanJour[]): PlanJour[] {
@@ -333,7 +334,7 @@ export function garderJoursInchanges(avant: readonly PlanJour[], apres: readonly
   return apres.map((j) => {
     const ancien = anciens.get(j.date);
     if (!ancien) return j;
-    if (repasCanoniques(ancien) === repasCanoniques(j)) return ancien;
+    if (repasCanoniques(ancien) === repasCanoniques(j) && canonique(ancien.cibles) === canonique(j.cibles)) return ancien;
     return { ...j, relachements: unionRelachements(ancien.relachements, j.relachements) };
   });
 }
