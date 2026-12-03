@@ -1,0 +1,87 @@
+-- Reproduit, dans PGlite, ce que Supabase fournit avant nos migrations :
+-- rôles, privilèges par défaut, auth, vault, cron et net (versions minimales).
+
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on functions to anon, authenticated, service_role;
+
+create schema auth;
+create table auth.users (
+  id uuid primary key default gen_random_uuid(),
+  email text unique,
+  created_at timestamptz default now()
+);
+create function auth.uid() returns uuid
+language sql stable
+as $$
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+  )::uuid
+$$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid() to anon, authenticated, service_role;
+
+create schema vault;
+create table vault.secrets (
+  id uuid primary key default gen_random_uuid(),
+  name text unique,
+  secret text not null
+);
+create function vault.create_secret(
+  new_secret text, new_name text default null, new_description text default ''
+) returns uuid
+language sql
+as $$
+  insert into vault.secrets (name, secret) values (new_name, new_secret) returning id
+$$;
+create view vault.decrypted_secrets as
+  select id, name, secret as decrypted_secret from vault.secrets;
+
+create schema cron;
+create table cron.job (
+  jobid bigserial primary key,
+  jobname text unique,
+  schedule text,
+  command text
+);
+create function cron.schedule(job_name text, schedule text, command text) returns bigint
+language sql
+as $$
+  insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command
+  returning jobid
+$$;
+create function cron.unschedule(job_name text) returns boolean
+language sql
+as $$
+  with supprime as (delete from cron.job where jobname = job_name returning 1)
+  select exists (select 1 from supprime)
+$$;
+
+create schema net;
+create table net.appels (
+  id bigserial primary key,
+  url text,
+  body jsonb,
+  headers jsonb
+);
+create function net.http_post(
+  url text,
+  body jsonb default '{}',
+  params jsonb default '{}',
+  headers jsonb default '{}',
+  timeout_milliseconds int default 5000
+) returns bigint
+language sql
+as $$
+  insert into net.appels (url, body, headers) values (url, body, headers) returning id
+$$;
