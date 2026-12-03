@@ -311,7 +311,44 @@ describe('chemin utilisateur (PGlite, données réelles)', () => {
     expect((await etatEnBase(a))!.retours).toEqual([{ recetteId, date: J0, type: 'like' }]);
     const r = await appeler(h, { action: 'retour', recetteId: 'recette-inexistante', type: 'like' });
     expect(r.status).toBe(400);
-    expect(r.corps.erreur).toBe('requete_invalide');
+    expect(r.corps).toEqual({ erreur: 'requete_invalide', details: ['recette inconnue : recette-inexistante'] });
+  });
+
+  it('I-3 : liste d\'exclusion invalide → 400 reglages_invalides avec un message dédié, rien n\'est enregistré', async () => {
+    const { a, h } = await nouvelUtilisateur();
+    const s = saisieA();
+    const { famillesExclues: _f, ...sansFamilles } = s.preferences;
+    const cas: [unknown, string][] = [
+      [{ ...s.preferences, famillesExclues: 'poisson' }, 'famillesExclues doit être une liste de chaînes'],
+      [{ ...s.preferences, famillesExclues: ['noix'] }, 'famille exclue inconnue : noix'],
+      [sansFamilles, 'famillesExclues doit être une liste de chaînes'],
+      [{ ...s.preferences, ingredientsExclus: ['cacahuetes-typo'] }, 'ingrédient exclu inconnu : cacahuetes-typo'],
+    ];
+    const verifierRefus = async () => {
+      for (const [preferences, message] of cas) {
+        const r = await appeler(h, { action: 'reglages', ...s, preferences });
+        expect(r.status, message).toBe(400);
+        expect(r.corps).toEqual({ erreur: 'reglages_invalides', details: [message] });
+      }
+    };
+    await verifierRefus(); // premier lancement : aucun profil n'est créé
+    expect(await etatEnBase(a)).toBeNull();
+    await appeler(h, { action: 'reglages', ...saisieA() });
+    const avant = await etatEnBase(a);
+    await verifierRefus();
+    expect(await etatEnBase(a)).toEqual(avant);
+  });
+
+  it('cibleManuelleKcal: null → 200 ; le profil enregistré n\'a plus de cible manuelle', async () => {
+    const { a, h } = await nouvelUtilisateur();
+    const s = saisieA();
+    expect((await appeler(h, { action: 'reglages', ...s, profil: { ...s.profil, cibleManuelleKcal: 3000 } })).status).toBe(200);
+    const profil = async () => (await db.query<{ p: Record<string, unknown> }>('select profil as p from public.profil where utilisateur_id = $1', [a])).rows[0]!.p;
+    expect((await profil()).cibleManuelleKcal).toBe(3000);
+    const r = await appeler(h, { action: 'reglages', ...s, profil: { ...s.profil, cibleManuelleKcal: null } });
+    expect(r.status).toBe(200);
+    expect('cibleManuelleKcal' in await profil()).toBe(false);
+    expect(await profil()).toEqual(s.profil);
   });
 
   it('courses puis courses_faites → les jours de la plage sont approvisionnés en base', async () => {

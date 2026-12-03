@@ -2,7 +2,7 @@ import { ajouterJours, CRENEAUX, creerRng } from '@cuisine/core';
 import type { Creneau, Retour } from '@cuisine/core';
 import { assurerHorizon, autreChose, changerStatut, figerRepasPasses, regenerer } from './cas-plan.ts';
 import { listeDeCourses, marquerCoursesFaites } from './cas-courses.ts';
-import { appliquerReglages, enregistrerRetour, validerSaisie } from './cas-reglages.ts';
+import { appliquerReglages, enregistrerRetour } from './cas-reglages.ts';
 import type { Saisie } from './cas-reglages.ts';
 import { ErreurAuth, ErreurConflit, ErreurDepot } from './depot.ts';
 import type { Depot } from './depot.ts';
@@ -68,7 +68,7 @@ function dateValide(x: unknown): x is string {
   return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === x;
 }
 
-/** Valide le corps d'une action utilisateur ; lève `requete_invalide` (ou `reglages_invalides`) avec toutes les raisons. */
+/** Valide le corps d'une action utilisateur ; lève `requete_invalide` avec toutes les raisons (réglages : voir appliquerReglages). */
 function lireAction(c: Record<string, unknown>): Action {
   const e: string[] = [];
   const date = (champ: string, facultatif = false): string | undefined => {
@@ -102,13 +102,10 @@ function lireAction(c: Record<string, unknown>): Action {
       }
       break;
     }
-    case 'reglages': {
-      const saisie = { profil: c.profil, preferences: c.preferences, reglages: c.reglages } as Saisie;
-      const raisons = validerSaisie(saisie);
-      if (raisons.length > 0) throw new ErreurMetier('reglages_invalides', raisons);
-      a = { action: 'reglages', saisie };
+    case 'reglages':
+      // validée par appliquerReglages, avec la référence (ingrédients connus), avant toute écriture
+      a = { action: 'reglages', saisie: { profil: c.profil, preferences: c.preferences, reglages: c.reglages } as Saisie };
       break;
-    }
     case 'retour':
       if (typeof c.recetteId !== 'string' || c.recetteId === '') e.push('recetteId attendu');
       if (!TYPES_RETOUR.includes(c.type as Retour['type'])) e.push(`type de retour inconnu : ${String(c.type)}`);

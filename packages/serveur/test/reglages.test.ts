@@ -18,30 +18,55 @@ const erreur = (f: () => unknown): ErreurMetier => {
 };
 
 describe('validerSaisie', () => {
-  it('accepte la saisie par défaut', () => expect(validerSaisie(saisieDe(base))).toEqual([]));
+  it('accepte la saisie par défaut', () => expect(validerSaisie(saisieDe(base), ref)).toEqual([]));
 
   it('refuse ce qui n\'est pas un objet', () => {
-    expect(validerSaisie(null)).not.toEqual([]);
-    expect(validerSaisie({})).not.toEqual([]);
+    expect(validerSaisie(null, ref)).not.toEqual([]);
+    expect(validerSaisie({}, ref)).not.toEqual([]);
   });
 
   it('fuseau : nom IANA ou UTC seulement', () => {
     const s = saisieDe(base);
-    for (const f of ['Mars/Olympus', '+01:00', '']) expect(validerSaisie({ ...s, reglages: { ...s.reglages, fuseau: f } }), f).toHaveLength(1);
-    for (const f of ['UTC', 'America/New_York']) expect(validerSaisie({ ...s, reglages: { ...s.reglages, fuseau: f } }), f).toEqual([]);
+    for (const f of ['Mars/Olympus', '+01:00', '']) expect(validerSaisie({ ...s, reglages: { ...s.reglages, fuseau: f } }, ref), f).toHaveLength(1);
+    for (const f of ['UTC', 'America/New_York']) expect(validerSaisie({ ...s, reglages: { ...s.reglages, fuseau: f } }, ref), f).toEqual([]);
   });
 
   it('heures au format HH:MM', () => {
     const s = saisieDe(base);
     for (const h of ['25:00', '7:30', '12:60', '07:30:00']) {
-      expect(validerSaisie({ ...s, reglages: { ...s.reglages, heureNotification: h } }), h).toHaveLength(1);
-      expect(validerSaisie({ ...s, reglages: { ...s.reglages, heuresRepas: { ...s.reglages.heuresRepas, diner: h } } }), h).toHaveLength(1);
+      expect(validerSaisie({ ...s, reglages: { ...s.reglages, heureNotification: h } }, ref), h).toHaveLength(1);
+      expect(validerSaisie({ ...s, reglages: { ...s.reglages, heuresRepas: { ...s.reglages.heuresRepas, diner: h } } }, ref), h).toHaveLength(1);
     }
   });
 
   it('notificationsActives doit être un booléen', () => {
     const s = saisieDe(base);
-    expect(validerSaisie({ ...s, reglages: { ...s.reglages, notificationsActives: 'true' } })).toHaveLength(1);
+    expect(validerSaisie({ ...s, reglages: { ...s.reglages, notificationsActives: 'true' } }, ref)).toHaveLength(1);
+  });
+
+  it('I-3 : listes d\'exclusion et de goûts — tableaux de chaînes, valeurs connues, un message par valeur inconnue', () => {
+    const s = saisieDe(base);
+    const avec = (preferences: Record<string, unknown>) => validerSaisie({ ...s, preferences: { ...s.preferences, ...preferences } }, ref);
+    const { famillesExclues: _f, ...sansFamilles } = s.preferences;
+    expect(avec({ famillesExclues: 'poisson' })).toEqual(['famillesExclues doit être une liste de chaînes']);
+    expect(avec({ famillesExclues: ['noix'] })).toEqual(['famille exclue inconnue : noix']);
+    expect(validerSaisie({ ...s, preferences: sansFamilles }, ref)).toEqual(['famillesExclues doit être une liste de chaînes']);
+    expect(avec({ ingredientsExclus: ['cacahuetes-typo'] })).toEqual(['ingrédient exclu inconnu : cacahuetes-typo']);
+    expect(avec({ ingredientsAimes: ['riz'] })).toEqual(['ingrédient aimé inconnu : riz']);
+    expect(avec({ ingredientsExclus: [42], ingredientsAimes: null, cuisinesPreferees: 'italienne' })).toEqual([
+      'ingredientsExclus doit être une liste de chaînes', 'ingredientsAimes doit être une liste de chaînes',
+      'cuisinesPreferees doit être une liste de chaînes',
+    ]);
+    expect(avec({ famillesExclues: ['noix', 'poisson', 'gateau'], ingredientsExclus: ['x', 'riz_basmati', 'y'] })).toEqual([
+      'famille exclue inconnue : noix', 'famille exclue inconnue : gateau', 'ingrédient exclu inconnu : x', 'ingrédient exclu inconnu : y',
+    ]);
+    expect(avec({ famillesExclues: ['soja', 'arachide'], ingredientsExclus: ['riz_basmati'], ingredientsAimes: ['pomme'], cuisinesPreferees: ['italienne'] }))
+      .toEqual([]);
+  });
+
+  it('cibleManuelleKcal: null vaut « pas de cible manuelle »', () => {
+    const s = saisieDe(base);
+    expect(validerSaisie({ ...s, profil: { ...s.profil, cibleManuelleKcal: null } }, ref)).toEqual([]);
   });
 });
 
@@ -81,6 +106,35 @@ describe('appliquerReglages', () => {
     expect(etat).toEqual(assure());
   });
 
+  it('I-3 : liste d\'exclusion invalide → reglages_invalides, rien n\'est appliqué', () => {
+    const etat = assure();
+    const s = saisieDe(etat);
+    const { famillesExclues: _f, ...sansFamilles } = s.preferences;
+    const cas = [
+      { ...s.preferences, famillesExclues: 'poisson' },
+      { ...s.preferences, famillesExclues: ['noix'] },
+      sansFamilles,
+      { ...s.preferences, ingredientsExclus: ['cacahuetes-typo'] },
+    ];
+    for (const preferences of cas) {
+      const e = erreur(() => appliquerReglages(etat, ref, J0, { ...s, preferences } as unknown as Saisie, creerRng(2)));
+      expect(e.code).toBe('reglages_invalides');
+      expect(e.details).toHaveLength(1);
+    }
+    expect(etat).toEqual(assure());
+  });
+
+  it('cibleManuelleKcal: null est accepté et le profil enregistré n\'a pas la clé', () => {
+    const etat = assure();
+    const s = saisieDe(etat);
+    const r = appliquerReglages(etat, ref, J0, { ...s, profil: { ...s.profil, cibleManuelleKcal: null } } as unknown as Saisie, creerRng(2));
+    expect('cibleManuelleKcal' in r.etat.profil).toBe(false);
+    expect(r.etat.profil).toEqual(etat.profil);
+    expect(r.etat.jours).toEqual(etat.jours);
+    const premier = appliquerReglages(null, ref, J0, { ...s, profil: { ...s.profil, cibleManuelleKcal: null } } as unknown as Saisie, creerRng(2));
+    expect('cibleManuelleKcal' in premier.etat.profil).toBe(false);
+  });
+
   it('budgets : jours non approvisionnés replanifiés, approvisionnés inchangés', () => {
     const e0 = assure();
     const etat: EtatUtilisateur = { ...e0, jours: e0.jours.map((j, i) => (i === 0 ? { ...j, approvisionne: true } : j)) };
@@ -95,7 +149,7 @@ describe('appliquerReglages', () => {
   it('goûts seuls : jours inchangés', () => {
     const etat = assure();
     const s = saisieDe(etat);
-    const r = appliquerReglages(etat, ref, J0, { ...s, preferences: { ...s.preferences, ingredientsAimes: ['riz'], varieteJours: 5 } }, creerRng(3));
+    const r = appliquerReglages(etat, ref, J0, { ...s, preferences: { ...s.preferences, ingredientsAimes: ['riz_basmati'], varieteJours: 5 } }, creerRng(3));
     expect(r.etat.preferences.varieteJours).toBe(5);
     expect(r.etat.jours).toEqual(etat.jours);
     r.etat.jours.forEach((j, i) => expect(j).toBe(etat.jours[i]));
@@ -151,8 +205,10 @@ describe('enregistrerRetour', () => {
     expect(r.etat.jours).toEqual(etat.jours);
   });
 
-  it('recette inconnue', () => {
-    expect(erreur(() => enregistrerRetour(assure(), ref, J0, { recetteId: 'nope', type: 'like' }, creerRng(1))).code).toBe('requete_invalide');
+  it('recette inconnue : requete_invalide, avec la raison', () => {
+    const e = erreur(() => enregistrerRetour(assure(), ref, J0, { recetteId: 'nope', type: 'like' }, creerRng(1)));
+    expect(e.code).toBe('requete_invalide');
+    expect(e.details).toEqual(['recette inconnue : nope']);
   });
 
   it('retour exclusion : la recette disparaît des jours à venir', () => {

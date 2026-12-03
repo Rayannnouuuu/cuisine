@@ -1,4 +1,6 @@
-import { CRENEAUX, MATERIELS, metabolismeBase, recalculerApresReglages, validerCibleManuelle, validerProfil, validerRepartition } from '@cuisine/core';
+import {
+  CRENEAUX, FAMILLES, MATERIELS, metabolismeBase, recalculerApresReglages, validerCibleManuelle, validerProfil, validerRepartition,
+} from '@cuisine/core';
 import type { ChangementReglages, Preferences, Profil, Retour } from '@cuisine/core';
 import { egalProfond } from './canonique.ts';
 import { assurerHorizon, contexte, horizonEtHistorique, optionsEdition, reporterHorizon } from './cas-plan.ts';
@@ -23,9 +25,26 @@ function fuseauValide(f: unknown): boolean {
 const objet = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const nombre = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const entierDans = (x: unknown, min: number, max: number): boolean => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
+const chaines = (x: unknown): x is string[] => Array.isArray(x) && x.every((v) => typeof v === 'string');
 
-function validerPreferences(p: Record<string, unknown>, e: string[]): void {
+/**
+ * Listes de préférences (I-3, sécurité alimentaire) : tableaux de chaînes ; familles du vocabulaire du cœur,
+ * ingrédients de la référence. Une chaîne seule serait lue lettre par lettre et n'exclurait plus rien.
+ */
+function validerListes(p: Record<string, unknown>, ref: Reference, e: string[]): void {
+  for (const champ of ['famillesExclues', 'ingredientsExclus', 'ingredientsAimes', 'cuisinesPreferees']) {
+    if (!chaines(p[champ])) e.push(`${champ} doit être une liste de chaînes`);
+  }
+  const ids = new Set(ref.ingredients.map((i) => i.id));
+  const inconnues = (x: unknown, connue: (v: string) => boolean): string[] => (chaines(x) ? x.filter((v) => !connue(v)) : []);
+  for (const f of inconnues(p.famillesExclues, (v) => FAMILLES.includes(v))) e.push(`famille exclue inconnue : ${f}`);
+  for (const i of inconnues(p.ingredientsExclus, (v) => ids.has(v))) e.push(`ingrédient exclu inconnu : ${i}`);
+  for (const i of inconnues(p.ingredientsAimes, (v) => ids.has(v))) e.push(`ingrédient aimé inconnu : ${i}`);
+}
+
+function validerPreferences(p: Record<string, unknown>, ref: Reference, e: string[]): void {
   if (!REGIMES.includes(p.regime as string)) e.push(`régime inconnu : ${String(p.regime)}`);
+  validerListes(p, ref, e);
   if (!Array.isArray(p.materiel)) e.push('matériel invalide');
   else for (const m of p.materiel) if (!MATERIELS.includes(m)) e.push(`matériel inconnu : ${String(m)}`);
   const restes = objet(p.restes) ? p.restes : {};
@@ -52,8 +71,8 @@ function validerReglages(r: Record<string, unknown>, e: string[]): void {
   if (typeof r.notificationsActives !== 'boolean') e.push('notificationsActives doit être un booléen');
 }
 
-/** Un message par problème ; [] = valide. */
-export function validerSaisie(s: unknown): string[] {
+/** Un message par problème ; [] = valide. `ref` : ingrédients connus des listes de préférences. */
+export function validerSaisie(s: unknown, ref: Reference): string[] {
   if (!objet(s) || !objet(s.profil) || !objet(s.preferences) || !objet(s.reglages)) {
     return ['saisie invalide : profil, preferences et reglages sont attendus'];
   }
@@ -65,11 +84,12 @@ export function validerSaisie(s: unknown): string[] {
   if (!r.ok) e.push(`répartition : ${r.raison}`);
   const budgets: Record<string, unknown> = objet(profil.budgets) ? profil.budgets : {};
   for (const c of CRENEAUX) if (!nombre(budgets[c]) || (budgets[c] as number) < 0) e.push(`budget ${c} : valeur négative ou absente`);
-  if (profil.cibleManuelleKcal !== undefined && [profil.age, profil.tailleCm, profil.poidsKg].every(nombre)) {
-    const c = validerCibleManuelle(profil.cibleManuelleKcal, metabolismeBase(profil));
+  const manuelle = profil.cibleManuelleKcal as number | null | undefined; // null : pas de cible (voir sansCibleNulle)
+  if (manuelle !== undefined && manuelle !== null && [profil.age, profil.tailleCm, profil.poidsKg].every(nombre)) {
+    const c = validerCibleManuelle(manuelle, metabolismeBase(profil));
     if (!c.ok) e.push(`cibleManuelleKcal : ${c.raison}`);
   }
-  validerPreferences(s.preferences, e);
+  validerPreferences(s.preferences, ref, e);
   validerReglages(s.reglages, e);
   return e;
 }
@@ -93,12 +113,20 @@ function changements(avant: EtatUtilisateur, s: Saisie): ChangementReglages[] {
   return liste;
 }
 
+/** `cibleManuelleKcal: null` (pas de cible manuelle) : la clé est retirée du profil enregistré. */
+function sansCibleNulle(s: Saisie): Saisie {
+  if ((s.profil.cibleManuelleKcal as unknown) !== null) return s;
+  const { cibleManuelleKcal: _nulle, ...profil } = s.profil;
+  return { ...s, profil };
+}
+
 /** Réglages (§4.1, §4.4) : validation, premier lancement, recalcul de l'horizon selon ce qui a changé. */
 export function appliquerReglages(
-  etat: EtatUtilisateur | null, ref: Reference, aujourdhui: string, s: Saisie, rng: () => number,
+  etat: EtatUtilisateur | null, ref: Reference, aujourdhui: string, saisie: Saisie, rng: () => number,
 ): Resultat {
-  const messages = validerSaisie(s);
+  const messages = validerSaisie(saisie, ref);
   if (messages.length > 0) throw new ErreurMetier('reglages_invalides', messages);
+  const s = sansCibleNulle(saisie);
   if (etat === null) {
     return assurerHorizon({
       version: 0, profil: s.profil, preferences: s.preferences, reglages: s.reglages, retours: [], prixUtilisateur: {},
@@ -116,7 +144,11 @@ export function appliquerReglages(
 export function enregistrerRetour(
   etat: EtatUtilisateur, ref: Reference, aujourdhui: string, r: { recetteId: string; type: Retour['type'] }, rng: () => number,
 ): Resultat {
-  if (!ref.recettes.some((x) => x.id === r.recetteId) || !TYPES_RETOUR.includes(r.type)) throw new ErreurMetier('requete_invalide');
+  const raisons = [
+    ...(ref.recettes.some((x) => x.id === r.recetteId) ? [] : [`recette inconnue : ${r.recetteId}`]),
+    ...(TYPES_RETOUR.includes(r.type) ? [] : [`type de retour inconnu : ${String(r.type)}`]),
+  ];
+  if (raisons.length > 0) throw new ErreurMetier('requete_invalide', raisons);
   const neuf: EtatUtilisateur = { ...etat, retours: [...etat.retours, { recetteId: r.recetteId, date: aujourdhui, type: r.type }] };
   if (r.type !== 'exclusion') return { etat: neuf, avertissements: [], achatsEnPlus: [] };
   const { h, historique } = horizonEtHistorique(neuf, aujourdhui);
