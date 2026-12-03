@@ -21,16 +21,24 @@ export function contexte(etat: EtatUtilisateur, ref: Reference, rng: () => numbe
   };
 }
 
-/** Jours passés : prevu → mange ; aujourd'hui : prevu dont l'heure du repas est atteinte → mange. */
+/** Délai après l'heure habituelle d'un repas au-delà duquel il est « passé » (§9.2, C19). */
+const DELAI_PASSE_MIN = 60;
+const minutes = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/**
+ * Jours passés : prevu → mange ; aujourd'hui : prevu → mange une heure après l'heure du repas (heure + 60 min ≤ heure
+ * locale, en minutes depuis minuit ; un repas de 23:00 ou plus tard attend le lendemain). Le petit-déjeuner reste ainsi
+ * modifiable juste après la notification du matin (§3, §9.2).
+ */
 export function figerRepasPasses(etat: EtatUtilisateur, maintenant: Date): EtatUtilisateur {
   const { fuseau, heuresRepas } = etat.reglages;
   const aujourdhui = dateLocale(maintenant, fuseau);
-  const heure = heureLocale(maintenant, fuseau);
+  const heure = minutes(heureLocale(maintenant, fuseau));
   const jours = etat.jours.map((j): JourStocke => {
     if (j.date > aujourdhui) return j;
     let change = false;
     const repas = j.plan.repas.map((m): RepasPlanifie => {
-      if (m.statut !== 'prevu' || (j.date === aujourdhui && heuresRepas[m.creneau] > heure)) return m;
+      if (m.statut !== 'prevu' || (j.date === aujourdhui && minutes(heuresRepas[m.creneau]) + DELAI_PASSE_MIN > heure)) return m;
       change = true;
       return { ...m, statut: 'mange' };
     });

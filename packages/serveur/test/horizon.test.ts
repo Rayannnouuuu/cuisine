@@ -54,7 +54,7 @@ describe('assurerHorizon', () => {
 });
 
 describe('figerRepasPasses', () => {
-  it('fige les repas passés selon l\'heure locale', () => {
+  it('fige les repas passés selon l\'heure locale (12:00 : petit-déjeuner de 07:30 figé, déjeuner de 12:30 prévu)', () => {
     const ref = referenceReelle();
     const etat = assurerHorizon(etatVide(), ref, ajouterJours(J0, -2), creerRng(3)).etat;
     // un repas désactivé reste tel quel
@@ -71,5 +71,17 @@ describe('figerRepasPasses', () => {
     }
     expect(fige.jours[0]?.plan.repas[0]?.statut).toBe('desactive');
     expect(fige.jours.find((j) => j.date > J0)?.plan.repas.every((m) => m.statut === 'prevu')).toBe(true);
+  });
+
+  it('C19 : un repas du jour est figé une heure après son heure, pas avant (borne comprise)', () => {
+    const etat = assurerHorizon(etatVide(), referenceReelle(), J0, creerRng(3)).etat;
+    const statut = (instant: string, c: string) =>
+      figerRepasPasses(etat, new Date(instant)).jours.find((j) => j.date === J0)!.plan.repas.find((m) => m.creneau === c)?.statut;
+    expect(statut('2026-12-07T06:30:00Z', 'petit_dejeuner')).toBe('prevu'); // 07:30 à Paris : l'heure du repas
+    expect(statut('2026-12-07T07:29:00Z', 'petit_dejeuner')).toBe('prevu'); // 08:29
+    expect(statut('2026-12-07T07:30:00Z', 'petit_dejeuner')).toBe('mange'); // 08:30 = 07:30 + 60 min
+    expect(statut('2026-12-07T12:29:00Z', 'dejeuner')).toBe('prevu'); // 13:29
+    expect(statut('2026-12-07T12:30:00Z', 'dejeuner')).toBe('mange'); // 13:30
+    expect(statut('2026-12-07T19:30:00Z', 'diner')).toBe('mange'); // 20:30
   });
 });

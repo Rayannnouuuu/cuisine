@@ -546,6 +546,46 @@ describe('tâches : matin (PGlite, données réelles)', () => {
   });
 });
 
+describe('matin et petit-déjeuner : un repas est « passé » une heure après son heure (C19, I-2)', () => {
+  const { c, h, tache } = contexteTaches();
+  const petitDej = async () => {
+    const { du, au } = fenetreChargement(J0);
+    const etat = (await depotPglite(c.db, { role: 'service_role' }).chargerEtat(du, au, c.a))!;
+    return etat.jours.find((j) => j.date === J0)!.plan.repas.find((m) => m.creneau === 'petit_dejeuner')!;
+  };
+
+  it('plan fait la nuit, matin à 07:30 (heure de Paris) : le résumé liste le petit-déjeuner, encore prévu', async () => {
+    const abo = await abonnement('https://push.exemple.test/ok');
+    await c.db.query('insert into public.abonnement_push (utilisateur_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)', [
+      c.a, abo.endpoint, abo.p256dh, abo.auth,
+    ]);
+    c.instant = new Date('2026-12-07T02:00:00Z'); // 03 h à Paris : la nuit planifie à partir d'aujourd'hui
+    expect((await tache('nuit')).corps).toEqual({ traites: 1, erreurs: 0 });
+    c.instant = new Date('2026-12-07T06:30:00Z'); // 07:30 à Paris : notification et petit-déjeuner par défaut
+    expect((await tache('matin')).corps).toEqual({ traites: 1, erreurs: 0 });
+    expect(c.envois).toHaveLength(1);
+    expect(c.envois[0]!.message.corps.split('\n')[0]).toMatch(/^Petit-déj · /);
+    expect((await petitDej()).statut).toBe('prevu');
+  });
+
+  it('« Autre chose » sur le petit-déjeuner : possible à 08:00, figé à 08:31', async () => {
+    const avant = (await petitDej()).recetteId;
+    c.instant = new Date('2026-12-07T07:00:00Z'); // 08:00 à Paris
+    const r = await appeler(h(), { action: 'autre_chose', date: J0, creneau: 'petit_dejeuner' });
+    expect(r.status).toBe(200);
+    expect(r.corps.avertissements).not.toContain('repas_non_modifiable:petit_dejeuner');
+    const remplace = await petitDej();
+    expect(remplace.recetteId).not.toBe(avant);
+    expect(remplace.statut).toBe('prevu');
+
+    c.instant = new Date('2026-12-07T07:31:00Z'); // 08:31 à Paris
+    const fige = await appeler(h(), { action: 'autre_chose', date: J0, creneau: 'petit_dejeuner' });
+    expect(fige.status).toBe(200);
+    expect(fige.corps.avertissements).toEqual(['repas_non_modifiable:petit_dejeuner']);
+    expect(await petitDej()).toEqual({ ...remplace, statut: 'mange' });
+  });
+});
+
 describe('tâches : dépôt simulé', () => {
   it('nuit : clés VAPID enregistrées entre-temps par une autre exécution → relues, aucune erreur', async () => {
     const lectures: unknown[] = [];
