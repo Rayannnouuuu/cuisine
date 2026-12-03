@@ -1,0 +1,134 @@
+import { creerRng, REPARTITION_DEFAUT } from '@cuisine/core';
+import { describe, expect, it } from 'vitest';
+import { assurerHorizon } from '../src/cas-plan.ts';
+import { appliquerReglages, enregistrerRetour, validerSaisie } from '../src/cas-reglages.ts';
+import type { Saisie } from '../src/cas-reglages.ts';
+import { ErreurMetier } from '../src/etat.ts';
+import type { EtatUtilisateur } from '../src/etat.ts';
+import { etatVide, referenceReelle } from './donnees.ts';
+
+const J0 = '2026-12-07';
+const ref = referenceReelle();
+const base = etatVide();
+const saisieDe = (e: EtatUtilisateur): Saisie => structuredClone({ profil: e.profil, preferences: e.preferences, reglages: e.reglages });
+const assure = (): EtatUtilisateur => assurerHorizon(etatVide(), ref, J0, creerRng(11)).etat;
+const erreur = (f: () => unknown): ErreurMetier => {
+  try { f(); } catch (e) { if (e instanceof ErreurMetier) return e; throw e; }
+  throw new Error('aucune erreur');
+};
+
+describe('validerSaisie', () => {
+  it('accepte la saisie par défaut', () => expect(validerSaisie(saisieDe(base))).toEqual([]));
+
+  it('refuse ce qui n\'est pas un objet', () => {
+    expect(validerSaisie(null)).not.toEqual([]);
+    expect(validerSaisie({})).not.toEqual([]);
+  });
+
+  it('fuseau : nom IANA ou UTC seulement', () => {
+    const s = saisieDe(base);
+    for (const f of ['Mars/Olympus', '+01:00', '']) expect(validerSaisie({ ...s, reglages: { ...s.reglages, fuseau: f } }), f).toHaveLength(1);
+    for (const f of ['UTC', 'America/New_York']) expect(validerSaisie({ ...s, reglages: { ...s.reglages, fuseau: f } }), f).toEqual([]);
+  });
+
+  it('heures au format HH:MM', () => {
+    const s = saisieDe(base);
+    for (const h of ['25:00', '7:30', '12:60', '07:30:00']) {
+      expect(validerSaisie({ ...s, reglages: { ...s.reglages, heureNotification: h } }), h).toHaveLength(1);
+      expect(validerSaisie({ ...s, reglages: { ...s.reglages, heuresRepas: { ...s.reglages.heuresRepas, diner: h } } }), h).toHaveLength(1);
+    }
+  });
+
+  it('notificationsActives doit être un booléen', () => {
+    const s = saisieDe(base);
+    expect(validerSaisie({ ...s, reglages: { ...s.reglages, notificationsActives: 'true' } })).toHaveLength(1);
+  });
+});
+
+describe('appliquerReglages', () => {
+  it('premier lancement planifie l\'horizon', () => {
+    const r = appliquerReglages(null, ref, J0, saisieDe(base), creerRng(1));
+    expect(r.etat.version).toBe(0);
+    expect(r.etat.jours).toHaveLength(4);
+    expect(r.etat.retours).toEqual([]);
+    expect(r.etat.listeOuverte).toBeNull();
+  });
+
+  it('saisie invalide : un message par problème, état inchangé', () => {
+    const etat = assure();
+    const s = saisieDe(etat);
+    const cas: Saisie[] = [
+      { ...s, profil: { ...s.profil, repartition: { ...REPARTITION_DEFAUT, diner: 50 } } },
+      { ...s, reglages: { ...s.reglages, horizonJours: 0 } },
+      { ...s, reglages: { ...s.reglages, horizonJours: 8 } },
+      { ...s, reglages: { ...s.reglages, heureNotification: '25:00' } },
+      { ...s, reglages: { ...s.reglages, fuseau: 'Mars/Olympus' } },
+      { ...s, profil: { ...s.profil, cibleManuelleKcal: 1000 } },
+      { ...s, preferences: { ...s.preferences, restes: { ...s.preferences.restes, portionsParCuisson: 5 } } },
+    ];
+    for (const c of cas) {
+      const e = erreur(() => appliquerReglages(etat, ref, J0, c, creerRng(2)));
+      expect(e.code).toBe('reglages_invalides');
+      expect(e.details).toHaveLength(1);
+    }
+    const tout: Saisie = {
+      profil: { ...s.profil, repartition: { ...REPARTITION_DEFAUT, diner: 50 }, cibleManuelleKcal: 1000 },
+      preferences: { ...s.preferences, restes: { ...s.preferences.restes, portionsParCuisson: 5 } },
+      reglages: { ...s.reglages, horizonJours: 8, heureNotification: '25:00', fuseau: 'Mars/Olympus' },
+    };
+    const e = erreur(() => appliquerReglages(etat, ref, J0, tout, creerRng(2)));
+    expect(e.details).toHaveLength(6);
+    expect(etat).toEqual(assure());
+  });
+
+  it('budgets : jours non approvisionnés replanifiés, approvisionnés inchangés', () => {
+    const e0 = assure();
+    const etat: EtatUtilisateur = { ...e0, jours: e0.jours.map((j, i) => (i === 0 ? { ...j, approvisionne: true } : j)) };
+    const s = saisieDe(etat);
+    const bas = { petit_dejeuner: 0.5, dejeuner: 1, collation: 0.3, diner: 1 };
+    const r = appliquerReglages(etat, ref, J0, { ...s, profil: { ...s.profil, budgets: bas } }, creerRng(3));
+    expect(r.etat.profil.budgets).toEqual(bas);
+    expect(r.etat.jours[0]!.plan).toBe(etat.jours[0]!.plan);
+    expect(r.etat.jours.slice(1).some((j, i) => j.plan !== etat.jours[i + 1]!.plan)).toBe(true);
+  });
+
+  it('goûts seuls : jours inchangés', () => {
+    const etat = assure();
+    const s = saisieDe(etat);
+    const r = appliquerReglages(etat, ref, J0, { ...s, preferences: { ...s.preferences, ingredientsAimes: ['riz'], varieteJours: 5 } }, creerRng(3));
+    expect(r.etat.preferences.varieteJours).toBe(5);
+    expect(r.etat.jours).toEqual(etat.jours);
+    r.etat.jours.forEach((j, i) => expect(j).toBe(etat.jours[i]));
+  });
+
+  it('horizon plus long : les jours manquants sont planifiés', () => {
+    const etat = assure();
+    const s = saisieDe(etat);
+    const r = appliquerReglages(etat, ref, J0, { ...s, reglages: { ...s.reglages, horizonJours: 6 } }, creerRng(3));
+    expect(r.etat.jours).toHaveLength(6);
+  });
+});
+
+describe('enregistrerRetour', () => {
+  it('retour like : seul le retour est ajouté', () => {
+    const etat = assure();
+    const id = etat.jours[1]!.plan.repas[0]!.recetteId;
+    const r = enregistrerRetour(etat, ref, J0, { recetteId: id, type: 'like' }, creerRng(1));
+    expect(r.etat.retours).toEqual([{ recetteId: id, date: J0, type: 'like' }]);
+    expect(r.etat.jours).toEqual(etat.jours);
+  });
+
+  it('recette inconnue', () => {
+    expect(erreur(() => enregistrerRetour(assure(), ref, J0, { recetteId: 'nope', type: 'like' }, creerRng(1))).code).toBe('requete_invalide');
+  });
+
+  it('retour exclusion : la recette disparaît des jours à venir', () => {
+    const etat = assure();
+    const id = etat.jours[1]!.plan.repas.find((m) => m.origine === 'cuisine')!.recetteId;
+    const r = enregistrerRetour(etat, ref, J0, { recetteId: id, type: 'exclusion' }, creerRng(4));
+    expect(r.etat.retours.at(-1)).toEqual({ recetteId: id, date: J0, type: 'exclusion' });
+    for (const j of r.etat.jours.filter((x) => !x.approvisionne)) {
+      expect(j.plan.repas.some((m) => m.recetteId === id && m.statut === 'prevu')).toBe(false);
+    }
+  });
+});

@@ -1,0 +1,117 @@
+import { AJUSTEMENTS_VIDES, ajouterJours, ciblesRepas, creerRng, verifierHorizon } from '@cuisine/core';
+import type { Creneau, RepasPlanifie } from '@cuisine/core';
+import { describe, expect, it } from 'vitest';
+import { assurerHorizon, autreChose, changerStatut, figerRepasPasses, horizonEtHistorique, regenerer } from '../src/cas-plan.ts';
+import { ErreurMetier } from '../src/etat.ts';
+import type { EtatUtilisateur } from '../src/etat.ts';
+import { etatVide, referenceReelle } from './donnees.ts';
+
+const J0 = '2026-12-07';
+const ref = referenceReelle();
+const assure = (): EtatUtilisateur => assurerHorizon(etatVide(), ref, J0, creerRng(11)).etat;
+const jour = (e: EtatUtilisateur, d = J0) => e.jours.find((j) => j.date === d)!;
+const repas = (e: EtatUtilisateur, c: Creneau, d = J0): RepasPlanifie | undefined => jour(e, d).plan.repas.find((m) => m.creneau === c);
+const verifier = (e: EtatUtilisateur): string[] => {
+  const { h, historique } = horizonEtHistorique(e, J0);
+  return verifierHorizon(h, historique);
+};
+const code = (f: () => unknown): string | undefined => {
+  try { f(); } catch (e) { return e instanceof ErreurMetier ? e.code : 'autre'; }
+  return undefined;
+};
+const kcal = (e: EtatUtilisateur, c: Creneau): number => repas(e, c)?.nutriments.kcal ?? 0;
+
+describe('autreChose', () => {
+  it('remplace le repas', () => {
+    const etat = assure();
+    const avant = repas(etat, 'diner')!;
+    const r = autreChose(etat, ref, J0, J0, 'diner', creerRng(5));
+    expect(repas(r.etat, 'diner')!.recetteId).not.toBe(avant.recetteId);
+    expect(verifier(r.etat)).toEqual([]);
+    expect(r.etat.retours.at(-1)).toEqual({ recetteId: avant.recetteId, date: J0, type: 'autre_chose' });
+  });
+
+  it('critère 7 : moins d\'une seconde, journée dans les tolérances', () => {
+    const etat = assure();
+    const t0 = performance.now();
+    const r = autreChose(etat, ref, J0, J0, 'dejeuner', creerRng(6));
+    const duree = performance.now() - t0;
+    expect(duree, `${duree.toFixed(0)} ms`).toBeLessThan(1000);
+    const j = jour(r.etat);
+    const total = j.plan.repas.reduce((s, m) => s + m.nutriments.kcal, 0);
+    const cible = j.plan.cibles.cibleJourKcal;
+    const signale = j.plan.avertissements.some((a) => a.startsWith('journee_')) || j.plan.relachements.length > 0;
+    expect(Math.abs(total - cible) <= 0.05 * cible || signale, `${total} vs ${cible}`).toBe(true);
+  });
+
+  it('jour passé et jour hors horizon', () => {
+    const etat = assure();
+    expect(code(() => autreChose(etat, ref, J0, '2026-12-06', 'diner', creerRng(1)))).toBe('jour_passe');
+    expect(code(() => autreChose(etat, ref, J0, '2026-12-20', 'diner', creerRng(1)))).toBe('jour_hors_horizon');
+    expect(code(() => regenerer(etat, ref, J0, '2026-12-06', creerRng(1)))).toBe('jour_passe');
+    expect(code(() => changerStatut(etat, ref, J0, '2026-12-20', 'diner', 'desactive', undefined, creerRng(1)))).toBe('jour_hors_horizon');
+  });
+
+  it('créneau sans repas', () => {
+    const etat = assure();
+    const sans = changerStatut(etat, ref, J0, J0, 'petit_dejeuner', 'desactive', undefined, creerRng(1)).etat;
+    const cren = (['petit_dejeuner', 'dejeuner', 'collation', 'diner'] as Creneau[]).find((c) => !repas(sans, c));
+    if (cren) expect(code(() => autreChose(sans, ref, J0, J0, cren, creerRng(1)))).toBe('repas_absent');
+  });
+
+  it('repas mangé non modifiable', () => {
+    const etat = figerRepasPasses(assure(), new Date('2026-12-07T13:00:00Z'));
+    const r = autreChose(etat, ref, J0, J0, 'petit_dejeuner', creerRng(1));
+    expect(r.avertissements).toContain('repas_non_modifiable:petit_dejeuner');
+    expect(r.etat).toEqual(etat);
+  });
+});
+
+describe('changerStatut', () => {
+  it('critère 8 : déjeuner mangé ailleurs à 900 kcal', () => {
+    const etat = figerRepasPasses(assure(), new Date('2026-12-07T13:00:00Z'));
+    expect(repas(etat, 'dejeuner')!.statut).toBe('mange');
+    const r = changerStatut(etat, ref, J0, J0, 'dejeuner', 'mange_ailleurs', 900, creerRng(7));
+    expect(jour(r.etat).ajustements.mangeAilleurs).toEqual({ dejeuner: 900 });
+    expect(repas(r.etat, 'dejeuner')!.statut).toBe('mange_ailleurs');
+    const normal = ciblesRepas(2760, r.etat.profil.repartition, AJUSTEMENTS_VIDES).cibles;
+    expect(kcal(r.etat, 'collation')).toBeGreaterThanOrEqual(0.7 * (normal.collation ?? 0));
+    expect(kcal(r.etat, 'diner')).toBeGreaterThanOrEqual(0.7 * (normal.diner ?? 0));
+    const total = kcal(r.etat, 'petit_dejeuner') + 900 + kcal(r.etat, 'collation') + kcal(r.etat, 'diner');
+    const signale = jour(r.etat).plan.avertissements.some((a) => a.startsWith('journee_depassee') || a.startsWith('journee_allegee'));
+    expect(Math.abs(total - 2760) <= 0.05 * 2760 || signale, `${total}`).toBe(true);
+    expect(verifier(r.etat)).toEqual([]);
+  });
+
+  it('critère 8 : petit-déjeuner sauté', () => {
+    const r = changerStatut(assure(), ref, J0, J0, 'petit_dejeuner', 'desactive', undefined, creerRng(8));
+    const j = jour(r.etat);
+    expect(j.ajustements.desactives).toEqual(['petit_dejeuner']);
+    const actifs = j.plan.repas.filter((m) => m.statut !== 'desactive');
+    const total = actifs.reduce((s, m) => s + m.nutriments.kcal, 0);
+    // plafond de 45 % de la journée : tolérance de ±10 % du repas incluse (§5), les repas imposés n'ont pas de cible
+    for (const m of actifs) expect(m.nutriments.kcal / j.plan.cibles.cibleJourKcal, m.creneau).toBeLessThanOrEqual(0.45 * 1.1);
+    expect(Math.max(...Object.values(j.plan.cibles.cibles)) / j.plan.cibles.cibleJourKcal).toBeLessThanOrEqual(0.45);
+    expect(Math.abs(total - 2760), `${total}`).toBeLessThanOrEqual(0.05 * 2760);
+    expect(repas(r.etat, 'dejeuner')!.accompagnement).toBeDefined();
+    expect(verifier(r.etat)).toEqual([]);
+  });
+
+  it('remettre mangé retire les ajustements', () => {
+    const e1 = changerStatut(assure(), ref, J0, J0, 'diner', 'desactive', undefined, creerRng(2)).etat;
+    const e2 = changerStatut(e1, ref, J0, J0, 'diner', 'mange', undefined, creerRng(2)).etat;
+    expect(jour(e2).ajustements.desactives).toEqual([]);
+    expect(repas(e2, 'diner')!.statut).toBe('mange');
+  });
+});
+
+describe('regenerer', () => {
+  it('change toutes les recettes cuisinées prévues du jour', () => {
+    const etat = assure();
+    const avant = jour(etat).plan.repas.filter((m) => m.origine === 'cuisine' && m.statut === 'prevu');
+    const r = regenerer(etat, ref, J0, J0, creerRng(9));
+    for (const m of avant) expect(repas(r.etat, m.creneau)!.recetteId, m.creneau).not.toBe(m.recetteId);
+    expect(verifier(r.etat)).toEqual([]);
+    expect(ajouterJours(J0, 0)).toBe(J0);
+  });
+});

@@ -1,9 +1,12 @@
 import {
-  AJUSTEMENTS_VIDES, ajouterJours, construireModeleGout, garderJoursInchanges, planifierHorizon,
+  AJUSTEMENTS_VIDES, CRENEAUX, ajouterJours, changerStatutRepas, construireModeleGout, garderJoursInchanges, planifierHorizon,
+  reajusterJourDansHorizon, regenererJourDansHorizon, remplacerDansHorizon,
 } from '@cuisine/core';
-import type { ContextePlan, PlanHorizon, Preparation, RepasPlanifie } from '@cuisine/core';
+import type {
+  AjustementsJour, ContextePlan, Creneau, OptionsEdition, PlanHorizon, Preparation, RepasPlanifie, ResultatEdition,
+} from '@cuisine/core';
 import { egalProfond } from './canonique.ts';
-import { FENETRE_HISTORIQUE_JOURS } from './etat.ts';
+import { ErreurMetier, FENETRE_HISTORIQUE_JOURS } from './etat.ts';
 import type { EtatUtilisateur, JourStocke, Reference, Resultat } from './etat.ts';
 import { dateLocale, heureLocale } from './temps.ts';
 
@@ -83,4 +86,101 @@ export function assurerHorizon(etat: EtatUtilisateur, ref: Reference, aujourdhui
     etat: { ...etat, jours, preparations: [...anciennes, ...plan.preparations] },
     avertissements: plan.avertissements ?? [], achatsEnPlus: [],
   };
+}
+
+/** Options du cœur tirées de l'état (ajustements, jours approvisionnés, ingrédients déjà achetés). */
+export function optionsEdition(etat: EtatUtilisateur): OptionsEdition {
+  return {
+    ajustementsParDate: Object.fromEntries(etat.jours.map((j) => [j.date, j.ajustements])),
+    joursApprovisionnes: new Set(etat.jours.filter((j) => j.approvisionne).map((j) => j.date)),
+    ingredientsAchetes: new Set(etat.ingredientsAchetes),
+  };
+}
+
+/** Reporte un horizon édité dans l'état : jours inchangés gardés tels quels, préparations remplacées. */
+export function reporterHorizon(
+  etat: EtatUtilisateur, h: PlanHorizon, ajustements: Readonly<Record<string, AjustementsJour>> = {},
+): EtatUtilisateur {
+  const plans = new Map(h.jours.map((p) => [p.date, p]));
+  const jours = etat.jours.map((j): JourStocke => {
+    const plan = plans.get(j.date);
+    const aj = ajustements[j.date] ?? j.ajustements;
+    return plan && (!egalProfond(plan, j.plan) || aj !== j.ajustements) ? { ...j, plan, ajustements: aj } : j;
+  });
+  const preparations = egalProfond(h.preparations, etat.preparations) ? etat.preparations : h.preparations;
+  return { ...etat, jours, preparations };
+}
+
+const unique = <T>(a: readonly T[], b: readonly T[]): T[] => [...a, ...b.filter((x) => !a.includes(x))];
+
+/** Contrôles communs : jour non passé, dans l'horizon, créneau présent (si donné). */
+function preparerAction(etat: EtatUtilisateur, aujourdhui: string, date: string, creneau?: Creneau): ReturnType<typeof horizonEtHistorique> {
+  if (date < aujourdhui) throw new ErreurMetier('jour_passe');
+  const eh = horizonEtHistorique(etat, aujourdhui);
+  const jour = eh.h.jours.find((j) => j.date === date);
+  if (!jour) throw new ErreurMetier('jour_hors_horizon');
+  if (creneau && !jour.repas.some((m) => m.creneau === creneau)) throw new ErreurMetier('repas_absent');
+  return eh;
+}
+
+function conclure(etat: EtatUtilisateur, r: ResultatEdition, ajustements?: Record<string, AjustementsJour>): Resultat {
+  return { etat: reporterHorizon(etat, r.horizon, ajustements), avertissements: r.avertissements, achatsEnPlus: r.achatsEnPlus };
+}
+
+/** « Autre chose » (§4.3) : remplace un repas prévu et note le plat comme écarté. */
+export function autreChose(
+  etat: EtatUtilisateur, ref: Reference, aujourdhui: string, date: string, creneau: Creneau, rng: () => number,
+): Resultat {
+  const { h, historique } = preparerAction(etat, aujourdhui, date, creneau);
+  const ancien = h.jours.find((j) => j.date === date)?.repas.find((m) => m.creneau === creneau);
+  const r = remplacerDansHorizon(contexte(etat, ref, rng), h, date, creneau, historique, optionsEdition(etat));
+  const res = conclure(etat, r);
+  if (r.horizon === h || !ancien) return res; // repas non modifiable ou rien ne convient : rien n'est écrit
+  return { ...res, etat: { ...res.etat, retours: [...res.etat.retours, { recetteId: ancien.recetteId, date: aujourdhui, type: 'autre_chose' }] } };
+}
+
+/** « Régénérer » (§4.3) : replanifie les repas cuisinés prévus du jour. */
+export function regenerer(etat: EtatUtilisateur, ref: Reference, aujourdhui: string, date: string, rng: () => number): Resultat {
+  const { h, historique } = preparerAction(etat, aujourdhui, date);
+  return conclure(etat, regenererJourDansHorizon(contexte(etat, ref, rng), h, date, historique, optionsEdition(etat)));
+}
+
+const sans = (cs: readonly Creneau[], c: Creneau): Creneau[] => cs.filter((x) => x !== c);
+
+/** Mangé / mangé ailleurs / désactivé (§4.4) : le reste du jour est rééquilibré, puis les repas hors ±10 % remplacés. */
+export function changerStatut(
+  etat: EtatUtilisateur, ref: Reference, aujourdhui: string, date: string, creneau: Creneau,
+  statut: 'mange' | 'mange_ailleurs' | 'desactive', kcal: number | null | undefined, rng: () => number,
+): Resultat {
+  const { h, historique } = preparerAction(etat, aujourdhui, date, creneau);
+  const ancien = (etat.jours.find((j) => j.date === date) as JourStocke).ajustements;
+  const { [creneau]: _retire, ...autres } = ancien.mangeAilleurs;
+  const aj: AjustementsJour = {
+    ...ancien,
+    desactives: statut === 'desactive' ? unique(ancien.desactives, [creneau]) : sans(ancien.desactives, creneau),
+    mangeAilleurs: statut === 'mange_ailleurs' ? { ...autres, [creneau]: kcal ?? null } : autres,
+  };
+  const ajustementsParDate = { ...optionsEdition(etat).ajustementsParDate, [date]: aj };
+  const options: OptionsEdition = { ...optionsEdition(etat), ajustementsParDate };
+  const ctx = contexte(etat, ref, rng);
+
+  let courant = h;
+  let achats: string[] = [];
+  let avertissements: string[] = [];
+  const cumuler = (r: ResultatEdition): void => {
+    courant = r.horizon;
+    achats = unique(achats, r.achatsEnPlus);
+    avertissements = [...avertissements, ...r.avertissements];
+  };
+  cumuler(changerStatutRepas(ctx, courant, date, creneau, statut, historique, options));
+  cumuler(reajusterJourDansHorizon(ctx, courant, date, historique, options));
+  for (const c of CRENEAUX) {
+    const jour = courant.jours.find((j) => j.date === date);
+    const m = jour?.repas.find((x) => x.creneau === c);
+    const cible = jour?.cibles.cibles[c];
+    if (m && m.statut === 'prevu' && cible !== undefined && Math.abs(m.nutriments.kcal - cible) > 0.1 * cible) {
+      cumuler(remplacerDansHorizon(ctx, courant, date, c, historique, options));
+    }
+  }
+  return conclure(etat, { horizon: courant, achatsEnPlus: achats, avertissements }, { [date]: aj });
 }
