@@ -554,7 +554,7 @@ Choix du concepteur, pour le plan 2 :
   - Par jour : le plan, ses ajustements (repas sautés, mangés ailleurs) et l'indicateur « approvisionné ».
   - Le modèle de goût n'est pas stocké : il se reconstruit à partir des retours.
 - **Fenêtres :** l'état chargé couvre les 14 jours passés (variété, restes) et les jours planifiés à venir.
-- **Repas passés :** à chaque appel, un repas encore « prévu » dont l'heure est passée devient « mangé ». Il n'est plus jamais modifié par « Autre chose » ou « Régénérer ». On peut encore le déclarer « mangé ailleurs ».
+- **Repas passés :** à chaque appel, un repas encore « prévu » devient « mangé » une heure après son heure habituelle (décidé le 03/12). On peut ainsi encore remplacer le petit-déjeuner juste après la notification du matin. Un repas passé n'est plus jamais modifié par « Autre chose » ou « Régénérer », mais on peut encore le déclarer « mangé ailleurs ».
 - **Une seule fonction serveur** (`cuisine`) :
   - appelée par l'appli avec le jeton de l'utilisateur, qui passe par la sécurité par ligne (RLS) ;
   - appelée par les tâches planifiées avec un jeton gardé dans le coffre-fort de la base (Vault).
