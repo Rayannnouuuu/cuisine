@@ -193,18 +193,21 @@ describe('clés VAPID', () => {
 })
 
 describe('appeler_fonction', () => {
-  it('sans URL : null et aucun appel ; avec URL : un appel authentifié', async () => {
+  it('sans URL : null et aucun appel ; avec URL : un appel authentifié, délai de 30 s', async () => {
     expect((await db.query<{ r: unknown }>(`select prive.appeler_fonction('nuit') as r`)).rows[0]!.r).toBeNull()
     expect((await db.query('select 1 from net.appels')).rows).toHaveLength(0)
     await db.query(`select vault.create_secret('https://f.exemple.test/functions/v1/cuisine', 'url_fonction_cuisine')`)
     const id = (await db.query<{ r: string | null }>(`select prive.appeler_fonction('nuit') as r`)).rows[0]!.r
     expect(id).not.toBeNull()
-    const lignes = (await db.query<{ url: string; headers: Record<string, string>; body: unknown }>('select url, headers, body from net.appels')).rows
+    const lignes = (await db.query<{ url: string; headers: Record<string, string>; body: unknown; timeout_milliseconds: number }>(
+      'select url, headers, body, timeout_milliseconds from net.appels')).rows
     expect(lignes).toHaveLength(1)
     expect(lignes[0]!.url).toBe('https://f.exemple.test/functions/v1/cuisine')
     expect(lignes[0]!.headers['x-jeton-taches']).toBe(await jeton())
     expect(lignes[0]!.headers['Content-Type']).toBe('application/json')
     expect(lignes[0]!.body).toEqual({ action: 'nuit' })
+    // M-1 : la fonction peut dépasser les 5 s par défaut de pg_net (planification de la nuit, envois du matin)
+    expect(lignes[0]!.timeout_milliseconds).toBe(30000)
   })
 })
 

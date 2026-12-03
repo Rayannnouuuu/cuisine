@@ -77,7 +77,8 @@ create table net.appels (
   id bigserial primary key,
   url text,
   body jsonb,
-  headers jsonb
+  headers jsonb,
+  timeout_milliseconds int
 );
 create function net.http_post(
   url text,
@@ -88,5 +89,5 @@ create function net.http_post(
 ) returns bigint
 language sql
 as $$
-  insert into net.appels (url, body, headers) values (url, body, headers) returning id
+  insert into net.appels (url, body, headers, timeout_milliseconds) values (url, body, headers, timeout_milliseconds) returning id
 $$;

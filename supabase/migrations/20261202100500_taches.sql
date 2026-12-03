@@ -96,7 +96,8 @@ as $$
   delete from public.abonnement_push where utilisateur_id = p_utilisateur and endpoint = p_endpoint
 $$;
 
--- Appelée par pg_cron (rôle postgres) : joint la fonction cuisine avec le jeton.
+-- Appelée par pg_cron (rôle postgres) : joint la fonction cuisine avec le jeton. Délai de 30 s : la nuit planifie
+-- l'horizon et le matin envoie les notifications, ce qui peut dépasser les 5 s par défaut de pg_net.
 create or replace function prive.appeler_fonction(p_action text) returns bigint
 language plpgsql security definer set search_path = ''
 as $$
@@ -112,7 +113,8 @@ begin
   return net.http_post(
     v_url,
     body := jsonb_build_object('action', p_action),
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-jeton-taches', v_jeton)
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-jeton-taches', v_jeton),
+    timeout_milliseconds := 30000
   );
 end;
 $$;
