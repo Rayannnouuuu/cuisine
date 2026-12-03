@@ -3,13 +3,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  AJUSTEMENTS_VIDES, GOUT_VIDE, ajouterJours, besoinCalorique, chargerIngredients, ciblesRepas, creerRng, estAutorisee, planifierHorizon, recalculerApresReglages,
-  verifierHorizon,
+  AJUSTEMENTS_VIDES, GOUT_VIDE, ajouterJours, besoinCalorique, changerStatutRepas, chargerIngredients, ciblesRepas, creerRng,
+  estAutorisee, planifierHorizon, recalculerApresReglages, verifierHorizon,
 } from '../src/index.ts';
 import { avecAccompagnement } from '../src/accompagnement.ts';
 import { PREFS_A, PROFIL_A } from '../../../scripts/profils.ts';
 import type {
-  Accompagnement, ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, PlanHorizon, Recette, RepasPlanifie,
+  Accompagnement, ChangementReglages, ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, PlanHorizon, Recette,
+  RepasPlanifie,
 } from '../src/index.ts';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data');
@@ -187,5 +188,33 @@ describe('recalculerApresReglages : accompagnement devenu interdit (C10)', () =>
     }
     expect(jour(res.horizon, J1).repas.find((x) => x.creneau === 'diner')?.recetteId).toBe(diner.recetteId);
     expect(verifierHorizon(res.horizon)).toEqual([]);
+  });
+});
+
+describe('recalculerApresReglages : reste non prévu d\'un lot replanifié (I-1)', () => {
+  // Aucun jour approvisionné : la cuisson, prévue, est replanifiée ; son lot n'est donc pas gardé.
+  const sansAppro = { joursApprovisionnes: new Set<string>() };
+  const ctx = ctxDe();
+  const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+  const reste = tous(h).find((m) => m.origine === 'reste' && m.date > J1) as RepasPlanifie;
+  const ajustementsParDate = { [reste.date]: { ...AJUSTEMENTS_VIDES, mangeAilleurs: { [reste.creneau]: null } } };
+  const ailleurs = changerStatutRepas(ctx, h, reste.date, reste.creneau, 'mange_ailleurs', [], { ajustementsParDate }).horizon;
+
+  it('prérequis : un reste après J1, dont la cuisson est prévue dans l\'horizon', () => {
+    expect(reste).toBeDefined();
+    expect(tous(h).find((m) => m.preparationId === reste.preparationId && m.origine === 'cuisine')?.statut).toBe('prevu');
+    expect(jour(ailleurs, reste.date).repas.find((m) => m.creneau === reste.creneau)?.statut).toBe('mange_ailleurs');
+  });
+
+  const cas: [ChangementReglages, ContextePlan][] = [
+    ['exclusions', ctxDe({ exclues: [FAMILLE] })], ['cibles', ctxDe({ poidsKg: 90 })], ['budgets', ctxDe({ budget: 3 })],
+  ];
+  it.each(cas)('%s : le jour garde ses 4 repas, le reste garde son statut, horizon cohérent', (changement, nouveau) => {
+    const r = recalculerApresReglages(nouveau, ailleurs, [], [changement], { ...sansAppro, ajustementsParDate });
+    const j = jour(r.horizon, reste.date);
+    expect(j.repas.map((m) => m.creneau)).toEqual(['petit_dejeuner', 'dejeuner', 'collation', 'diner']);
+    const m = j.repas.find((x) => x.creneau === reste.creneau);
+    expect(m).toMatchObject({ recetteId: reste.recetteId, statut: 'mange_ailleurs', facteur: reste.facteur });
+    expect(verifierHorizon(r.horizon)).toEqual([]);
   });
 });

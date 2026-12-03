@@ -95,7 +95,8 @@ interface Lot {
  * - Chaque nouvelle cuisson place ses portions sur les jours suivants, déjeuners emportés d'abord.
  * Préparations renvoyées : celles d'entrée encore portées par une cuisson des conserves ou de l'historique, facteurs
  * recalculés sur leurs portions présentes, puis les nouvelles, aux identifiants uniques. Un reste conservé dont la
- * préparation n'est pas gardée est écarté et son créneau replanifié, sauf sur un jour approvisionné.
+ * préparation n'est pas gardée est écarté et son créneau replanifié, sauf sur un jour approvisionné ; non prévu, il
+ * reste en place comme repas autonome (origine `cuisine`, sans préparation), comme dans reaffecter (I-1).
  * Avertissements (M-c) : `portions_achetees_perdues:<id>:<n>` quand une préparation gardée d'un lot engagé (cuisson
  * sur un jour approvisionné, mangée ou dans l'historique : ses portions sont achetées) perd n portions faute de place.
  */
@@ -110,7 +111,12 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
   }
   const gardees = new Map<string, Preparation>();
   for (const p of e.preparations) if (cuissons.has(p.id) && !gardees.has(p.id)) gardees.set(p.id, p);
-  const conserves = e.conserves.filter((m) => m.origine !== 'reste' || appro.has(m.date) || gardees.has(m.preparationId ?? ''));
+  // Un reste non prévu (mangé, mangé ailleurs, désactivé) d'un lot non gardé reste en place, détaché (comme reaffecter) :
+  // son créneau, que les ajustements du jour ferment souvent, ne serait jamais replanifié.
+  const conserves = e.conserves.flatMap((m): RepasPlanifie[] => {
+    if (m.origine !== 'reste' || appro.has(m.date) || gardees.has(m.preparationId ?? '')) return [m];
+    return m.statut === 'prevu' ? [] : [{ ...sansPreparation(m), origine: 'cuisine' }];
+  });
   const pris = new Set(gardees.keys());
   const places = new Map<string, RepasPlanifie[]>();
   const placer = (p: RepasPlanifie): void => { places.set(p.date, [...(places.get(p.date) ?? []), p]); };
