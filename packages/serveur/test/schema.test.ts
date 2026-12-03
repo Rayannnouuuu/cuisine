@@ -25,6 +25,24 @@ const insertions: Record<string, (u: string, liste: string) => string> = {
   abonnement_push: (u) =>
     `insert into public.abonnement_push (utilisateur_id, endpoint, p256dh, auth) values ('${u}', 'https://push.test/${u}', 'k', 'a')`,
 }
+// Mêmes insertions avec des clés neuves : n'échouent que par la RLS, jamais par collision.
+const LISTE_NEUVE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const neuves: Record<string, (u: string, liste: string) => string> = {
+  profil: (u) => `insert into public.profil (utilisateur_id) values ('${u}') on conflict do nothing`,
+  plan_jour: (u) =>
+    `insert into public.plan_jour (utilisateur_id, date, plan, ajustements) values ('${u}', '2027-01-01', '{}', '{}')`,
+  preparation: (u) =>
+    `insert into public.preparation (utilisateur_id, id, donnees) values ('${u}', 'neuve', '{}')`,
+  retour: insertions.retour!,
+  prix_utilisateur: (u) =>
+    `insert into public.prix_utilisateur (utilisateur_id, ingredient_id, prix) values ('${u}', 'ing2', 2)`,
+  liste_courses: (u) =>
+    `insert into public.liste_courses (id, utilisateur_id, du, au, faite_le) values ('${LISTE_NEUVE}', '${u}', '2027-01-01', '2027-01-02', now())`,
+  article_coche: (u, l) =>
+    `insert into public.article_coche (utilisateur_id, liste_id, ingredient_id) values ('${u}', '${l}', 'ing2')`,
+  abonnement_push: (u) =>
+    `insert into public.abonnement_push (utilisateur_id, endpoint, p256dh, auth) values ('${u}', 'https://push.test/neuf', 'k', 'a')`,
+}
 const tablesUtilisateur = Object.keys(insertions)
 const tablesReference = ['ingredient', 'recette', 'accompagnement']
 
@@ -33,7 +51,7 @@ async function deuxUtilisateurs(db: PGlite) {
   await db.exec('alter table auth.users disable trigger un_seul_compte')
   await creerUtilisateur(db, A)
   await creerUtilisateur(db, B)
-  await db.exec(`insert into public.ingredient (id, donnees) values ('ing1', '{}')`)
+  await db.exec(`insert into public.ingredient (id, donnees) values ('ing1', '{}'), ('ing2', '{}')`)
 }
 
 async function insererTout(db: PGlite) {
@@ -66,8 +84,65 @@ describe('schéma', () => {
     )
     expect(n).toBe(1)
     await expect(
-      enTantQue(db, 'authenticated', A, (tx) => tx.exec(insertions[t]!(B, LISTE_B))),
-    ).rejects.toThrow(/row-level security|violates/)
+      enTantQue(db, 'authenticated', A, (tx) => tx.exec(neuves[t]!(B, LISTE_B))),
+    ).rejects.toThrow(/row-level security/)
+  })
+
+  it('profil : insertion croisée neuve refusée par la RLS (pas de collision possible)', async () => {
+    await deuxUtilisateurs(db)
+    await expect(
+      enTantQue(db, 'authenticated', A, (tx) =>
+        tx.exec(`insert into public.profil (utilisateur_id) values ('${B}')`),
+      ),
+    ).rejects.toThrow(/row-level security/)
+  })
+
+  it.each(tablesUtilisateur)('%s : TRUNCATE interdit à authenticated', async (t) => {
+    await creerUtilisateur(db, A)
+    await expect(
+      enTantQue(db, 'authenticated', A, (tx) => tx.exec(`truncate public.${t}`)),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('séquence de retour fermée à anon ; insertion propriétaire toujours possible', async () => {
+    await creerUtilisateur(db, A)
+    await expect(
+      enTantQue(db, 'anon', null, (tx) => tx.query('select last_value from public.retour_id_seq')),
+    ).rejects.toThrow(/permission denied/)
+    await enTantQue(db, 'authenticated', A, (tx) =>
+      tx.exec(`insert into public.retour (recette_id, date, type) values ('r1', '2026-12-03', 'like')`),
+    )
+  })
+
+  it('une coche ne peut pas viser la liste d\'un autre', async () => {
+    await deuxUtilisateurs(db)
+    await db.exec(insertions.liste_courses!(B, LISTE_B))
+    await expect(
+      enTantQue(db, 'authenticated', A, (tx) =>
+        tx.exec(
+          `insert into public.article_coche (utilisateur_id, liste_id, ingredient_id) values ('${A}', '${LISTE_B}', 'ing1')`,
+        ),
+      ),
+    ).rejects.toThrow(/foreign key|violates/)
+  })
+
+  it.each(tablesUtilisateur)('%s : le propriétaire insère, modifie et supprime', async (t) => {
+    await creerUtilisateur(db, A)
+    await db.exec(`insert into public.ingredient (id, donnees) values ('ing1', '{}')`)
+    const colonne: Record<string, string> = {
+      profil: "version = 1", plan_jour: "approvisionne = true", preparation: "donnees = '{\"a\":1}'",
+      retour: "recette_id = 'r2'", prix_utilisateur: "prix = 3", liste_courses: "faite_le = now()",
+      article_coche: "ingredient_id = ingredient_id", abonnement_push: "auth = 'b'",
+    }
+    await enTantQue(db, 'authenticated', A, async (tx) => {
+      // Sans utilisateur_id : la valeur par défaut auth.uid() doit passer la RLS.
+      if (t === 'article_coche') await tx.exec(insertions.liste_courses!(A, LISTE_A).replace(`'${A}', `, '').replace('utilisateur_id, ', ''))
+      await tx.exec(insertions[t]!(A, LISTE_A).replace(`'${A}', `, '').replace('utilisateur_id, ', '').replace('(utilisateur_id)', '(version)').replace(`values ('${A}')`, 'values (0)'))
+      const m = await tx.query(`update public.${t} set ${colonne[t]}`)
+      expect(m.affectedRows).toBe(1)
+      const d = await tx.query(`delete from public.${t}`)
+      expect(d.affectedRows).toBe(1)
+    })
   })
 
   it.each([...tablesUtilisateur, ...tablesReference])('anon ne lit rien dans %s', async (t) => {
@@ -105,12 +180,22 @@ describe('schéma', () => {
       await expect(
         enTantQue(db, role, null, (tx) => tx.query('select prive.un_seul_compte()')),
       ).rejects.toThrow(/permission denied/)
+      const r = await db.query<{ ok: boolean }>(
+        `select has_function_privilege('${role}', 'prive.un_seul_compte()', 'execute') as ok`,
+      )
+      expect(r.rows[0]!.ok).toBe(false)
     }
   })
 
   it('compte unique', async () => {
     await creerUtilisateur(db)
     await expect(creerUtilisateur(db)).rejects.toThrow(/compte_unique/)
+  })
+
+  it('cron.unschedule d\'un job inconnu lève une erreur', async () => {
+    await db.exec(`select cron.schedule('x', '* * * * *', 'select 1')`)
+    expect((await db.query<{ r: boolean }>(`select cron.unschedule('x') as r`)).rows[0]!.r).toBe(true)
+    await expect(db.exec(`select cron.unschedule('x')`)).rejects.toThrow(/could not find valid entry/)
   })
 
   it('suppression en cascade', async () => {

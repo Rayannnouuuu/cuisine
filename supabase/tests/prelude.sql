@@ -61,10 +61,15 @@ as $$
   returning jobid
 $$;
 create function cron.unschedule(job_name text) returns boolean
-language sql
+language plpgsql
 as $$
-  with supprime as (delete from cron.job where jobname = job_name returning 1)
-  select exists (select 1 from supprime)
+begin
+  delete from cron.job where jobname = job_name;
+  if not found then
+    raise exception 'could not find valid entry for job ''%''', job_name;
+  end if;
+  return true;
+end;
 $$;
 
 create schema net;

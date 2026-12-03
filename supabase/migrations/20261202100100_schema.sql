@@ -118,13 +118,15 @@ create policy liste_courses_proprietaire on public.liste_courses for all to auth
 revoke all on table public.liste_courses from anon;
 create index liste_courses_utilisateur_idx on public.liste_courses (utilisateur_id);
 
+alter table public.liste_courses add constraint liste_courses_id_utilisateur_cle unique (id, utilisateur_id);
 create unique index liste_courses_une_ouverte on public.liste_courses (utilisateur_id) where faite_le is null;
 
 create table public.article_coche (
   utilisateur_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  liste_id uuid not null references public.liste_courses(id) on delete cascade,
+  liste_id uuid not null,
   ingredient_id text not null,
-  primary key (liste_id, ingredient_id)
+  primary key (liste_id, ingredient_id),
+  foreign key (liste_id, utilisateur_id) references public.liste_courses (id, utilisateur_id) on delete cascade
 );
 alter table public.article_coche enable row level security;
 create policy article_coche_proprietaire on public.article_coche for all to authenticated
@@ -147,6 +149,13 @@ create policy abonnement_push_proprietaire on public.abonnement_push for all to 
   with check (utilisateur_id = (select auth.uid()));
 revoke all on table public.abonnement_push from anon;
 
+-- TRUNCATE ignore la RLS : retirer ces droits aux utilisateurs connectés.
+revoke truncate, references, trigger on table
+  public.profil, public.plan_jour, public.preparation, public.retour,
+  public.prix_utilisateur, public.liste_courses, public.article_coche, public.abonnement_push
+  from authenticated;
+revoke all on sequence public.retour_id_seq from anon, authenticated;
+
 -- Compte unique : l'application est mono-utilisateur.
 create function prive.un_seul_compte() returns trigger
 language plpgsql
@@ -154,6 +163,7 @@ security definer
 set search_path = ''
 as $$
 begin
+  perform pg_advisory_xact_lock(5120261202);
   if exists (select 1 from auth.users) then
     raise exception 'compte_unique';
   end if;
