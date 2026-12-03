@@ -30,12 +30,15 @@ create or replace function public.taches_enregistrer_cles_vapid(p_publique text,
 language plpgsql security definer set search_path = ''
 as $$
 begin
+  perform pg_catalog.pg_advisory_xact_lock(8140201);
   if exists (select 1 from vault.decrypted_secrets where name in ('vapid_publique', 'vapid_privee')) then
     return false;
   end if;
   perform vault.create_secret(p_publique, 'vapid_publique', 'Clé publique VAPID');
   perform vault.create_secret(p_privee, 'vapid_privee', 'Clé privée VAPID');
   return true;
+exception when unique_violation then
+  return false;
 end;
 $$;
 
@@ -55,15 +58,21 @@ create or replace function public.taches_notifications_dues(p_maintenant timesta
 returns table (utilisateur_id uuid, date_locale date)
 language sql security invoker set search_path = ''
 as $$
-  select p.utilisateur_id, (p_maintenant at time zone (p.reglages->>'fuseau'))::date
-  from public.profil p
-  where coalesce((p.reglages->>'notificationsActives')::boolean, false)
-    and exists (select 1 from public.abonnement_push a where a.utilisateur_id = p.utilisateur_id)
-    and (p_maintenant at time zone (p.reglages->>'fuseau'))::time >= (p.reglages->>'heureNotification')::time
-    and (p_maintenant at time zone (p.reglages->>'fuseau'))::time
-        < (p.reglages->>'heureNotification')::time + interval '1 hour'
-    and (p.derniere_notification is null
-         or p.derniere_notification < (p_maintenant at time zone (p.reglages->>'fuseau'))::date)
+  -- d = heure locale décalée de l'heure de notification : due pendant l'heure qui suit (même après minuit).
+  select c.utilisateur_id, c.d::date
+  from (
+    select p.utilisateur_id, p.derniere_notification,
+      case when (p.reglages->>'fuseau') in (select name from pg_catalog.pg_timezone_names)
+        then (p_maintenant at time zone (p.reglages->>'fuseau'))
+          - ((p.reglages->>'heureNotification')::time - time '00:00')
+      end as d
+    from public.profil p
+    where p.reglages->'notificationsActives' = 'true'::jsonb
+      and exists (select 1 from public.abonnement_push a where a.utilisateur_id = p.utilisateur_id)
+  ) c
+  where c.d is not null
+    and c.d::time < time '01:00'
+    and (c.derniere_notification is null or c.derniere_notification < c.d::date)
 $$;
 
 create or replace function public.taches_marquer_notifie(p_utilisateur uuid, p_date date) returns void
@@ -116,7 +125,7 @@ revoke all on function public.taches_notifications_dues(timestamptz) from public
 revoke all on function public.taches_marquer_notifie(uuid, date) from public, anon, authenticated;
 revoke all on function public.taches_abonnements(uuid) from public, anon, authenticated;
 revoke all on function public.taches_supprimer_abonnement(uuid, text) from public, anon, authenticated;
-revoke all on function public.cle_publique_vapid() from public, anon, authenticated;
+revoke all on function public.cle_publique_vapid() from public, anon, authenticated, service_role;
 revoke all on function prive.appeler_fonction(text) from public, anon, authenticated, service_role;
 
 grant execute on function public.taches_verifier(text) to service_role;

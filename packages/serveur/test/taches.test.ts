@@ -98,9 +98,14 @@ describe('droits', () => {
   it('appeler_fonction : non exécutable par service_role', async () => {
     await expect(en('service_role', `select prive.appeler_fonction('nuit')`)).rejects.toThrow(/permission denied/)
   })
+  it('appeler_fonction : aucun rôle n\'a le droit d\'exécuter', async () => {
+    for (const role of ['anon', 'authenticated', 'service_role'])
+      expect((await db.query<{ r: boolean }>(`select has_function_privilege($1, 'prive.appeler_fonction(text)', 'execute') as r`, [role])).rows[0]!.r).toBe(false)
+  })
   it('la clé publique : authenticated oui, anon non', async () => {
     await expect(en('authenticated', 'select public.cle_publique_vapid()')).resolves.toBeDefined()
     await expect(en('anon', 'select public.cle_publique_vapid()')).rejects.toThrow(/permission denied/)
+    await expect(en('service_role', 'select public.cle_publique_vapid()')).rejects.toThrow(/permission denied/)
   })
 })
 
@@ -122,6 +127,31 @@ describe('notifications dues', () => {
     await en('service_role', `select public.taches_marquer_notifie($1, '2026-12-07')`, [u])
     expect(await dues(u, '2026-12-07T06:32:00Z')).toBe(false)
     expect(await dues(u, '2026-12-08T06:32:00Z')).toBe(true)
+  })
+
+  it('borne basse exacte', async () => {
+    const u = await utilisateurAvecProfil()
+    expect(await dues(u, '2026-12-07T06:30:00Z')).toBe(true)
+    expect(await dues(u, '2026-12-07T06:29:59Z')).toBe(false)
+  })
+
+  it('heure à 23:30 : due avant et après minuit, une fois', async () => {
+    const u = await utilisateurAvecProfil(reglagesPar({ heureNotification: '23:30' }))
+    const date = async (i: string) =>
+      (await en<{ d: string }>('service_role', `select date_locale::text as d from public.taches_notifications_dues($1::timestamptz) where utilisateur_id = $2`, [i, u]))[0]?.d
+    expect(await date('2026-12-07T22:35:00Z')).toBe('2026-12-07')
+    expect(await date('2026-12-07T23:10:00Z')).toBe('2026-12-07')
+    expect(await date('2026-12-07T23:31:00Z')).toBeUndefined()
+    await en('service_role', `select public.taches_marquer_notifie($1, '2026-12-07')`, [u])
+    expect(await date('2026-12-07T23:10:00Z')).toBeUndefined()
+    expect(await date('2026-12-08T22:35:00Z')).toBe('2026-12-08')
+  })
+
+  it('profils invalides ignorés sans casser les autres', async () => {
+    await utilisateurAvecProfil(reglagesPar({ fuseau: 'Mars/Olympus' }))
+    await utilisateurAvecProfil(reglagesPar({ notificationsActives: 'oui' }))
+    const bon = await utilisateurAvecProfil()
+    expect(await dues(bon, '2026-12-07T06:32:00Z')).toBe(true)
   })
 
   it('sans abonnement ou désactivées : non due', async () => {
@@ -173,6 +203,7 @@ describe('appeler_fonction', () => {
     expect(lignes).toHaveLength(1)
     expect(lignes[0]!.url).toBe('https://f.exemple.test/functions/v1/cuisine')
     expect(lignes[0]!.headers['x-jeton-taches']).toBe(await jeton())
+    expect(lignes[0]!.headers['Content-Type']).toBe('application/json')
     expect(lignes[0]!.body).toEqual({ action: 'nuit' })
   })
 })
@@ -186,6 +217,8 @@ describe('cron', () => {
       ['cuisine-nuit-1', '0 20 * * *'],
       ['cuisine-nuit-2', '0 2 * * *'],
     ])
+    expect(r.rows[1]!.command).toBe(`select prive.appeler_fonction('nuit')`)
+    expect(r.rows[2]!.command).toBe(`select prive.appeler_fonction('nuit')`)
     expect(r.rows[0]!.command).toContain(`prive.appeler_fonction('matin')`)
     expect(r.rows[0]!.command).toContain('public.taches_notifications_dues(now())')
   })
