@@ -6,6 +6,7 @@ import {
   AJUSTEMENTS_VIDES, GOUT_VIDE, ajouterJours, besoinCalorique, chargerIngredients, ciblesRepas, creerRng, estAutorisee, planifierHorizon, recalculerApresReglages,
   verifierHorizon,
 } from '../src/index.ts';
+import { avecAccompagnement } from '../src/accompagnement.ts';
 import { PREFS_A, PROFIL_A } from '../../../scripts/profils.ts';
 import type {
   Accompagnement, ContextePlan, ExtraitCiqual, Ingredient, IngredientSource, PlanHorizon, Recette, RepasPlanifie,
@@ -24,13 +25,16 @@ const FAMILLE = 'soja';
 const J1 = '2026-12-07';
 const DATES = [0, 1, 2, 3].map((i) => ajouterJours(J1, i));
 const APPRO = new Set([J1]);
-const ctxDe = (o: Partial<ContextePlan> & { poidsKg?: number; budget?: number; exclues?: string[] } = {}): ContextePlan => ({
+const ctxDe = (o: Partial<ContextePlan> & { poidsKg?: number; budget?: number; exclues?: string[]; ingredientsExclus?: string[] } = {}): ContextePlan => ({
   profil: {
     ...PROFIL_A, poidsKg: o.poidsKg ?? PROFIL_A.poidsKg,
     budgets: o.budget === undefined ? PROFIL_A.budgets
       : { petit_dejeuner: o.budget, dejeuner: o.budget, collation: o.budget, diner: o.budget },
   },
-  preferences: { ...PREFS_A, famillesExclues: [...PREFS_A.famillesExclues, ...(o.exclues ?? [])] },
+  preferences: {
+    ...PREFS_A, famillesExclues: [...PREFS_A.famillesExclues, ...(o.exclues ?? [])],
+    ingredientsExclus: o.ingredientsExclus ?? [],
+  },
   recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(7), accompagnements, ...(o.gout ? { gout: o.gout } : {}),
 });
 const tous = (h: PlanHorizon): RepasPlanifie[] => h.jours.flatMap((j) => j.repas);
@@ -131,5 +135,57 @@ describe('recalculerApresReglages (§4.4)', () => {
     const r = recalculerApresReglages(ctx, ailleurs, [], ['exclusions'], options);
     expect(jour(r.horizon, J1).repas.find((m) => m.creneau === cible.creneau)).toEqual({ ...cible, statut: 'mange_ailleurs' });
     expect(estAutorisee(parId.get(cible.recetteId) as Recette, cible.creneau, J1, ctx.preferences, ingredients, GOUT_VIDE).ok).toBe(false);
+  });
+  it('exclusions + cibles ensemble : repas interdits remplacés, autres repas prévus réajustés', () => {
+    const ctx = ctxDe({ exclues: [FAMILLE], poidsKg: 90 });
+    const r = recalculerApresReglages(ctx, h, [], ['exclusions', 'cibles'], options);
+    const avant = jour(h, J1).repas;
+    const apres = jour(r.horizon, J1).repas;
+    expect(apres.some(contientFamille)).toBe(false);
+    for (const m of avant) {
+      const n = apres.find((x) => x.creneau === m.creneau) as RepasPlanifie;
+      if (contientFamille(m)) expect(n.recetteId).not.toBe(m.recetteId);
+      else {
+        expect(n.recetteId).toBe(m.recetteId);
+        expect(n.facteur).not.toBe(m.facteur);
+      }
+    }
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+  });
+
+  it('C2/C11 : les avertissements de planifierHorizon sont repris, avant ceux des remplacements', () => {
+    const ctx = ctxDe({ budget: 0.3, exclues: [FAMILLE] });
+    const r = recalculerApresReglages(ctx, h, [], ['budgets', 'exclusions'], options);
+    const venus = r.horizon.avertissements ?? [];
+    expect(venus.some((a) => a.startsWith('portions_achetees_perdues:'))).toBe(true);
+    expect(r.avertissements.slice(0, venus.length)).toEqual(venus);
+  });
+});
+
+describe('recalculerApresReglages : accompagnement devenu interdit (C10)', () => {
+  const appro = new Set([J1]);
+  const POMME = 'pomme';
+  let h: PlanHorizon;
+  beforeAll(() => {
+    const ctx = ctxDe();
+    const base = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+    const a = accompagnements.find((x) => x.ingredientId === POMME) as Accompagnement;
+    h = {
+      ...base, jours: base.jours.map((j) => (j.date !== J1 ? j : {
+        ...j, repas: j.repas.map((m) => (m.creneau === 'diner' ? avecAccompagnement(ctx, m, a, a.pasMin) : m)),
+      })),
+    };
+  });
+
+  it('un accompagnement exclu est reconstruit, la recette reste', () => {
+    const diner = jour(h, J1).repas.find((m) => m.creneau === 'diner') as RepasPlanifie;
+    expect(diner.accompagnement?.ingredientId).toBe(POMME);
+    expect((parId.get(diner.recetteId) as Recette).lignes.some((l) => l.ingredientId === POMME)).toBe(false);
+    const res = recalculerApresReglages(ctxDe({ ingredientsExclus: [POMME] }), h, [], ['exclusions'], { joursApprovisionnes: appro });
+    for (const m of tous(res.horizon).filter((x) => x.statut === 'prevu')) {
+      expect(m.accompagnement?.ingredientId, `${m.date} ${m.creneau}`).not.toBe(POMME);
+    }
+    expect(jour(res.horizon, J1).repas.find((x) => x.creneau === 'diner')?.recetteId).toBe(diner.recetteId);
+    expect(verifierHorizon(res.horizon)).toEqual([]);
   });
 });

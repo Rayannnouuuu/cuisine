@@ -3,7 +3,7 @@ import type { OptionsEdition, ResultatEdition } from './edition.ts';
 import { planifierHorizon } from './horizon.ts';
 import type { PlanHorizon } from './horizon.ts';
 import type { ContextePlan } from './planificateur.ts';
-import { estAutorisee } from './regles.ts';
+import { estAutorisee, famillesExclues } from './regles.ts';
 import { CRENEAUX } from './types.ts';
 import type { RepasPlanifie } from './types.ts';
 
@@ -19,6 +19,15 @@ function interdit(ctx: ContextePlan, m: RepasPlanifie): boolean {
   return raisons.length > 0 || ctx.gout.exclues.includes(r.id);
 }
 
+/** Accompagnement d'un repas prévu devenu interdit (§4.12 : mêmes exclusions que les recettes). */
+function accompagnementInterdit(ctx: ContextePlan, m: RepasPlanifie): boolean {
+  const a = m.accompagnement;
+  if (!a || m.statut !== 'prevu') return false;
+  const familles = famillesExclues(ctx.preferences);
+  return ctx.preferences.ingredientsExclus.includes(a.ingredientId)
+    || (ctx.ingredients.get(a.ingredientId)?.familles ?? []).some((f) => familles.has(f));
+}
+
 const sansDoublon = (a: readonly string[], b: readonly string[]): string[] => [...a, ...b.filter((x) => !a.includes(x))];
 
 /**
@@ -29,6 +38,8 @@ const sansDoublon = (a: readonly string[], b: readonly string[]): string[] => [.
  *   repas non prévus et les jours approvisionnés conservés ; garderJoursInchanges garde les jours identiques.
  * - `exclusions` : sur les jours approvisionnés, chaque repas prévu devenu interdit est remplacé
  *   (remplacerDansHorizon), par ordre chronologique ; `achatsEnPlus` s'accumule, sans doublon.
+ * - `exclusions` encore : un jour approvisionné dont un repas prévu porte un accompagnement devenu interdit est
+ *   réajusté (mêmes recettes, accompagnement reconstruit) ; `cibles` le fait déjà pour tous ces jours.
  * - `cibles` : les portions des jours approvisionnés sont recalculées (reajusterJourDansHorizon).
  * - `budgets` : les jours approvisionnés ne changent pas. Un repas non prévu n'est jamais modifié.
  * Les avertissements de planifierHorizon (`portions_achetees_perdues:…`) précèdent ceux des remplacements (C2).
@@ -66,6 +77,14 @@ export function recalculerApresReglages(
         // le repas est relu à chaque fois : un remplacement précédent a pu déplacer ou replanifier des restes
         const m = courant.jours.find((j) => j.date === date)?.repas.find((x) => x.creneau === creneau);
         if (m && m.statut === 'prevu' && interdit(ctx, m)) cumuler(remplacerDansHorizon(ctx, courant, date, creneau, historique, options));
+      }
+    }
+  }
+  if (exclusions && !cibles) {
+    // mêmes recettes : reajusterJour reconstruit l'accompagnement avec les nouvelles préférences (C10)
+    for (const date of joursAppro) {
+      if (courant.jours.find((j) => j.date === date)?.repas.some((m) => accompagnementInterdit(ctx, m))) {
+        cumuler(reajusterJourDansHorizon(ctx, courant, date, historique, options));
       }
     }
   }
