@@ -23,7 +23,8 @@ await build({
   platform: 'neutral',
   target: 'es2022',
   minify: true,
-  // platform 'neutral' ne lit ni `main` ni `module` par défaut : nécessaire pour les paquets npm.
+  // platform 'neutral' ne lit ni `module` ni `main` par défaut. Les paquets actuels passent par `exports`
+  // (condition `default`) ; ceci couvre une future dépendance sans `exports`.
   mainFields: ['module', 'main'],
   banner: { js: '// @ts-nocheck\n// Généré par scripts/construire-fonctions.ts — ne pas modifier.' },
   logLevel: 'warning',
