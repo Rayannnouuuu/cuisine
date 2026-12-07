@@ -1,6 +1,6 @@
 # Appli iPhone, le quotidien (plan 3) — conception
 
-*Date : 07/12/2026 · Statut : en relecture · S'appuie sur le cahier des charges `docs/superpowers/specs/2026-11-30-cahier-des-charges-idees-repas-design.md`, qui fait autorité (§3, §4, §9.1, §9.2, §10, §12), et sur le serveur livré par le plan 2.*
+*Date : 07/12/2026 · Statut : relu, à valider par l'utilisateur · S'appuie sur le cahier des charges `docs/superpowers/specs/2026-11-30-cahier-des-charges-idees-repas-design.md`, qui fait autorité (§3, §4, §9.1, §9.2, §10, §12), et sur le serveur livré par le plan 2.*
 
 ## 1. Intention
 
@@ -34,10 +34,17 @@ Le serveur (plan 2) fait déjà tous les calculs. L'appli affiche, déclenche le
    - **Les trois autres reports du plan 2 :**
      - **cibles des jours conservés :** inutiles tant que l'appli n'affiche pas de cible par repas ; reportées ;
      - **frontière des 14 jours :** ne touche que l'historique ; reportée ;
-     - **« Réactiver »** un repas désactivé par erreur : voir §5, décision de l'utilisateur.
+     - **« Réactiver »** (option A, choisie le 07/12) : voir l'objectif 1 bis.
    - **Étapes de recettes, choix du concepteur :** une quarantaine de recettes écrivent des quantités dans leurs étapes (« 300 ml d'eau »), qui ne suivraient pas la portion. Ces étapes sont réécrites sans quantité ; les quantités restent dans la liste d'ingrédients, mise à l'échelle.
 
      Les données de référence sont alors republiées : nouvelle migration de données générée, empreintes mises à jour, déploiement par `scripts/deploiement/`. Le cache de l'appli est invalidé par un marqueur de version.
+1 bis. **« Réactiver » un repas** (option A, choisie le 07/12).
+   - **Quand :** un repas « désactivé », « mangé ailleurs » ou « mangé » redevient « prévu », s'il est sur un jour à venir ou si son heure plus 60 minutes n'est pas encore passée aujourd'hui (§9.2).
+   - **Effet :**
+     - les ajustements du créneau sont retirés ;
+     - la journée se rééquilibre comme après un changement de statut : portions recalculées, puis remplacement de ce qui sort de ±10 %. Le repas d'origine peut donc être remplacé par un équivalent ;
+     - un repas passé reste refusé (`repas_non_modifiable`).
+   - **Ce qu'il faut construire :** une évolution du cœur (`changerStatutRepas` accepte le retour à `prevu`), du serveur (action `statut` avec `prevu`) et un redéploiement de la fonction par `scripts/deploiement/`.
 2. **Connexion** par e-mail et mot de passe, un seul compte, session gardée sur l'iPhone.
 3. **Premier lancement guidé** (§4.1, §10 avertissement, §14 iPhone). Tout est préparé avec les valeurs par défaut du cahier des charges ; chaque étape se valide en un tapotement si les valeurs conviennent.
    - Avertissement médical (§10).
@@ -62,6 +69,7 @@ Le serveur (plan 2) fait déjà tous les calculs. L'appli affiche, déclenche le
    - **Mangé ;**
    - **Mangé ailleurs**, avec des kcal facultatives ;
    - **Désactiver aujourd'hui ;**
+   - **Réactiver** sur un repas qui n'est plus prévu et dont l'heure n'est pas passée ;
    - **J'aime / Je n'aime pas** (pouces dessinés : la charte exclut les emoji, §9.1).
 
    **Sur la journée :** « Régénérer ».
