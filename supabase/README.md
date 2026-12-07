@@ -51,6 +51,8 @@ node scripts/deploiement/deployer-fonction.mjs
 
 **Une seule fois, au premier déploiement :** enregistrer l'adresse de la fonction dans Vault. Le passage de nuit et la notification du matin l'utilisent.
 
+À exécuter dans l'éditeur SQL du tableau de bord Supabase, ou avec l'outil `execute_sql` du connecteur Supabase, ou avec `sql()` de `scripts/deploiement/api.mjs`.
+
 ```sql
 select vault.create_secret('https://zqkiwacqihwqjsobofij.supabase.co/functions/v1/cuisine', 'url_fonction_cuisine')
 where not exists (select 1 from vault.secrets where name = 'url_fonction_cuisine');
@@ -60,6 +62,8 @@ where not exists (select 1 from vault.secrets where name = 'url_fonction_cuisine
 - Elle travaille depuis la base, par pg_net, avec un compte de test jetable qu'elle supprime à la fin.
 - Elle couvre les refus d'authentification, le premier lancement, « Autre chose », les dates passées, la validation, le double tapotement, les courses, les passages de nuit et du matin, la clé publique VAPID, l'export et la suppression complète.
 - **Elle ne marche plus une fois ton vrai compte créé**, puisque la base refuse un second compte.
+
+**Dernière étape, « Révoquer le jeton d'accès » :** une fois le déploiement et la vérification terminés, supprime le jeton d'accès personnel dans Account › Access Tokens, et retire `SUPABASE_ACCESS_TOKEN` de l'environnement.
 
 Sans jeton d'accès, on peut aussi passer par le connecteur Supabase (`apply_migration`, `deploy_edge_function`), mais il faut alors recopier le contenu des fichiers dans les appels.
 

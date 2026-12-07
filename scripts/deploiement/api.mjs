@@ -14,6 +14,16 @@ function jeton() {
   return j.trim();
 }
 
+/** Extrait le seul champ `message` d'une erreur de l'API : le corps brut pourrait citer la requête (mot de passe, jeton). */
+function messageErreur(corps) {
+  try {
+    const m = JSON.parse(corps)?.message;
+    return typeof m === 'string' ? ` : ${m.slice(0, 200)}` : '';
+  } catch {
+    return '';
+  }
+}
+
 /** Exécute une requête SQL (rôle postgres) et renvoie les lignes. */
 export async function sql(query) {
   const r = await fetch(`${API}/projects/${REF}/database/query`, {
@@ -22,7 +32,7 @@ export async function sql(query) {
     body: JSON.stringify({ query }),
   });
   const t = await r.text();
-  if (!r.ok) throw new Error(`SQL ${r.status} : ${t.slice(0, 300)}`);
+  if (!r.ok) throw new Error(`SQL ${r.status}${messageErreur(t)}`);
   return JSON.parse(t);
 }
 
@@ -34,7 +44,7 @@ export async function migration(name, query) {
     body: JSON.stringify({ query, name }),
   });
   const t = await r.text();
-  if (!r.ok) throw new Error(`migration ${name} : ${r.status} ${t.slice(0, 300)}`);
+  if (!r.ok) throw new Error(`migration ${name} : ${r.status}${messageErreur(t)}`);
   return t;
 }
 
