@@ -245,3 +245,41 @@ describe('schéma', () => {
     })
   })
 })
+
+describe('droits explicites (défauts stricts)', () => {
+  it('jeu exact de privilèges par table et par rôle', async () => {
+    const r = await db.query<{ table_name: string; grantee: string; p: string }>(
+      `select table_name, grantee, string_agg(privilege_type, ',' order by privilege_type) as p
+       from information_schema.role_table_grants
+       where table_schema = 'public' and grantee in ('anon', 'authenticated', 'service_role')
+       group by table_name, grantee`,
+    )
+    const obtenu: Record<string, string> = {}
+    for (const l of r.rows) obtenu[`${l.table_name}/${l.grantee}`] = l.p
+    const attendu: Record<string, string> = {}
+    // service_role garde TRUNCATE, REFERENCES, TRIGGER par défaut ; information_schema ne montre pas MAINTAIN.
+    for (const t of tablesUtilisateur) {
+      attendu[`${t}/authenticated`] = 'DELETE,INSERT,SELECT,UPDATE'
+      attendu[`${t}/service_role`] = 'DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE'
+    }
+    for (const t of tablesReference) {
+      attendu[`${t}/authenticated`] = 'SELECT'
+      attendu[`${t}/service_role`] = 'REFERENCES,SELECT,TRIGGER,TRUNCATE'
+    }
+    expect(obtenu).toEqual(attendu)
+  })
+
+  it('MAINTAIN absent pour anon et authenticated sur les 11 tables', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      for (const t of [...tablesUtilisateur, ...tablesReference]) {
+        const r = await db.query<{ ok: boolean }>(`select has_table_privilege($1, $2, 'MAINTAIN') as ok`, [role, `public.${t}`])
+        expect(r.rows[0]!.ok, `${role} ${t}`).toBe(false)
+      }
+    }
+  })
+
+  it("une insertion dans retour réussit en authenticated (identité, sans droit sur la séquence)", async () => {
+    await creerUtilisateur(db, A)
+    await enTantQue(db, 'authenticated', A, (tx) => tx.exec(insertions.retour!(A, LISTE_A)))
+  })
+})
