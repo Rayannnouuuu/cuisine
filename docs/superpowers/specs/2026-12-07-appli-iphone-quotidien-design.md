@@ -31,6 +31,13 @@ Le serveur (plan 2) fait déjà tous les calculs. L'appli affiche, déclenche le
 1. **Deux corrections du cœur, reportées du plan 2** (`docs/superpowers/notes/2026-12-07-plan-2-decisions-et-reports.md`) :
    - **Collation plafonnée** (option A, choisie le 07/12) : dans le rééquilibrage d'un jour modifié, la cible de la collation ne dépasse jamais 1,5 fois sa part normale (≈ 414 kcal pour un besoin de 2 760). L'excédent est réparti sur les repas principaux actifs selon les règles du §5.2 (plafond de 45 %, accompagnement au besoin). La règle « pas d'accompagnement à la collation » reste.
    - **Reste orphelin :** un reste prévu un jour approvisionné, dont la cuisson est replanifiée par un changement de réglages, est détaché de son lot. Il reste en place comme repas autonome, comme pour la correction I-1 du plan 2.
+   - **Les trois autres reports du plan 2 :**
+     - **cibles des jours conservés :** inutiles tant que l'appli n'affiche pas de cible par repas ; reportées ;
+     - **frontière des 14 jours :** ne touche que l'historique ; reportée ;
+     - **« Réactiver »** un repas désactivé par erreur : voir §5, décision de l'utilisateur.
+   - **Étapes de recettes, choix du concepteur :** une quarantaine de recettes écrivent des quantités dans leurs étapes (« 300 ml d'eau »), qui ne suivraient pas la portion. Ces étapes sont réécrites sans quantité ; les quantités restent dans la liste d'ingrédients, mise à l'échelle.
+
+     Les données de référence sont alors republiées : nouvelle migration de données générée, empreintes mises à jour, déploiement par `scripts/deploiement/`. Le cache de l'appli est invalidé par un marqueur de version.
 2. **Connexion** par e-mail et mot de passe, un seul compte, session gardée sur l'iPhone.
 3. **Premier lancement guidé** (§4.1, §10 avertissement, §14 iPhone). Tout est préparé avec les valeurs par défaut du cahier des charges ; chaque étape se valide en un tapotement si les valeurs conviennent.
    - Avertissement médical (§10).
@@ -170,6 +177,12 @@ Choix confirmés par l'utilisateur le 07/12 : l'approche A et le découpage en p
 - Vercel, déjà relié au dépôt (`https://cuisine-gamma.vercel.app`) ;
 - publication automatique de `main`, et aperçus pour les autres branches ;
 - un fichier `vercel.json` à la racine fixe la construction de l'appli seule, le dossier publié, la redirection de toutes les adresses vers l'appli (navigation côté client) et les en-têtes de sécurité.
+
+**Aperçus et tests, choix du concepteur :**
+- Les aperçus Vercel utilisent le seul projet Supabase et le vrai compte. Aucun second projet n'est créé.
+- **Sur les aperçus,** dans Safari, se vérifient l'aspect et les actions.
+- **Sur l'adresse principale, après chaque fusion,** se vérifient l'installation, les notifications et le mode avion.
+- L'appli n'accepte l'abonnement aux notifications que depuis l'adresse principale. Un aperçu ne crée donc jamais d'abonnement en double.
 
 **Connexion :** e-mail et mot de passe, par Supabase Auth.
 
