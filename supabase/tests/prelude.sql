@@ -11,7 +11,7 @@ grant usage on schema public to anon, authenticated, service_role;
 -- postgres seul ; séquences : rien. Toute omission de droit dans nos migrations échoue donc ici.
 alter default privileges for role postgres in schema public
   grant truncate, references, trigger, maintain on tables to anon, authenticated, service_role;
-alter default privileges for role postgres in schema public
+alter default privileges for role postgres
   revoke execute on functions from public;
 
 create schema auth;

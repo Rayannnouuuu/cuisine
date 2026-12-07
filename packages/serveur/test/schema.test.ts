@@ -283,3 +283,18 @@ describe('droits explicites (défauts stricts)', () => {
     await enTantQue(db, 'authenticated', A, (tx) => tx.exec(insertions.retour!(A, LISTE_A)))
   })
 })
+
+describe('prélude : défauts de fonctions stricts', () => {
+  it("une fonction neuve de public n'est exécutable ni par PUBLIC, ni par anon, ni par authenticated", async () => {
+    await db.exec('create function public.fonction_neuve() returns int language sql as $$ select 1 $$')
+    const r = await db.query<{ role: string; ok: boolean }>(
+      `select r as role, has_function_privilege(r, 'public.fonction_neuve()', 'execute') as ok
+       from unnest(array['anon', 'authenticated', 'service_role']) as r`,
+    )
+    expect(r.rows.map((l) => [l.role, l.ok])).toEqual([
+      ['anon', false],
+      ['authenticated', false],
+      ['service_role', false],
+    ])
+  })
+})
