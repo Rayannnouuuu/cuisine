@@ -568,3 +568,92 @@ svg { flex: none; }
   line-height: 1.5;
   color: var(--texte-secondaire);
 }
+
+/* ---------------------------------------------------------------- Task 4 : premier lancement, réglages, installation */
+.groupe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.champ__libelle--discret { color: var(--texte-secondaire); font-weight: 500; }
+
+/* Liste de cases à cocher : une colonne sur 320 px, deux quand la place le permet ; chaque case fait 44 px au moins. */
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+  gap: var(--e-2);
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--cible);
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-champ);
+  background: var(--fond);
+  color: var(--texte);
+  font-size: var(--t-corps);
+  font-weight: 500;
+}
+
+.case--cochee { background: var(--pistache); font-weight: 600; }
+
+.case input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.puces--liste { margin: 0; padding: 0; list-style: none; }
+
+.puce--bouton {
+  min-height: var(--cible);
+  padding: var(--e-2) var(--e-4);
+  border: 0;
+  background: var(--fond);
+  font-size: var(--t-detail);
+}
+
+.resultats { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+
+.pas-a-pas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pas-a-pas li {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-tuile);
+  background: var(--fond);
+  font-size: var(--t-corps);
+  line-height: 1.4;
+}
+
+.pas-a-pas svg { flex: none; color: var(--action); }
+
+.message ul { margin: 0; padding-left: 1.2em; }
+
+/* Texte lu par les lecteurs d'écran seulement. */
+.sr-seul {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

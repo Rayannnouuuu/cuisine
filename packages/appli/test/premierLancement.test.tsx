@@ -1,0 +1,152 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { appelerCuisine, ErreurApi } from '../src/api.ts';
+import type { ReponsePlan } from '../src/api.ts';
+import { PremierLancement } from '../src/ecrans/PremierLancement.tsx';
+import { chargerIngredients } from '../src/ingredients.ts';
+import { activerNotifications, estInstallee } from '../src/notifications.ts';
+
+vi.mock('../src/supabase.ts', () => ({ supabase: { auth: { signOut: vi.fn() }, from: vi.fn(), rpc: vi.fn() } }));
+vi.mock('../src/api.ts', async (original) => ({ ...(await original<typeof import('../src/api.ts')>()), appelerCuisine: vi.fn() }));
+vi.mock('../src/ingredients.ts', () => ({ chargerIngredients: vi.fn() }));
+vi.mock('../src/notifications.ts', () => ({ activerNotifications: vi.fn(), estInstallee: vi.fn() }));
+
+const appeler = vi.mocked(appelerCuisine);
+const PLAN: ReponsePlan = { jours: [], avertissements: [], achatsEnPlus: [] };
+
+beforeEach(() => {
+  appeler.mockResolvedValue(PLAN);
+  vi.mocked(chargerIngredients).mockResolvedValue([{ id: 'riz', nom: 'Riz' }, { id: 'poulet', nom: 'Poulet' }]);
+  vi.mocked(estInstallee).mockReturnValue(false);
+  vi.mocked(activerNotifications).mockResolvedValue('active');
+});
+
+const bouton = (nom: string | RegExp) => screen.getByRole('button', { name: nom });
+
+/** Avertissement accepté, puis « Continuer » jusqu'à l'étape qui porte le bouton final. */
+async function jusquAuBout(u: ReturnType<typeof userEvent.setup>) {
+  if (screen.queryByRole('button', { name: "J'ai compris" })) await u.click(bouton("J'ai compris"));
+  for (let i = 0; i < 10 && !screen.queryByRole('button', { name: "C'est parti" }); i++) await u.click(bouton('Continuer'));
+}
+
+describe('PremierLancement', () => {
+  it("commence par l'avertissement médical, avant toute saisie", () => {
+    render(<PremierLancement surTermine={vi.fn()} />);
+    expect(screen.getByText(/n'est pas un dispositif médical/)).toBeInTheDocument();
+    expect(screen.getByText(/pathologie, de grossesse ou de trouble du comportement alimentaire/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Âge')).not.toBeInTheDocument();
+  });
+
+  it('affiche le besoin calculé du profil par défaut et le met à jour avec l\'objectif', async () => {
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await u.click(bouton("J'ai compris"));
+    expect(screen.getByText(/≈ 2 760 kcal/)).toBeInTheDocument();
+    await u.selectOptions(screen.getByLabelText('Objectif'), 'perte');
+    expect(screen.getByText(/≈ 2 350 kcal/)).toBeInTheDocument();
+  });
+
+  it('les valeurs par défaut sont envoyées telles quelles, budgets à 5 €', async () => {
+    const u = userEvent.setup();
+    const fini = vi.fn();
+    render(<PremierLancement surTermine={fini} />);
+    await u.click(bouton("J'ai compris"));
+    await u.click(bouton('Continuer')); // profil
+    expect(screen.getByText(/Budget du jour/)).toHaveTextContent('20,00');
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+
+    expect(appeler).toHaveBeenCalledTimes(1);
+    const envoi = appeler.mock.calls[0]?.[0];
+    expect(envoi).toMatchObject({
+      action: 'reglages',
+      profil: {
+        sexe: 'homme', age: 30, tailleCm: 180, poidsKg: 80, activite: 'moderee', objectif: 'maintien',
+        budgets: { petit_dejeuner: 5, dejeuner: 5, collation: 5, diner: 5 },
+        repartition: { petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 30 },
+      },
+      preferences: {
+        regime: 'aucun', famillesExclues: [], ingredientsExclus: [], ingredientsAimes: [], cuisinesPreferees: [],
+        tempsMaxMin: {
+          semaine: { petit_dejeuner: 10, dejeuner: 20, collation: 5, diner: 30 },
+          weekend: { petit_dejeuner: 20, dejeuner: 45, collation: 5, diner: 45 },
+        },
+        materiel: ['four', 'micro_ondes', 'airfryer', 'mixeur', 'plaques', 'cuiseur_riz'],
+        joursDejeunerEmporte: [1, 2, 3, 4, 5],
+        restes: { actif: true, portionsParCuisson: 2, conservationMaxJours: 3 },
+        varieteJours: 7, varieteJoursFavori: 4,
+      },
+      reglages: {
+        fuseau: 'Europe/Paris', horizonJours: 4, heureNotification: '07:30', notificationsActives: true,
+        heuresRepas: { petit_dejeuner: '07:30', dejeuner: '12:30', collation: '16:30', diner: '19:30' },
+      },
+    });
+    expect((envoi as { profil: object }).profil).not.toHaveProperty('cibleManuelleKcal');
+    await vi.waitFor(() => expect(fini).toHaveBeenCalledWith(PLAN));
+  });
+
+  it('« Passer » sur les goûts envoie des listes vides, même après une saisie', async () => {
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await u.click(bouton("J'ai compris"));
+    await u.click(bouton('Continuer')); // profil
+    await u.click(bouton('Continuer')); // budgets
+    await u.click(screen.getByRole('checkbox', { name: 'Poisson' }));
+    await u.click(bouton('Passer'));
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+    expect(appeler.mock.calls[0]?.[0]).toMatchObject({
+      preferences: { regime: 'aucun', famillesExclues: [], ingredientsExclus: [], ingredientsAimes: [], cuisinesPreferees: [] },
+    });
+  });
+
+  it('un 400 reglages_invalides affiche le message sous le champ âge', async () => {
+    appeler.mockRejectedValue(new ErreurApi(400, 'reglages_invalides', ['profil : age invalide']));
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+    const champ = await screen.findByLabelText('Âge');
+    const alerte = screen.getByRole('alert');
+    expect(alerte).toHaveTextContent('entre 14 et 100 ans');
+    expect(champ.getAttribute('aria-describedby')).toBe(alerte.id);
+  });
+
+  it("une raison sans correspondance s'affiche en liste, en tête", async () => {
+    appeler.mockRejectedValue(new ErreurApi(400, 'reglages_invalides', ["quelque chose d'inattendu"]));
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+    const liste = await screen.findByRole('alert');
+    expect(within(liste).getByText("quelque chose d'inattendu")).toBeInTheDocument();
+  });
+
+  it('un seul envoi même après un double tapotement', async () => {
+    appeler.mockReturnValue(new Promise(() => undefined));
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    await u.dblClick(bouton("C'est parti"));
+    expect(appeler).toHaveBeenCalledTimes(1);
+  });
+
+  it("l'étape d'installation explique l'ajout à l'écran d'accueil quand l'appli n'est pas installée", async () => {
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    expect(screen.getByText("Sur l'écran d'accueil", { selector: 'strong' })).toBeInTheDocument();
+    expect(bouton('Activer les notifications')).toBeDisabled();
+  });
+
+  it('installée : « Activer les notifications » appelle activerNotifications et annonce le résultat', async () => {
+    vi.mocked(estInstallee).mockReturnValue(true);
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    await u.click(bouton('Activer les notifications'));
+    expect(activerNotifications).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('status')).toHaveTextContent('Notifications activées');
+  });
+});
