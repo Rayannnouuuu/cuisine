@@ -4158,5 +4158,15 @@
     "familles": [
       "feculent"
     ]
+  },
+  {
+    "id": "eau",
+    "nom": "Eau",
+    "ciqualCode": "18066",
+    "prix": 0.004,
+    "unitePrix": "L",
+    "rayon": "epicerie",
+    "placard": true,
+    "familles": []
   }
 ]

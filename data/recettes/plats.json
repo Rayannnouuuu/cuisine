@@ -1259,6 +1259,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -2416,6 +2422,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 300,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -2614,6 +2626,12 @@
         "ingredientId": "concentre_tomate",
         "quantite": 10,
         "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
         "ajustable": true
       }
     ],
@@ -4100,6 +4118,12 @@
         "quantite": 75,
         "unite": "g",
         "ajustable": true
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 200,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -4319,6 +4343,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -4525,6 +4555,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 600,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -5066,6 +5102,12 @@
         "quantite": 4,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 500,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -5569,6 +5611,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 300,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -5790,6 +5838,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 400,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -5901,6 +5955,12 @@
         "quantite": 1,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -6523,6 +6583,12 @@
         "quantite": 0.5,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 800,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -6725,6 +6791,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 150,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -6841,6 +6913,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 150,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -6957,6 +7035,12 @@
         "quantite": 1,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 600,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -7280,6 +7364,12 @@
         "quantite": 8,
         "unite": "g",
         "ajustable": true
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -7384,6 +7474,12 @@
         "quantite": 1,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 500,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -7814,6 +7910,12 @@
         "quantite": 4,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 250,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -7930,6 +8032,12 @@
         "quantite": 0.5,
         "unite": "unite",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -8263,6 +8371,12 @@
         "ingredientId": "maizena",
         "quantite": 4,
         "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
         "ajustable": true
       }
     ],
@@ -9518,6 +9632,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -10265,6 +10385,12 @@
         "quantite": 4,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 500,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -10487,6 +10613,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -10937,6 +11069,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -11482,6 +11620,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -11823,6 +11967,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 150,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -11934,6 +12084,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 100,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -12050,6 +12206,12 @@
         "quantite": 3,
         "unite": "g",
         "ajustable": false
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 150,
+        "unite": "ml",
+        "ajustable": true
       }
     ],
     "etapes": [
@@ -12418,6 +12580,12 @@
         "ingredientId": "riz_basmati",
         "quantite": 40,
         "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "eau",
+        "quantite": 400,
+        "unite": "ml",
         "ajustable": true
       }
     ],
