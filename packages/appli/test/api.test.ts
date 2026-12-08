@@ -111,6 +111,17 @@ describe('appelerCuisine', () => {
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 
+  it('le téléphone se sait hors ligne : hors_ligne aussitôt, sans attendre supabase-js (jeton expiré : ~25 s de réessais)', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    auth.getSession.mockReturnValue(new Promise(() => undefined)); // rafraîchissement hors ligne en cours, sans fin
+    const delai = new Promise<never>((_, ko) => { setTimeout(() => ko(new Error('appelerCuisine attend getSession')), 200); });
+    const e = await Promise.race([erreurDe(appelerCuisine({ action: 'assurer' })), delai]);
+    expect(e).toMatchObject({ statut: 0, code: 'hors_ligne' });
+    expect(auth.getSession).not.toHaveBeenCalled();
+    expect(fetchSimule).not.toHaveBeenCalled();
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
   it('{ erreur: "jour_passe", details: [] } en 409 : ErreurApi(409, jour_passe)', async () => {
     fetchSimule.mockResolvedValueOnce(reponse(409, { erreur: 'jour_passe', details: [] }));
     const e = await erreurDe(appelerCuisine({ action: 'regenerer', date: '2026-12-01' }));

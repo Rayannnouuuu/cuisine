@@ -59,6 +59,7 @@ export interface Page extends Cherchable {
 export interface SessionCdp {
   send(methode: string, parametres?: Record<string, unknown>): Promise<unknown>;
   on(evenement: string, f: (parametres: Record<string, unknown>) => void): void;
+  detach(): Promise<void>;
 }
 
 /** Un service worker en cours d'exécution : `evaluate` s'exécute dans son contexte global. */

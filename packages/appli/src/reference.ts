@@ -5,6 +5,7 @@
  */
 import type { Accompagnement, Ingredient, Recette } from '@cuisine/core';
 import { get, set } from 'idb-keyval';
+import { sansReseau } from './reseau.ts';
 import { supabase } from './supabase.ts';
 
 /** À changer quand la forme des données de référence change : un cache d'une autre version n'est plus servi à neuf. */
@@ -49,11 +50,14 @@ async function ecrireCache(donnees: ReferenceBrute): Promise<void> {
 
 /**
  * Cache de moins de 24 h et de la bonne version : servi tel quel. Sinon `charger_reference`, mis en cache ; si le
- * réseau échoue, le cache, quel que soit son âge. Lève une erreur seulement sans réseau et sans cache.
+ * réseau échoue, le cache, quel que soit son âge. Le téléphone se sait hors ligne : le cache, quel que soit son âge,
+ * sans attendre la requête (avec un jeton expiré, elle attendrait ~25 s les réessais de rafraîchissement de la session).
+ * Lève une erreur seulement sans réseau et sans cache.
  */
 export async function chargerReference(): Promise<ReferenceChargee> {
   const cache = await lireCache();
   if (cache && cache.version === VERSION_REFERENCE && Date.now() - cache.le < DUREE_CACHE_MS) return enMaps(cache.donnees);
+  if (cache && sansReseau()) return enMaps(cache.donnees);
   try {
     const { data, error } = await supabase.rpc('charger_reference');
     if (error || !estBrute(data)) throw new Error(error?.message ?? 'référence illisible');

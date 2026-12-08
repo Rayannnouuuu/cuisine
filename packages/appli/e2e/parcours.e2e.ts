@@ -369,6 +369,9 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
       return affichees.length > 0;
     }, 'notification affichée par le service worker');
     expect(affichees).toEqual([{ titre: message.titre, corps: message.corps, url: message.url, tag: 'plan-du-jour' }]);
+    // Une session CDP restée ouverte avec le domaine ServiceWorker fait perdre à Chromium l'émulation hors ligne de
+    // `navigator.onLine` après chaque navigation : on la ferme.
+    await cdp.detach();
 
     // Le tapotement mène à `/?jour=…` (testé unitairement) : cette adresse ouvre le jour, même sans réseau.
     await horsLigne(true);
@@ -382,7 +385,30 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     }
   });
 
-  it('8. aucune erreur dans la page (CSP comprise), aucune requête inattendue vers Supabase', () => {
+  it('8. le matin, sans réseau, jeton d\'accès expiré dans la nuit : l\'écran du jour en moins de 2 s', async () => {
+    // Le jeton gardé a expiré : supabase-js essaie de rafraîchir la session sans réseau (des dizaines de secondes de
+    // réessais). L'appli ne doit attendre ni ces réessais ni `getSession()` : le dernier plan s'affiche aussitôt.
+    await page.goto(adresse); // le cas 7 a laissé l'appli sur le jour du lendemain
+    await titre("Aujourd'hui").waitFor();
+    await page.evaluate((expire) => {
+      const s = JSON.parse(localStorage.getItem('cuisine-session') ?? 'null') as Record<string, unknown> | null;
+      if (!s) throw new Error('aucune session gardée');
+      localStorage.setItem('cuisine-session', JSON.stringify({ ...s, expires_at: expire }));
+    }, Math.floor(MAINTENANT.getTime() / 1000) - 3600);
+    await horsLigne(true);
+    const debut = Date.now();
+    await page.reload();
+    await titre("Aujourd'hui").waitFor({ timeout: 2_000 });
+    await moduleRepas(dinerApres).waitFor({ timeout: 2_000 });
+    await page.getByText(/Plan enregistré sur ton téléphone/).waitFor({ timeout: 2_000 });
+    const duree = Date.now() - debut;
+    expect(duree, 'écran du jour affiché (ms), hors ligne, jeton expiré').toBeLessThan(2_000);
+    expect(await page.getByRole('button', { name: 'Réessayer' }).count()).toBe(0);
+    expect(await titre('Connexion').count()).toBe(0);
+    await capture('8-matin-hors-ligne-jeton-expire');
+  });
+
+  it('10. aucune erreur dans la page (CSP comprise), aucune requête inattendue vers Supabase', () => {
     expect(erreursPage).toEqual([]);
     expect(serveur.anomalies).toEqual([]);
   });

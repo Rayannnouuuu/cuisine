@@ -49,6 +49,8 @@ Préparation : ouvrir l'appli avec du réseau, consulter le jour, une fiche rece
 - [ ] **Passer en mode avion, puis rouvrir l'appli depuis l'écran d'accueil.**
   - Elle s'ouvre sans écran vide ni « Réessayer ».
   - Le dernier plan s'affiche, avec la bannière « Hors ligne » et la phrase « Plan enregistré sur ton téléphone le … à … ».
+- [ ] **Le lendemain matin, sans avoir rouvert l'appli depuis la veille** (le jeton de session a expiré), toujours en mode avion.
+  - Elle s'ouvre en moins de 2 s sur le dernier plan, avec la même phrase : jamais d'écran vide pendant que la session attend le réseau.
 - [ ] **Les autres jours de l'horizon** se consultent.
 - [ ] **« Autre chose » et les actions qui exigent le serveur** sont désactivées, avec une explication.
 - [ ] **Une fiche recette du plan** s'ouvre, avec ses ingrédients et ses étapes.

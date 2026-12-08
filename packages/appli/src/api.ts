@@ -4,6 +4,7 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import type { Creneau, Preferences, Profil, Retour } from '@cuisine/core';
 import { CLE_PUBLIABLE, URL_SUPABASE } from './config.ts';
+import { sansReseau } from './reseau.ts';
 import { supabase } from './supabase.ts';
 import type { JourStocke, ListeCourses, Reglages } from './types.ts';
 
@@ -45,8 +46,13 @@ async function nonAuthentifie(): Promise<ErreurApi> {
   return new ErreurApi(401, 'non_authentifie');
 }
 
-/** Jeton de la session gardée ; une session expirée qu'on ne peut pas rafraîchir faute de réseau reste gardée. */
+/**
+ * Jeton de la session gardée ; une session expirée qu'on ne peut pas rafraîchir faute de réseau reste gardée.
+ * Le téléphone se sait hors ligne : `hors_ligne` tout de suite. `getSession()` attendrait sinon les réessais de
+ * rafraîchissement d'un jeton expiré (~25 s), et l'action avec lui.
+ */
 async function jetonActuel(): Promise<string> {
+  if (sansReseau()) throw horsLigne();
   const { data, error } = await supabase.auth.getSession();
   if (data.session) return data.session.access_token;
   if (error && isAuthRetryableFetchError(error)) throw horsLigne();

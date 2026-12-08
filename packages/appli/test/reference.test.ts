@@ -55,6 +55,23 @@ describe('chargerReference', () => {
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
+  it('le téléphone se sait hors ligne : le cache périmé tout de suite, sans attendre supabase-js', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    lire.mockResolvedValue(entree(DUREE_CACHE_MS + 60_000));
+    rpc.mockReturnValue(new Promise(() => undefined) as never); // jeton expiré : la requête attendrait ~25 s
+    const delai = new Promise<never>((_, ko) => { setTimeout(() => ko(new Error('chargerReference attend le réseau')), 200); });
+    const r = await Promise.race([chargerReference(), delai]);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(r.recettes.get('chili')).toBeDefined();
+  });
+
+  it('hors ligne et sans cache : la requête est quand même tentée (l\'erreur vient d\'elle)', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    rpc.mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(chargerReference()).rejects.toThrow();
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it('réseau en échec : le cache périmé sert de repli', async () => {
     lire.mockResolvedValue(entree(5 * DUREE_CACHE_MS));
     rpc.mockRejectedValue(new TypeError('Failed to fetch'));

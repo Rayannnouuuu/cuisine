@@ -2,7 +2,7 @@ import { AuthRetryableFetchError } from '@supabase/supabase-js';
 import type { AuthChangeEvent, Session, Subscription } from '@supabase/supabase-js';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appelerCuisine, ErreurApi } from '../src/api.ts';
 import type { ReponsePlan } from '../src/api.ts';
 import { App } from '../src/App.tsx';
@@ -19,15 +19,26 @@ const auth = vi.mocked(supabase.auth);
 const appeler = vi.mocked(appelerCuisine);
 const SESSION = { access_token: 'A', refresh_token: 'R' } as Session;
 const PLAN: ReponsePlan = { jours: [], avertissements: [], achatsEnPlus: [] };
-let emettre: (e: AuthChangeEvent, s: Session | null) => void = () => {};
+/** Abonnés à onAuthStateChange (App, puis l'espace connecté) : un événement est remis à chacun, comme supabase-js. */
+const abonnes = new Set<(e: AuthChangeEvent, s: Session | null) => void>();
+const emettre = (e: AuthChangeEvent, s: Session | null): void => { for (const rappel of [...abonnes]) void rappel(e, s); };
+/** La session telle que supabase-js la garde dans le stockage local (clé `cuisine-session`), jeton d'accès expiré. */
+const SESSION_GARDEE = {
+  access_token: 'A', refresh_token: 'R', token_type: 'bearer', expires_in: 3600, expires_at: 1_700_000_000,
+  user: { id: 'u', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' },
+};
 
 beforeEach(() => {
+  abonnes.clear();
   auth.getSession.mockResolvedValue({ data: { session: SESSION }, error: null });
   auth.onAuthStateChange.mockImplementation((rappel) => {
-    emettre = (e, s) => { void rappel(e, s); };
-    return { data: { subscription: { unsubscribe: vi.fn() } as unknown as Subscription } };
+    abonnes.add(rappel);
+    return { data: { subscription: { unsubscribe: vi.fn(() => { abonnes.delete(rappel); }) } as unknown as Subscription } };
   });
   appeler.mockResolvedValue(PLAN);
+});
+afterEach(() => {
+  localStorage.clear();
 });
 
 const titre = (nom: string | RegExp) => screen.findByRole('heading', { level: 1, name: nom });
@@ -86,6 +97,44 @@ describe('App', () => {
     expect(await screen.findByText(/Pas de réseau/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Connexion' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it('session gardée sur le téléphone : l\'espace connecté s\'ouvre sans attendre getSession (rafraîchissement hors ligne de ~25 s)', async () => {
+    localStorage.setItem('cuisine-session', JSON.stringify(SESSION_GARDEE));
+    auth.getSession.mockReturnValue(new Promise(() => undefined));
+    render(<App />);
+    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    expect(appeler).toHaveBeenCalledWith({ action: 'assurer' });
+    expect(screen.queryByRole('heading', { name: 'Connexion' })).not.toBeInTheDocument();
+  });
+
+  it('session gardée, puis SIGNED_OUT (session refusée) : retour à la connexion', async () => {
+    localStorage.setItem('cuisine-session', JSON.stringify(SESSION_GARDEE));
+    auth.getSession.mockReturnValue(new Promise(() => undefined));
+    render(<App />);
+    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    act(() => emettre('SIGNED_OUT', null));
+    expect(await titre('Connexion')).toBeInTheDocument();
+  });
+
+  it('session gardée mais getSession n\'en trouve aucune, sans erreur réseau : la connexion', async () => {
+    localStorage.setItem('cuisine-session', JSON.stringify(SESSION_GARDEE));
+    auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    render(<App />);
+    expect(await titre('Connexion')).toBeInTheDocument();
+  });
+
+  it('stockage local vide, illisible ou sans session complète : on attend getSession', async () => {
+    for (const brut of [null, 'pas du JSON', JSON.stringify({ access_token: 'A' }), JSON.stringify(null)]) {
+      localStorage.clear();
+      if (brut !== null) localStorage.setItem('cuisine-session', brut);
+      auth.getSession.mockReturnValue(new Promise(() => undefined));
+      const vue = render(<App />);
+      await act(async () => { await Promise.resolve(); });
+      expect(screen.queryByRole('heading', { level: 1 }), String(brut)).not.toBeInTheDocument();
+      expect(appeler, String(brut)).not.toHaveBeenCalled();
+      vue.unmount();
+    }
   });
 
   it('bannière « Hors ligne » visible quand navigator.onLine est faux, retirée au retour du réseau', async () => {

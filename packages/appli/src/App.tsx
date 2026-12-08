@@ -18,24 +18,28 @@ import { PremierLancement } from './ecrans/PremierLancement.tsx';
 import { Reglages } from './ecrans/Reglages.tsx';
 import { HEURES_REPAS } from './horloge.ts';
 import { lotDe } from './lots.ts';
+import { sessionGardee } from './session.ts';
 import { supabase } from './supabase.ts';
 
 type EtatSession = 'chargement' | 'connecte' | 'deconnecte';
 
 /**
  * Racine de l'appli : la bannière hors ligne, puis la connexion ou l'espace connecté selon la session.
+ * Une session gardée sur le téléphone ouvre l'espace connecté tout de suite, sans attendre `getSession()` : avec un
+ * jeton expiré et sans réseau, celui-ci attend ~25 s les réessais de rafraîchissement de supabase-js. Le dernier plan
+ * s'affiche donc aussitôt. `getSession()` confirme ensuite : aucune session (sans erreur réseau) ramène à la connexion.
  * Une session expirée qu'on ne peut pas rafraîchir faute de réseau compte comme connectée : l'appli s'ouvre.
- * SIGNED_OUT (déconnexion, ou session refusée par la fonction après rejeu) ramène à la connexion.
+ * SIGNED_OUT (déconnexion, ou session refusée par la fonction après rejeu) ramène toujours à la connexion.
  */
 export function App() {
-  const [session, setSession] = useState<EtatSession>('chargement');
+  const [session, setSession] = useState<EtatSession>(() => (sessionGardee() ? 'connecte' : 'chargement'));
 
   useEffect(() => {
     let actif = true;
     void supabase.auth.getSession().then(({ data, error }) => {
       if (!actif) return;
       const gardee = data.session !== null || (error !== null && isAuthRetryableFetchError(error));
-      setSession((s) => (s === 'chargement' ? (gardee ? 'connecte' : 'deconnecte') : s));
+      setSession((s) => (gardee ? (s === 'chargement' ? 'connecte' : s) : 'deconnecte'));
     });
     // Rappel synchrone et sans appel à Supabase : la bibliothèque le recommande pour éviter les blocages.
     const { data } = supabase.auth.onAuthStateChange((evenement, s) => {
