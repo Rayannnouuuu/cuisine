@@ -30,6 +30,7 @@ const IconeAjouter = () => (
 );
 
 const MESSAGES: Record<Exclude<ResultatNotifications, 'active'>, string> = {
+  ignore: 'Demande fermée : réessaie quand tu veux.',
   refuse: "Les notifications sont refusées. Pour les autoriser : Réglages de l'iPhone, Notifications, Cuisine.",
   non_installee: "Ajoute d'abord l'appli à l'écran d'accueil, puis ouvre-la depuis son icône.",
   non_production: "Les notifications ne s'activent que depuis l'adresse officielle de l'appli, pas depuis un aperçu.",

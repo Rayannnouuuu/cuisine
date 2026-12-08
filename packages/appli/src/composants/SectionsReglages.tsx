@@ -190,6 +190,7 @@ function ChoixIngredients(
         <input
           id={idChamp} className="champ__saisie" type="search" autoComplete="off" autoCapitalize="none"
           value={recherche} onChange={(ev) => setRecherche(ev.target.value)}
+          onKeyDown={(ev) => { if (ev.key === 'Enter') ev.preventDefault(); }}
         />
       </div>
       {trouves.length > 0 && (
