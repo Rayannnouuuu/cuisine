@@ -72,6 +72,8 @@ export function Connexion() {
           ...identifiants, options: { emailRedirectTo: window.location.origin },
         });
         if (error) setErreur(messageErreurAuth(error));
+        // Adresse déjà inscrite : Supabase répond un succès sans identité (anti-énumération) et n'envoie pas d'e-mail.
+        else if (data.user?.identities?.length === 0) setErreur(MESSAGES.dejaInscrit);
         else if (!data.session) setInfo("Compte créé : confirme ton adresse dans l'e-mail reçu, puis connecte-toi.");
       } else {
         const { error } = await supabase.auth.signInWithPassword(identifiants);

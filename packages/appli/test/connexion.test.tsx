@@ -56,6 +56,16 @@ describe('Connexion', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('confirme ton adresse dans l\'e-mail reçu, puis connecte-toi');
   });
 
+  it('adresse déjà inscrite (succès sans identité, anti-énumération) : invite à se connecter', async () => {
+    auth.signUp.mockResolvedValue({
+      data: { user: { id: 'u1', identities: [] }, session: null }, error: null,
+    } as unknown as AuthResponse);
+    const u = await remplir();
+    await u.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Un compte existe déjà avec cette adresse');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('second compte refusé par la base : message clair', async () => {
     auth.signUp.mockResolvedValue({
       data: { user: null, session: null }, error: new AuthApiError('Database error saving new user', 500, 'unexpected_failure'),
