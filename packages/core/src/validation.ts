@@ -24,6 +24,9 @@ export const MATERIELS: readonly Materiel[] = ['four', 'micro_ondes', 'airfryer'
 const UNITES_PRIX: readonly string[] = ['kg', 'L', 'unite'];
 const UNITES_LIGNE: readonly string[] = ['g', 'ml', 'unite'];
 
+/** Quantité d'ingrédient écrite dans une étape (les durées et températures restent permises). */
+const QUANTITE_ETAPE = /(?<![\p{L}\d])\d+(?:[.,]\d+)?\s*(?:kg|mg|g|ml|cl|dl|l|c\. ?à ?s\.|c\. ?à ?c\.|cuillères?|pincées?|gousses?|tranches?)(?![\p{L}\d])/iu;
+
 const positif = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const vide = (s: unknown): boolean => typeof s !== 'string' || s.trim() === '';
 
@@ -61,6 +64,7 @@ export function validerRecette(r: Recette, ings: ReadonlyMap<string, Ingredient>
   const creneaux = [...vus].filter((c): c is Creneau => CRENEAUX.includes(c as Creneau));
 
   if (r.etapes.length === 0) err('aucune étape');
+  r.etapes.forEach((t, n) => { if (QUANTITE_ETAPE.test(t)) err(`etape_quantite:${n + 1}`); });
   if (vide(r.proteinePrincipale)) err('protéine principale vide');
 
   let lignesOk = true;

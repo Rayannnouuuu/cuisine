@@ -1,5 +1,5 @@
 // Usage : npm run donnees:seed [-- --verifier]
-// Génère les migrations de données de référence depuis data/ (déterministe, triées par id), et leurs empreintes
+// Génère la dernière version des migrations de données de référence depuis data/ (déterministe, triées par id), et leurs empreintes
 // (supabase/donnees-empreintes.json : count et md5 par table, calculés dans PGlite par supabase/verifier-reference.sql).
 // Avec --verifier : n'écrit rien ; code 1 si les fichiers committés diffèrent.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -33,10 +33,18 @@ function lignes(table: string, valeurs: readonly { id: string }[]): string {
 
 const MIGRATIONS = 'supabase/migrations';
 const REQUETE = 'supabase/verifier-reference.sql';
+/**
+ * Version courante des données : seule celle-ci est (ré)écrite et vérifiée. Les migrations des versions précédentes
+ * (20261202100300_donnees_ingredients.sql, 20261202100400_donnees_recettes.sql, déjà appliquées sur le projet
+ * distant) ne sont jamais modifiées. Les insertions sont des upserts : la base finale égale la dernière version.
+ * Le suffixe distingue le nom (Supabase rapproche les migrations par le nom après l'horodatage).
+ */
+const VERSION_DONNEES = { horodatage: '20261208100000', suffixe: '_v2' };
+const { horodatage, suffixe } = VERSION_DONNEES;
 const fichiers: Record<string, string> = {
-  [`${MIGRATIONS}/20261202100300_donnees_ingredients.sql`]:
+  [`${MIGRATIONS}/${horodatage}_donnees_ingredients${suffixe}.sql`]:
     ENTETE + lignes('ingredient', [...d.ings.values()]) + lignes('accompagnement', d.accompagnements),
-  [`${MIGRATIONS}/20261202100400_donnees_recettes.sql`]: ENTETE + lignes('recette', d.recettes),
+  [`${MIGRATIONS}/${horodatage}_donnees_recettes${suffixe}.sql`]: ENTETE + lignes('recette', d.recettes),
 };
 
 /**
