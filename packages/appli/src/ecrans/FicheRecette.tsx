@@ -83,6 +83,8 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour }: ProprietesFi
   const [echec, setEchec] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [retour, setRetour] = useState<{ info?: string; erreur?: string }>({});
+  // Avis envoyé : les pouces restent désactivés (un second envoi s'ajouterait au premier côté serveur).
+  const [avis, setAvis] = useState<'like' | 'dislike' | null>(null);
   const enCours = useRef(false);
   const monte = useRef(true);
 
@@ -102,7 +104,7 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour }: ProprietesFi
     setRetour({});
     try {
       await appelerCuisine({ action: 'retour', recetteId: repas.recetteId, type });
-      if (monte.current) setRetour({ info: "Merci, c'est noté." });
+      if (monte.current) { setAvis(type); setRetour({ info: "Merci, c'est noté." }); }
     } catch (e) {
       if (monte.current) setRetour({ erreur: texteErreur(e) });
     } finally {
@@ -211,10 +213,16 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour }: ProprietesFi
         {retour.info && <p className="message message--info" role="status">{retour.info}</p>}
       </div>
       <div className="actions actions--cote-a-cote">
-        <button type="button" className="pilule pilule--large" disabled={occupe} onClick={() => void pouce('like')}>
+        <button
+          type="button" className="pilule pilule--large" disabled={occupe || avis !== null} aria-pressed={avis === 'like'}
+          onClick={() => void pouce('like')}
+        >
           <Pouce />J'aime
         </button>
-        <button type="button" className="pilule pilule--large" disabled={occupe} onClick={() => void pouce('dislike')}>
+        <button
+          type="button" className="pilule pilule--large" disabled={occupe || avis !== null} aria-pressed={avis === 'dislike'}
+          onClick={() => void pouce('dislike')}
+        >
           <Pouce bas />Je n'aime pas
         </button>
       </div>

@@ -127,6 +127,18 @@ describe('FicheRecette', () => {
     expect(await screen.findByText("Merci, c'est noté.")).toBeInTheDocument();
   });
 
+  it('après un pouce réussi : les deux pouces restent désactivés, aucun second retour', async () => {
+    appeler.mockResolvedValue(REPONSE);
+    afficher();
+    await userEvent.click(await screen.findByRole('button', { name: "J'aime" }));
+    expect(await screen.findByText("Merci, c'est noté.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "J'aime" })).toBeDisabled();
+    expect(screen.getByRole('button', { name: "J'aime" })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: "Je n'aime pas" })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: "Je n'aime pas" }));
+    expect(appeler).toHaveBeenCalledTimes(1);
+  });
+
   it('pouce bas, puis erreur : message, bouton de nouveau actif', async () => {
     appeler.mockRejectedValue(new ErreurApi(0, 'hors_ligne'));
     afficher();

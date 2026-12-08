@@ -75,6 +75,15 @@ describe('file des coches', () => {
     expect(envoyees).toEqual(['+a', '+b']);
   });
 
+  it('retrait impossible (écriture IndexedDB refusée) : le vidage s\'arrête au lieu de renvoyer la même opération en boucle', async () => {
+    await mettreEnFileCoche('L1', 'lait', true);
+    vi.mocked(set).mockRejectedValue(new Error('QuotaExceededError'));
+    const envoyer = vi.fn(async () => {});
+    const n = await viderFileCoches(envoyer);
+    expect(envoyer).toHaveBeenCalledTimes(1);
+    expect(n).toBe(1);
+  });
+
   it('IndexedDB indisponible : pas de plantage', async () => {
     vi.mocked(get).mockRejectedValue(new Error('SecurityError'));
     expect(await lireFile()).toEqual([]);

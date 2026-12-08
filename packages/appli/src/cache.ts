@@ -51,13 +51,16 @@ export function mettreEnFileCoche(listeId: string, ingredientId: string, coche: 
   });
 }
 
-const retirer = (id: number): Promise<void> =>
+/** Retire une opération envoyée. `false` si IndexedDB refuse d'écrire : le vidage s'arrête alors (sinon il renverrait
+ * la même opération en boucle) ; elle repartira au prochain vidage, l'envoi est idempotent (upsert, delete). */
+const retirer = (id: number): Promise<boolean> =>
   exclusif(async () => {
     const file = await lireBrute();
     try {
       await set(CLE_FILE, file.filter((o) => o.id !== id));
+      return true;
     } catch {
-      // l'opération sera renvoyée au prochain vidage : l'envoi est idempotent (upsert, delete)
+      return false;
     }
   });
 
@@ -87,8 +90,8 @@ export function viderFileCoches(envoyer: EnvoiCoche): Promise<number> {
           } catch {
             return envoyees;
           }
-          await retirer(prochaine.id);
           envoyees += 1;
+          if (!(await retirer(prochaine.id))) return envoyees;
         }
       } while (relancer);
       return envoyees;

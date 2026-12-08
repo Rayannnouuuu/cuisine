@@ -151,6 +151,19 @@ describe('App : heures des repas et déjeuner emporté', () => {
     expect(await within(resume).findByText(/≈ 1.500/)).toBeInTheDocument();
   });
 
+  it('un nouveau plan arrive (réglages changés) : les heures sont relues sans redémarrer l\'appli', async () => {
+    render(<App />);
+    const module = await screen.findByRole('article', { name: /Chili de boeuf/ });
+    expect(await within(module).findByText(/13 h 15/)).toBeInTheDocument();
+    // Un nouveau plan arrive (ici par « Autre chose » ; en vrai aussi après « Enregistrer » dans Réglages).
+    profil({ ...PROFIL, reglages: { heuresRepas: { ...PROFIL.reglages.heuresRepas, dejeuner: '12:45' } } });
+    appeler.mockResolvedValue({ ...PLAN });
+    await u.click(within(module).getByRole('button', { name: /Chili de boeuf/ }));
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Autre chose/ }));
+    const apres = await screen.findByRole('article', { name: /Chili de boeuf/ });
+    expect(await within(apres).findByText(/12 h 45/)).toBeInTheDocument();
+  });
+
   it('hors ligne : la dernière valeur en cache est utilisée', async () => {
     from.mockImplementation(() => { throw new Error('réseau'); });
     lireCache.mockResolvedValue({ heuresRepas: PROFIL.reglages.heuresRepas, joursDejeunerEmporte: [2] });

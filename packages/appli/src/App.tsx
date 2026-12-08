@@ -100,19 +100,28 @@ function EspaceConnecte() {
     if (enLigne && horsLigneEnEchec) void charger();
   }, [enLigne, horsLigneEnEchec, charger]);
 
-  // Heures des repas et déjeuners emportés : lus une fois le plan chargé (le plan d'abord, jamais bloqué par eux).
-  // Le cache sert tout de suite (hors ligne compris), la lecture du profil le remplace si elle aboutit.
-  const planPret = etape.nom === 'pret';
+  // Heures des repas, déjeuners emportés et répartition : relus à chaque nouveau plan (les réglages ont pu changer),
+  // jamais avant le plan et sans le bloquer. Le cache sert tout de suite (hors ligne compris) ; la lecture du profil
+  // le remplace si elle aboutit, et un cache arrivé après elle est ignoré.
+  const planCourant = etape.nom === 'pret' ? etape.plan : null;
   useEffect(() => {
-    if (!planPret) return;
+    if (!planCourant) return;
     let actif = true;
-    void lireAffichageEnCache().then((c) => { if (actif && c) setAffichage(c); });
-    void lireAffichageDuProfil().then((v) => { if (actif && v) setAffichage(v); });
+    let frais = false;
+    void lireAffichageEnCache().then((c) => { if (actif && !frais && c) setAffichage(c); });
+    void lireAffichageDuProfil().then((v) => { if (actif && v) { frais = true; setAffichage(v); } });
     return () => { actif = false; };
-  }, [planPret]);
+  }, [planCourant]);
 
-  // Une fiche s'ouvre en haut de page.
-  useEffect(() => { document.documentElement.scrollTop = 0; }, [recette]);
+  // Une fiche s'ouvre en haut de page (à la fermeture, l'écran du jour garde sa position).
+  useEffect(() => { if (recette) document.documentElement.scrollTop = 0; }, [recette]);
+
+  // Le repas ouvert a disparu du plan : la fiche est oubliée (elle ne se rouvrira pas seule sur ce créneau).
+  const repasOuvert = planCourant && recette
+    ? planCourant.jours.find((j) => j.date === recette.date)?.plan.repas.find((r) => r.creneau === recette.creneau)
+    : undefined;
+  const ficheOrpheline = recette !== null && planCourant !== null && repasOuvert === undefined;
+  useEffect(() => { if (ficheOrpheline) setRecette(null); }, [ficheOrpheline]);
 
   const choisirOnglet = useCallback((o: Onglet) => { setRecette(null); setOnglet(o); }, []);
   const ouvrirRecette = useCallback((date: string, creneau: Creneau) => setRecette({ date, creneau }), []);
@@ -143,9 +152,6 @@ function EspaceConnecte() {
       );
     case 'pret': {
       const heuresRepas = affichage.heuresRepas ?? HEURES_REPAS;
-      const repasOuvert = recette
-        ? etape.plan.jours.find((j) => j.date === recette.date)?.plan.repas.find((r) => r.creneau === recette.creneau)
-        : undefined;
       return (
         <>
           {onglet === 'aujourdhui' && (
