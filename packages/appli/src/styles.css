@@ -568,3 +568,95 @@ svg { flex: none; }
   line-height: 1.5;
   color: var(--texte-secondaire);
 }
+
+/* ---------------------------------------------------------------- Task 5 : écran du jour, feuille d'actions */
+/* Les petits modules comblent les trous laissés par les modules pleine largeur. */
+.grille-repas { grid-auto-flow: dense; }
+
+/* Le nom du repas est un bouton (il ouvre la feuille d'actions) qui garde l'allure d'un titre. */
+.module__nom {
+  display: block;
+  width: 100%;
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: inherit;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.module__accompagnement {
+  font-size: var(--t-detail);
+  font-weight: 500;
+  color: var(--texte-secondaire);
+}
+
+/* Pied de module : chiffres et satiété à gauche, « Autre chose » à droite ; il passe à la ligne si la place manque. */
+.module__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--e-2);
+  margin-top: auto;
+}
+
+.module__bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.module__statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-legende);
+  font-weight: 600;
+  color: var(--action);
+}
+
+.resume__case { min-width: 0; }
+
+.resume__ecart {
+  grid-column: 1 / -1;
+  font-size: var(--t-legende);
+  color: var(--texte-secondaire);
+}
+
+.messages { display: flex; flex-direction: column; gap: var(--e-2); }
+.message > p + p { margin-top: var(--e-2); }
+
+/* Jours de l'horizon : des pilules qui passent à la ligne, jamais de défilement horizontal. */
+.jours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.jours__jour {
+  padding-inline: var(--e-3);
+  font-size: var(--t-legende);
+}
+
+.jours__jour[aria-pressed='true'] {
+  background: var(--pistache);
+  font-weight: 700;
+}
+
+.feuille__titre {
+  font-size: var(--t-titre-module);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.feuille__sous-titre { margin-top: calc(var(--e-2) * -1); }
+
+@keyframes montee { from { transform: translateY(24px); } }
+.feuille { animation: montee 180ms ease-out; }
