@@ -65,6 +65,18 @@ export function heure(hhmm: string): string {
   return m === '00' ? `${heures}${NB}h` : `${heures}${NB}h${NB}${m}`;
 }
 
+const deuxChiffres = (n: number): string => String(n).padStart(2, '0');
+
+/**
+ * Phrase sous le titre du jour quand le plan affiché vient du téléphone et n'a pas pu être remis à jour : « Plan
+ * enregistré sur ton téléphone le mardi 8 décembre à 7 h 31. » (`le` : l'instant où il a été gardé, heure du téléphone).
+ */
+export function planGarde(le: Date, horsLigne: boolean): string {
+  const jour = `${le.getFullYear()}-${deuxChiffres(le.getMonth() + 1)}-${deuxChiffres(le.getDate())}`;
+  const quand = `le ${dateLongue(jour)} à ${heure(`${le.getHours()}:${deuxChiffres(le.getMinutes())}`)}`;
+  return horsLigne ? `Plan enregistré sur ton téléphone ${quand}.` : `Le serveur ne répond pas : voici ton plan enregistré ${quand}.`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Quantités
 

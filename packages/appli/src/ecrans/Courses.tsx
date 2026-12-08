@@ -270,11 +270,13 @@ export function Courses({ surPlan }: Proprietes = {}) {
                   <label className="courses__etiquette">
                     <input type="checkbox" className="courses__case" checked={coches.has(l.ingredientId)}
                       disabled={listeId === null} onChange={() => basculer(l)} />
-                    <span className="courses__texte">
-                      <span className="courses__nom">{l.nom}</span>
-                      <span className="courses__quantite secondaire">{quantiteCourses(l, ingredients.get(l.ingredientId))}</span>
+                    <span className="courses__corps">
+                      <span className="courses__texte">
+                        <span className="courses__nom">{l.nom}</span>
+                        <span className="courses__quantite secondaire">{quantiteCourses(l, ingredients.get(l.ingredientId))}</span>
+                      </span>
+                      <span className="courses__prix">{euros(l.coutEstimeEur)}</span>
                     </span>
-                    <span className="courses__prix">{euros(l.coutEstimeEur)}</span>
                   </label>
                 </li>
               ))}

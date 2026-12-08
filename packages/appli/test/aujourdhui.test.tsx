@@ -354,7 +354,10 @@ describe('Aujourdhui : 320 px et texte à 200 %', () => {
     expect(regle('.module__pied')).toMatch(/flex-wrap:\s*wrap/);
     expect(regle('.jours')).toMatch(/flex-wrap:\s*wrap/);
     expect(regle('.resume')).toMatch(/auto-fit/);
-    expect(regle('.grille-repas')).toMatch(/minmax\(0,\s*1fr\)/);
+    // Deux colonnes au plus, une seule quand le texte grossit (la colonne minimale est en em) ; les grands modules
+    // couvrent toute la ligne quel que soit le nombre de colonnes.
+    expect(regle('.grille-repas')).toMatch(/repeat\(auto-fit,\s*minmax\(min\(100%,\s*max\(\d+(\.\d+)?em,/);
+    expect(regle('.grille-repas > .module--grand,\n.grille-repas > .module--large')).toMatch(/grid-column:\s*1\s*\/\s*-1/);
     expect(regle('.module__nom')).toMatch(/overflow-wrap:\s*anywhere/);
   });
 

@@ -1,5 +1,6 @@
 /**
- * Courses hors connexion : cache de la dernière liste et des coches (IndexedDB), et file d'envoi des coches.
+ * Hors connexion : le dernier plan reçu du serveur (`dernierEtat`), le cache de la dernière liste de courses et des
+ * coches (IndexedDB), et la file d'envoi des coches.
  *
  * La file garde chaque coche / décoche dans l'ordre où elle a été faite (cocher puis décocher donne « décoché » une
  * fois la file vidée), survit à la fermeture de l'appli, et ne perd une opération qu'une fois le serveur l'ayant
@@ -7,7 +8,7 @@
  */
 import { del, get, set } from 'idb-keyval';
 import { useEffect } from 'react';
-import type { ReponseCourses } from './api.ts';
+import type { ReponseCourses, ReponsePlan } from './api.ts';
 import { supabase } from './supabase.ts';
 
 export interface OperationCoche { id: number; listeId: string; ingredientId: string; coche: boolean }
@@ -16,6 +17,7 @@ export type EnvoiCoche = (operation: OperationCoche) => Promise<void>;
 const CLE_FILE = 'coches-file';
 const CLE_LISTE = 'courses-liste';
 const CLE_COCHES = 'courses-coches';
+const CLE_ETAT = 'dernier-etat';
 
 /** Un seul accès à la file à la fois (lecture, modification, écriture), pour qu'aucune opération ne s'écrase. */
 let verrou: Promise<unknown> = Promise.resolve();
@@ -175,6 +177,52 @@ export async function oublierCacheCourses(): Promise<void> {
   try {
     await del(CLE_LISTE);
     await del(CLE_COCHES);
+  } catch {
+    // idem
+  }
+}
+
+// ---------------------------------------------------------------- Dernier état (dernier plan reçu du serveur)
+
+/** Le dernier plan reçu (`assurer` ou une action) et l'instant où il a été gardé (ms depuis l'époque). */
+export interface DernierEtat { le: number; plan: ReponsePlan }
+
+const chaines = (x: unknown): boolean => Array.isArray(x) && x.every((v) => typeof v === 'string');
+const estJour = (x: unknown): boolean => {
+  const j = typeof x === 'object' && x !== null ? (x as Record<string, unknown>) : {};
+  const p = typeof j.plan === 'object' && j.plan !== null ? (j.plan as Record<string, unknown>) : {};
+  return typeof j.date === 'string' && Array.isArray(p.repas) && typeof p.cibles === 'object' && p.cibles !== null
+    && typeof j.ajustements === 'object' && j.ajustements !== null;
+};
+const estPlan = (x: unknown): x is ReponsePlan => {
+  const p = typeof x === 'object' && x !== null ? (x as Record<string, unknown>) : {};
+  return Array.isArray(p.jours) && p.jours.every(estJour) && chaines(p.avertissements) && chaines(p.achatsEnPlus);
+};
+
+/** Garde le plan reçu, horodaté : il s'affichera à la prochaine ouverture, même sans réseau. */
+export async function ecrireDernierEtat(plan: ReponsePlan): Promise<void> {
+  try {
+    await set(CLE_ETAT, { le: Date.now(), plan } satisfies DernierEtat);
+  } catch {
+    // le cache est un confort : l'écran a déjà son plan
+  }
+}
+
+/** Le dernier plan gardé ; undefined s'il n'y en a pas, s'il a une forme inattendue ou si IndexedDB manque. */
+export async function lireDernierEtat(): Promise<DernierEtat | undefined> {
+  try {
+    const e = await get<unknown>(CLE_ETAT);
+    const o = typeof e === 'object' && e !== null ? (e as Record<string, unknown>) : {};
+    return typeof o.le === 'number' && Number.isFinite(o.le) && estPlan(o.plan) ? { le: o.le, plan: o.plan } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Oublie le plan gardé (profil absent sur le serveur : ce plan n'a plus de sens). */
+export async function oublierDernierEtat(): Promise<void> {
+  try {
+    await del(CLE_ETAT);
   } catch {
     // idem
   }

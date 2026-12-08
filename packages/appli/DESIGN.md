@@ -90,7 +90,7 @@ et suivent la taille choisie par l'utilisateur :
 | `--t-detail` | 14 px | 600 | « 966 kcal · ≈ 2,60 € » du grand module, messages |
 | `--t-legende` | 13 px | 500 à 600 | Date du jour, chiffres d'un petit module, aides |
 | `--t-etiquette` | 12 px | 600 | Créneau et heure, puces, libellé de satiété, surtitre (700, capitales, +0,1 em) |
-| `--t-micro` | 11 px | 400 à 700 | Unités du résumé, libellés de la barre (plafonnés à 15 px) |
+| `--t-micro` | 11 px | 400 à 700 | Unités du résumé, libellés de la barre (plafonnés à 15 px et à 4,2 vw) |
 | `--t-champ` | 16 px | 400 | Champs de saisie, jamais sous 16 px (sinon Safari zoome au focus) |
 
 Les titres sont en casse de phrase (« Liste de courses »), jamais en capitales, sauf le surtitre.
@@ -116,7 +116,9 @@ dans un petit module, 10 px dans le grand, 6 px entre les puces.
 
 **Mise en page.** `.appli` centre le contenu (480 px au plus), applique la gouttière et les zones sûres
 (`env(safe-area-inset-*)`). `.appli--avec-barre` réserve la place de la barre flottante en bas. L'écran est conçu pour
-390 pt de large et doit rester sans défilement horizontal à 320 px, texte à 200 %.
+390 pt de large et doit rester sans défilement horizontal à 320 px, texte à 200 %. Quand la place manque, le
+contenu passe à la ligne ou sur une colonne ; il ne coupe jamais un mot au milieu (hors césure) et ne serre jamais un
+nom dans une colonne étroite.
 
 ## 5. Nombres, unités, dates
 
@@ -133,6 +135,7 @@ Toujours par `src/affichage.ts`, jamais à la main :
 | `avertissement(code)` | phrase française ; code inconnu : `Remarque : <code>` |
 | `dateLongue(iso)`, `majuscule()` | `jeudi 10 décembre`, `Mardi 1 décembre` |
 | `heure('12:30')` | `12 h 30` |
+| `planGarde(le, horsLigne)` | `Plan enregistré sur ton téléphone le mardi 8 décembre à 7 h 31.` |
 | `NOMS_CRENEAUX` | `petit-déjeuner`, `déjeuner`, `collation`, `dîner` |
 
 Typographie des nombres : les milliers sont séparés par l'espace fine insécable de fr-FR (U+202F). Une espace
@@ -158,6 +161,8 @@ Trois tailles, toutes `module couleur-<créneau>` :
   écart 10. Contenu : créneau (« Prochain repas · déjeuner · 12 h 30 »), nom en 22 px, puces, puis une rangée avec
   les chiffres et la satiété à gauche et la pilule « Autre chose » à droite (icône `IconeAutreChose`).
 - **Petit** (`module`), une colonne sur deux : créneau, nom en 15 px 700, chiffres en bas (`margin-top: auto`).
+  Une colonne fait au moins 8,5 em : quand le texte est agrandi, la grille passe à une seule colonne au lieu de
+  couper les mots (`repeat(auto-fit, minmax(min(100%, max(8.5em, calc(50% - 5px))), 1fr))`, jamais plus de deux).
 - **Large** (`module module--large`), pleine largeur et compact : nom en 17 px, chiffres, bouton rond « Autre chose ».
 
 Repas passé, mangé ou désactivé : `module--termine` (nom en texte secondaire) et une mention « Mangé » ou
@@ -241,12 +246,27 @@ Pilule discrète, centrée, collée en haut de l'écran (sous l'encoche), en cou
 `--fond` en texte), icône nuage barré et « Hors ligne ». Visible seulement si `navigator.onLine` est faux.
 `role="status"`. Elle ne cache jamais le contenu : elle le pousse.
 
+**Plan enregistré.** Quand l'écran du jour montre le dernier plan gardé sur le téléphone, sans réseau ou faute de
+réponse du serveur, une phrase `.chapeau` (`role="status"`) le dit sous le titre (`planGarde`) :
+- sans réseau : « Plan enregistré sur ton téléphone le mardi 8 décembre à 7 h 31. » ;
+- serveur muet : « Le serveur ne répond pas : voici ton plan enregistré le … à …. »
+
+Elle disparaît dès qu'un plan frais arrive. L'écran n'est jamais vide quand un plan est enregistré.
+
+### Liste de courses — `.courses`
+
+Une ligne par article : la case, dans une cible de 44 px au moins, puis `.courses__corps`, qui regroupe le nom avec
+sa quantité (`.courses__texte`) et le prix (`.courses__prix`). Le prix passe sous le nom quand la ligne est trop
+étroite, au lieu de serrer le nom.
+
 ### Barre de navigation — `Navigation`
 
 Barre flottante en bas, 64 px de haut au moins, rayon 32, padding 8, surface et contour `--ligne`. Trois onglets :
 « Aujourd'hui » (cercles concentriques), « Courses » (sac), « Réglages » (curseurs). Onglet : icône de 20 px au-dessus
 d'un libellé de 11 px ; actif : fond `--pistache`, texte `--texte`, 700, `aria-current="page"`. Inactif : transparent,
 texte secondaire, 600. La barre est absente du premier lancement et de la connexion.
+Un libellé n'est jamais coupé : sa taille est plafonnée à 15 px et à 4,2 vw (« Aujourd'hui » tient sur une ligne
+jusqu'à 320 px de large, à toute taille de texte) ; sur un écran plus étroit encore, il passe à la ligne.
 
 ### Champs — `.champ`
 

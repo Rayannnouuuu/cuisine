@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.test.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.test.json",
+    "e2e": "vite build && vitest run --config vitest.e2e.config.ts",
+    "icones": "node scripts/generer-icones.mjs"
   },
   "dependencies": {
     "@cuisine/core": "*",

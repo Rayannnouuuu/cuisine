@@ -23,11 +23,17 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#FAF7F2',
         theme_color: '#2E5E3E',
-        icons: [],
+        // Monogramme de la charte (public/icone.svg, PNG générés par `npm run icones`). Le trait tient dans la zone
+        // sûre : la même image sert d'icône « maskable ». L'iPhone prend apple-touch-icon.png (index.html).
+        icons: [
+          { src: '/icone-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icone-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
       injectManifest: {
         // Seuls les woff2 des polices sont précachés : Safari n'utilise jamais les woff de repli.
-        // Le manifeste est ajouté par le plugin lui-même.
+        // Le manifeste est ajouté par le plugin lui-même ; les icônes (public/) le sont par les motifs svg et png.
         globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
       },
       devOptions: { enabled: false },

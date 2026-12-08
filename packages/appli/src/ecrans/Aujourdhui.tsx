@@ -128,13 +128,15 @@ interface ProprietesAujourdhui {
   heuresRepas?: Readonly<Record<Creneau, string>>;
   /** Répartition des kcal du jour entre les repas, en % (`profil.repartition`) : sert aux repas mangés ailleurs sans kcal. */
   repartition?: Readonly<Record<Creneau, number>>;
+  /** Phrase sous le titre : le plan vient du téléphone et n'a pas pu être remis à jour (voir `planGarde`). */
+  note?: string;
 }
 
 /**
  * Écran du jour : résumé, repas (le prochain en grand), jours suivants, actions sur un repas et sur la journée.
  * Un drapeau synchrone (`enCours`) laisse passer un seul appel à la fois : un double tapotement ne part jamais deux fois.
  */
-export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte = [], heuresRepas = HEURES_REPAS, repartition }: ProprietesAujourdhui) {
+export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte = [], heuresRepas = HEURES_REPAS, repartition, note }: ProprietesAujourdhui) {
   const enLigne = useEnLigne();
   const [reference, setReference] = useState<ReferenceChargee | null>(null);
   const [referenceEchec, setReferenceEchec] = useState(false);
@@ -280,6 +282,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
         titre={jour && !estAujourdhui ? majuscule(dateLongue(jour.date)) : "Aujourd'hui"}
         dessus={jour && estAujourdhui ? majuscule(dateLongue(jour.date)) : undefined}
       />
+      {note && <p className="chapeau" role="status">{note}</p>}
       {plan.jours.length > 1 && (
         <nav className="jours" aria-label="Jours suivants">
           {plan.jours.map((j) => (

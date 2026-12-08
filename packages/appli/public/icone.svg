@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Cuisine</title>
+  <!-- Monogramme « C » de la charte Potager : crème (fond #FAF7F2) sur vert (action #2E5E3E), plein cadre (iOS arrondit
+       les coins lui-même). Le trait reste dans le disque central de 80 % : l'icône sert aussi d'icône « maskable ». -->
+  <rect width="512" height="512" fill="#2E5E3E"/>
+  <path d="M 347.4 172.6 A 118 118 0 1 0 347.4 339.4" fill="none" stroke="#FAF7F2" stroke-width="64" stroke-linecap="round"/>
+</svg>

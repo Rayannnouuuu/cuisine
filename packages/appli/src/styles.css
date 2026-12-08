@@ -248,14 +248,19 @@ svg { flex: none; }
 /* Repas passé (mangé, désactivé) : son nom passe en texte secondaire, jamais en opacité. */
 .module--termine .module__titre { color: var(--texte-secondaire); }
 
+/*
+ * Deux colonnes au plus (la colonne minimale vaut la moitié de la ligne), et une seule dès qu'un petit module ferait
+ * moins de 8,5 em : quand le texte grossit (200 % sur 320 px…), les petits modules passent pleine largeur au lieu de
+ * couper leurs mots. Les grands modules couvrent toute la ligne quel que soit le nombre de colonnes.
+ */
 .grille-repas {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5em, calc(50% - 5px))), 1fr));
   gap: 10px;
 }
 
 .grille-repas > .module--grand,
-.grille-repas > .module--large { grid-column: span 2; }
+.grille-repas > .module--large { grid-column: 1 / -1; }
 
 /* Résumé du jour : 4 colonnes, qui passent à 2 quand le texte grossit. */
 .resume {
@@ -526,8 +531,9 @@ svg { flex: none; }
   gap: 2px;
   background: transparent;
   color: var(--texte-secondaire);
-  /* Les libellés d'onglet grossissent avec le texte, jusqu'à 15 px : au-delà, ils déborderaient de la barre. */
-  font-size: min(var(--t-micro), 15px);
+  /* Les libellés d'onglet grossissent avec le texte, jusqu'à 15 px, et jamais plus que la largeur d'un onglet ne le
+   * permet : 4,2 vw garde « Aujourd'hui » sur une ligne jusqu'à 320 px de large (13,4 px de texte). */
+  font-size: min(var(--t-micro), 15px, 4.2vw);
   font-weight: 600;
 }
 
@@ -537,11 +543,12 @@ svg { flex: none; }
   font-weight: 700;
 }
 
+/* Jamais coupé par des points de suspension : au pire (écran plus étroit encore), le libellé passe à la ligne. */
 .barre__libelle {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------- Écrans particuliers */
@@ -795,8 +802,18 @@ svg { flex: none; }
   accent-color: var(--action);
 }
 
-.courses__texte {
+/* Nom et quantité, puis le prix : quand le texte grossit, le prix passe sous le nom au lieu de l'écraser. */
+.courses__corps {
   flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--e-3);
+}
+
+.courses__texte {
+  flex: 1 1 7em;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -813,7 +830,7 @@ svg { flex: none; }
   color: var(--texte-secondaire);
 }
 
-.courses__case:checked + .courses__texte .courses__nom { text-decoration: line-through; color: var(--texte-secondaire); }
+.courses__case:checked + .courses__corps .courses__nom { text-decoration: line-through; color: var(--texte-secondaire); }
 
 .courses__total-ligne {
   display: flex;

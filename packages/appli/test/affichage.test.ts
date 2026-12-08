@@ -1,7 +1,7 @@
 import type { Ingredient, LigneRecette } from '@cuisine/core';
 import { describe, expect, it } from 'vitest';
 import {
-  avertissement, dateLongue, euros, heure, kcal, nombre, NOMS_CRENEAUX, poidsSec, quantite, satiete,
+  avertissement, dateLongue, euros, heure, kcal, nombre, NOMS_CRENEAUX, planGarde, poidsSec, quantite, satiete,
 } from '../src/affichage.ts';
 
 /** Espace insécable (entre un nombre et son unité, après « ≈ ») et espace fine insécable (milliers, fr-FR). */
@@ -152,5 +152,13 @@ describe('avertissement', () => {
     expect(avertissement('journee_hors_tolerance:-400')).toContain(`≈${NB}400${NB}kcal en dessous`);
     expect(avertissement('journee_hors_tolerance:350')).toContain(`≈${NB}350${NB}kcal au-dessus`);
     expect(avertissement('journee_depassee:1500')).toContain(`≈${NB}1${FINE}500${NB}kcal`);
+  });
+});
+
+describe('planGarde', () => {
+  it('dit quand le plan affiché a été gardé, à l\'heure du téléphone, et pourquoi il n\'est pas à jour', () => {
+    expect(planGarde(new Date(2026, 11, 8, 7, 31), true)).toBe(`Plan enregistré sur ton téléphone le mardi 8 décembre à 7${NB}h${NB}31.`);
+    expect(planGarde(new Date(2026, 11, 7, 19, 0), false))
+      .toBe(`Le serveur ne répond pas : voici ton plan enregistré le lundi 7 décembre à 19${NB}h.`);
   });
 });
