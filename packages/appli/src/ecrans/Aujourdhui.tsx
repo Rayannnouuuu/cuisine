@@ -27,7 +27,10 @@ function texteErreur(e: unknown): string | undefined {
     case 'hors_ligne': return 'Il faut du réseau pour ça';
     case 'jour_passe': return 'Ce jour est passé : il ne peut plus changer.';
     case 'jour_hors_horizon': return "Ce jour est au-delà de ton horizon de planification : il n'est pas encore modifiable.";
-    case 'repas_absent': return "Ce repas n'existe plus dans ton plan. Le plan va se mettre à jour.";
+    case 'repas_absent': return "Ce repas n'existe plus dans ton plan : il vient d'être remis à jour.";
+    case 'conflit': return 'Le plan a changé pendant ton action : réessaie.';
+    case 'requete_invalide': return "Ta demande n'a pas été comprise par le serveur. Réessaie, ou relance l'appli.";
+    case 'profil_absent': return "Ton profil n'est pas encore enregistré : termine d'abord le premier lancement.";
     default: return 'Le serveur ne répond pas comme prévu. Réessaie dans un instant.';
   }
 }
@@ -37,15 +40,20 @@ const AUCUN: Messages = { avertissements: [], achats: [] };
 
 type Ouverte = { type: 'repas'; date: string; creneau: Creneau } | { type: 'regenerer'; date: string };
 
-interface Totaux { kcal: number; cout: number; proteines: number; fibres: number }
+interface Totaux { kcal: number; cout: number; proteines: number; fibres: number; incomplet: boolean }
 
 /** Totaux d'un jour : les repas désactivés ne comptent pas ; un repas mangé ailleurs compte pour ses kcal déclarées. */
 function totauxDuJour(j: JourStocke): Totaux {
-  const t: Totaux = { kcal: 0, cout: 0, proteines: 0, fibres: 0 };
+  const t: Totaux = { kcal: 0, cout: 0, proteines: 0, fibres: 0, incomplet: false };
   for (const r of j.plan.repas) {
     if (r.statut === 'desactive') continue;
     if (r.statut === 'mange_ailleurs') {
-      t.kcal += j.ajustements.mangeAilleurs[r.creneau] ?? 0;
+      // Sans kcal précisées, le serveur compte la cible du créneau ; si le plan ne la porte pas, le total est incomplet.
+      const declarees = j.ajustements.mangeAilleurs[r.creneau];
+      const cible = j.plan.cibles.cibles[r.creneau];
+      if (typeof declarees === 'number') t.kcal += declarees;
+      else if (typeof cible === 'number') t.kcal += cible;
+      else t.incomplet = true;
       continue;
     }
     t.kcal += r.nutriments.kcal;
@@ -72,13 +80,14 @@ function Resume({ jour }: { jour: JourStocke }) {
   const t = totauxDuJour(jour);
   const cible = jour.plan.cibles.cibleJourKcal;
   const ecart = Math.round(t.kcal - cible);
-  const notable = cible > 0 && Math.abs(ecart) / cible > 0.05;
+  const notable = !t.incomplet && cible > 0 && Math.abs(ecart) / cible > 0.05;
   return (
     <section className="resume" aria-label="Résumé de la journée">
       <div className="resume__case"><span className="resume__valeur">{`≈${NB}${nombre(t.kcal)}`}</span><span className="resume__unite">kcal</span></div>
       <div className="resume__case"><span className="resume__valeur">{euros(t.cout)}</span><span className="resume__unite">budget</span></div>
       <div className="resume__case"><span className="resume__valeur">{`${nombre(t.proteines)}${NB}g`}</span><span className="resume__unite">protéines</span></div>
       <div className="resume__case"><span className="resume__valeur">{`${nombre(t.fibres)}${NB}g`}</span><span className="resume__unite">fibres</span></div>
+      {t.incomplet && <p className="resume__ecart">kcal non précisées pour un repas mangé ailleurs : pas d'écart calculé</p>}
       {notable && (
         <p className="resume__ecart">{kcal(Math.abs(ecart))} {ecart > 0 ? 'au-dessus de' : 'en dessous de'} ta cible</p>
       )}
@@ -137,6 +146,19 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
     return () => { actif = false; };
   }, []);
 
+  // Horloge vivante : un rendu par minute et au retour au premier plan (date du jour, prochain repas, « Réactiver »).
+  const [, setBattement] = useState(0);
+  useEffect(() => {
+    const battre = () => setBattement((n) => n + 1);
+    const minuterie = setInterval(battre, 60_000);
+    const surVisibilite = () => { if (document.visibilityState !== 'hidden') battre(); };
+    document.addEventListener('visibilitychange', surVisibilite);
+    return () => {
+      clearInterval(minuterie);
+      document.removeEventListener('visibilitychange', surVisibilite);
+    };
+  }, []);
+
   const maintenant = new Date();
   const aujourdhui = dateLocale(maintenant);
   const jour = plan.jours.find((j) => j.date === choisi) ?? plan.jours.find((j) => j.date === aujourdhui) ?? plan.jours[0];
@@ -153,7 +175,13 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
       setMessages({ info: options.info, avertissements: r.avertissements, achats: r.achatsEnPlus });
       if (options.fermer ?? true) setOuverte(null);
     } catch (e) {
-      setMessages({ ...AUCUN, erreur: texteErreur(e) });
+      let erreur = texteErreur(e);
+      if (e instanceof ErreurApi && e.code === 'repas_absent') {
+        // Le plan affiché est périmé : on le recharge pour de bon.
+        try { surPlan(await appelerCuisine<ReponsePlan>({ action: 'assurer' })); } catch { erreur = "Ce repas n'existe plus dans ton plan. Ferme et rouvre l'appli pour le mettre à jour."; }
+      }
+      setMessages({ ...AUCUN, erreur });
+      if (e instanceof ErreurApi && e.code === 'repas_absent') setOuverte(null);
     } finally {
       enCours.current = false;
       setOccupe(false);
@@ -239,6 +267,8 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
 
   return (
     <main className="ecran">
+      {/* Feuille ouverte : tout ce qui est derrière devient inerte (ni focus, ni lecteur d'écran, ni tapotement). */}
+      <div className="ecran__contenu" {...(feuille ? { inert: '' } : {})}>
       <EnTete
         titre={jour && !estAujourdhui ? majuscule(dateLongue(jour.date)) : "Aujourd'hui"}
         dessus={jour && estAujourdhui ? majuscule(dateLongue(jour.date)) : undefined}
@@ -283,6 +313,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
       ) : (
         <section className="module"><p className="secondaire">Aucun repas n'est planifié pour le moment.</p></section>
       )}
+      </div>
       {feuille}
     </main>
   );

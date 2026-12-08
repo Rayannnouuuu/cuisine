@@ -377,3 +377,115 @@ describe('Aujourdhui : 320 px et texte à 200 %', () => {
     expect(container.querySelector('[style]')).toBeNull();
   });
 });
+
+describe('Fix round 1', () => {
+  /** Jour avec un dîner mangé ailleurs sans kcal précisées. */
+  const jourAilleursSansKcal = (cibleCreneau?: number): ReponsePlan => {
+    const j = jour(AUJOURDHUI, [repas(AUJOURDHUI, 'dejeuner', 'chili', 966), repas(AUJOURDHUI, 'diner', 'bolo', 828, { statut: 'mange_ailleurs' })], 1800);
+    j.ajustements.mangeAilleurs = { diner: null };
+    if (cibleCreneau !== undefined) j.plan.cibles.cibles = { diner: cibleCreneau };
+    return { ...PLAN, jours: [j] };
+  };
+
+  it('mangé ailleurs sans kcal : le résumé compte la cible du créneau (pas 0)', async () => {
+    render(<Hote plan={jourAilleursSansKcal(834)} />);
+    const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
+    expect(within(resume).getByText(/≈ 1.800/)).toBeInTheDocument();
+    expect(within(resume).queryByText(/de ta cible/)).not.toBeInTheDocument();
+  });
+
+  it('mangé ailleurs sans kcal et sans cible de créneau : pas d\'écart, « kcal non précisées »', async () => {
+    render(<Hote plan={jourAilleursSansKcal()} />);
+    const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
+    expect(within(resume).queryByText(/de ta cible/)).not.toBeInTheDocument();
+    expect(within(resume).getByText(/kcal non précisées/)).toBeInTheDocument();
+  });
+
+  async function feuilleChili() {
+    render(<Hote plan={PLAN} />);
+    await screen.findByText('Chili de boeuf');
+    return ouvrir(u, 'Chili');
+  }
+  it.each([['1 200', 1200], ['1 200', 1200], ['12,5', 13], ['900', 900]])('saisie « %s » : envoyée comme %i kcal', async (saisie, attendu) => {
+    const feuille = await feuilleChili();
+    await u.type(within(feuille).getByLabelText(/Calories/), saisie);
+    await u.click(within(feuille).getByRole('button', { name: 'Mangé ailleurs' }));
+    expect(appeler).toHaveBeenCalledWith({ action: 'statut', date: AUJOURDHUI, creneau: 'dejeuner', statut: 'mange_ailleurs', kcal: attendu });
+  });
+
+  it.each(['900 kcal', 'abc', '0', '12345', '-5'])('saisie invalide « %s » : message, bouton désactivé, aucun appel', async (saisie) => {
+    const feuille = await feuilleChili();
+    const champ = within(feuille).getByLabelText(/Calories/);
+    await u.type(champ, saisie);
+    const bouton = within(feuille).getByRole('button', { name: 'Mangé ailleurs' });
+    expect(bouton).toBeDisabled();
+    expect(champ).toHaveAttribute('aria-invalid', 'true');
+    const erreur = within(feuille).getByText(/entre 1 et 9.999/i);
+    expect(champ.getAttribute('aria-describedby')).toContain(erreur.id);
+    await u.click(bouton);
+    expect(appeler).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['conflit', /plan a changé/],
+    ['requete_invalide', /n'a pas été comprise/],
+    ['profil_absent', /profil/],
+  ])('erreur %s : message français', async (code, motif) => {
+    appeler.mockRejectedValue(new ErreurApi(code === 'requete_invalide' ? 400 : 409, code));
+    render(<Hote plan={PLAN} />);
+    await screen.findByText('Chili de boeuf');
+    await u.click(within(module(/Chili/)).getByRole('button', { name: /Autre chose/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(motif);
+  });
+
+  it('repas_absent : le plan est réellement rechargé (assurer) puis remplacé', async () => {
+    const neuf: ReponsePlan = { ...PLAN, jours: [jour(AUJOURDHUI, [repas(AUJOURDHUI, 'dejeuner', 'curry', 900)])] };
+    appeler.mockRejectedValueOnce(new ErreurApi(409, 'repas_absent')).mockResolvedValueOnce(neuf);
+    const surPlan = vi.fn();
+    render(<Hote plan={PLAN} surPlan={surPlan} />);
+    await screen.findByText('Chili de boeuf');
+    await u.click(within(module(/Chili/)).getByRole('button', { name: /Autre chose/ }));
+    expect(await screen.findByText('Curry de pois chiches')).toBeInTheDocument();
+    expect(appeler).toHaveBeenLastCalledWith({ action: 'assurer' });
+    expect(surPlan).toHaveBeenCalledWith(neuf);
+    expect(screen.getByRole('alert')).toHaveTextContent(/n'existe plus/);
+  });
+
+  it('horloge vivante : à la minute et au retour au premier plan, le prochain repas suit l\'heure', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date(2026, 11, 8, 10, 0));
+    render(<Hote plan={PLAN} />);
+    await screen.findByText('Chili de boeuf');
+    expect(module(/Chili/)).toHaveClass('module--grand');
+    vi.setSystemTime(new Date(2026, 11, 8, 13, 45)); // 12 h 30 + 60 min passé
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(module(/Bolognaise/)).toHaveClass('module--grand');
+    expect(module(/Chili/)).not.toHaveClass('module--grand');
+    vi.setSystemTime(new Date(2026, 11, 8, 8, 0));
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(module(/Chili/)).toHaveClass('module--grand');
+  });
+
+  it('feuille ouverte : le reste de l\'écran est inerte, et redevient actif à la fermeture', async () => {
+    const { container } = render(<Hote plan={PLAN} />);
+    await screen.findByText('Chili de boeuf');
+    expect(container.querySelector('[inert]')).toBeNull();
+    const feuille = await ouvrir(u, 'Chili');
+    const inerte = container.querySelector('[inert]');
+    expect(inerte).not.toBeNull();
+    expect(inerte).toContainElement(screen.getByRole('region', { name: 'Résumé de la journée' }));
+    expect(inerte).not.toContainElement(feuille);
+    await u.click(within(feuille).getByRole('button', { name: 'Annuler' }));
+    expect(container.querySelector('[inert]')).toBeNull();
+  });
+
+  it('le focus reste dans la feuille quand le bouton focalisé devient désactivé pendant l\'appel', async () => {
+    appeler.mockReturnValue(new Promise(() => {}));
+    render(<Hote plan={PLAN} />);
+    await screen.findByText('Chili de boeuf');
+    const feuille = await ouvrir(u, 'Chili');
+    await u.click(within(feuille).getByRole('button', { name: 'Mangé' }));
+    expect(within(feuille).getByRole('button', { name: 'Mangé' })).toBeDisabled();
+    expect(document.activeElement).toBe(feuille);
+  });
+});

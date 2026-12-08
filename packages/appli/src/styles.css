@@ -660,3 +660,5 @@ svg { flex: none; }
 
 @keyframes montee { from { transform: translateY(24px); } }
 .feuille { animation: montee 180ms ease-out; }
+
+.ecran__contenu { display: contents; }
