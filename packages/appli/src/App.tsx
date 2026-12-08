@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lireAffichageDuProfil, lireAffichageEnCache } from './affichageProfil.ts';
 import type { AffichageProfil } from './affichageProfil.ts';
 import { appelerCuisine, ErreurApi } from './api.ts';
+import { useVidageFile } from './cache.ts';
 import type { ReponsePlan } from './api.ts';
 import { BandeauHorsLigne, useEnLigne } from './composants/BandeauHorsLigne.tsx';
 import { Navigation } from './composants/Navigation.tsx';
@@ -119,6 +120,9 @@ function EspaceConnecte() {
 
   const majPlan = useCallback((plan: ReponsePlan) => setEtape({ nom: 'pret', plan }), []);
 
+  // Coches de courses faites hors ligne : envoyées dès l'ouverture et au retour du réseau, même sans ouvrir Courses.
+  useVidageFile();
+
   switch (etape.nom) {
     case 'chargement':
       return <p className="attente" role="status">Préparation de ta journée…</p>;
@@ -160,7 +164,7 @@ function EspaceConnecte() {
               heureRepas={heuresRepas[repasOuvert.creneau]} surRetour={fermerRecette}
             />
           )}
-          {onglet === 'courses' && <Courses />}
+          {onglet === 'courses' && <Courses surPlan={majPlan} />}
           {onglet === 'reglages' && <Reglages surPlan={majPlan} />}
           <Navigation actif={onglet} surChoix={choisirOnglet} />
         </>
