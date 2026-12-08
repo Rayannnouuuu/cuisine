@@ -1,6 +1,6 @@
 # Appli iPhone, le quotidien (plan 3) — conception
 
-*Date : 07/12/2026 · Statut : relu, à valider par l'utilisateur · S'appuie sur le cahier des charges `docs/superpowers/specs/2026-11-30-cahier-des-charges-idees-repas-design.md`, qui fait autorité (§3, §4, §9.1, §9.2, §10, §12), et sur le serveur livré par le plan 2.*
+*Date : 07/12/2026 · Statut : validé le 08/12/2026 · S'appuie sur le cahier des charges `docs/superpowers/specs/2026-11-30-cahier-des-charges-idees-repas-design.md`, qui fait autorité (§3, §4, §9.1, §9.2, §10, §12), et sur le serveur livré par le plan 2.*
 
 ## 1. Intention
 
