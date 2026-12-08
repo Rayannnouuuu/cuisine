@@ -18,7 +18,8 @@
   --abricot: #F8E0CC;  /* collation */
   --figue: #EBDDE5;    /* dîner */
   --puce: #FFFFFF;     /* puces et boutons posés sur un module couleur */
-  --ligne: #ECE6DC;    /* seul trait de l'appli : le contour de la barre flottante */
+  --ligne: #ECE6DC;    /* contour de la barre flottante */
+  --contour-champ: #8C8478; /* contour des champs : 3,7 sur --surface, 3,5 sur --fond (WCAG 1.4.11) */
   --pastille-vide: rgba(38, 35, 31, 0.16);
   --voile: rgba(19, 18, 15, 0.36);
 
@@ -75,6 +76,7 @@
     --figue: #2A2026;
     --puce: #3A352C;
     --ligne: #2C2924;
+    --contour-champ: #857D71; /* 4,3 sur --surface, 4,6 sur --fond */
     --pastille-vide: rgba(241, 236, 228, 0.2);
     --voile: rgba(0, 0, 0, 0.5);
   }
@@ -408,7 +410,7 @@ svg { flex: none; }
   width: 100%;
   min-height: 52px;
   padding: var(--e-3) var(--e-4);
-  border: 0;
+  border: 1px solid var(--contour-champ);
   border-radius: var(--r-champ);
   background: var(--fond);
   color: var(--texte);

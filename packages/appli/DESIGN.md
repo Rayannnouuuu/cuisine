@@ -43,6 +43,7 @@ Les valeurs du §9.1 sont exactes. Les quatre dernières lignes viennent des maq
 | `--figue` | Dîner | `#EBDDE5` | `#2A2026` |
 | `--puce` | Puces et pilules posées sur un module couleur | `#FFFFFF` | `#3A352C` |
 | `--ligne` | Contour de la barre flottante, et rien d'autre | `#ECE6DC` | `#2C2924` |
+| `--contour-champ` | Contour des champs de saisie (3:1 au moins, WCAG 1.4.11) | `#8C8478` | `#857D71` |
 | `--pastille-vide` | Pastille de satiété vide, poignée de feuille | `#26231F` à 16 % | `#F1ECE4` à 20 % |
 | `--voile` | Fond translucide derrière une feuille (aplat, pas un dégradé) | `#13120F` à 36 % | noir à 50 % |
 
@@ -63,9 +64,10 @@ nommées d'après `Creneau`. On écrit donc `className={`module couleur-${repas.
 `--sur-action` sur `--action` : 7,5 en clair, 10,1 en sombre. Toutes les paires de la charte passent AA, petit texte
 compris. Une nouvelle paire se vérifie avant usage.
 
-**Champs de saisie.** Le contraste entre `--fond` et `--surface` n'est que de 1,07. Un champ n'est donc jamais repéré à
-sa seule teinte : il a toujours un libellé visible au-dessus, et un contour de focus de 2 px `--action`. Ce contour est
-un état, pas un filet.
+**Champs de saisie.** Le contraste entre `--fond` et `--surface` n'est que de 1,07 : un champ a donc un contour de 1 px
+`--contour-champ` (`#8C8478` en clair, 3,7 sur `--surface` et 3,5 sur `--fond` ; `#857D71` en sombre, 4,3 et 4,6), pour
+respecter WCAG 1.4.11 (contraste des composants, 3:1). C'est la seconde exception à « ni filet », avec le contour de la
+barre flottante. Il garde aussi un libellé visible au-dessus et un contour de focus de 2 px `--action`.
 
 ## 3. Typographie
 
