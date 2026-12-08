@@ -43,15 +43,18 @@ type Ouverte = { type: 'repas'; date: string; creneau: Creneau } | { type: 'rege
 interface Totaux { kcal: number; cout: number; proteines: number; fibres: number; incomplet: boolean }
 
 /** Totaux d'un jour : les repas désactivés ne comptent pas ; un repas mangé ailleurs compte pour ses kcal déclarées. */
-function totauxDuJour(j: JourStocke): Totaux {
+function totauxDuJour(j: JourStocke, repartition?: Readonly<Record<Creneau, number>>): Totaux {
   const t: Totaux = { kcal: 0, cout: 0, proteines: 0, fibres: 0, incomplet: false };
   for (const r of j.plan.repas) {
     if (r.statut === 'desactive') continue;
     if (r.statut === 'mange_ailleurs') {
-      // Sans kcal précisées, le serveur compte la cible du créneau ; si le plan ne la porte pas, le total est incomplet.
+      // Sans kcal précisées, le serveur compte la part du créneau dans la cible du jour (répartition en %) ; à défaut,
+      // la cible du créneau portée par le plan ; sinon le total est incomplet.
       const declarees = j.ajustements.mangeAilleurs[r.creneau];
       const cible = j.plan.cibles.cibles[r.creneau];
+      const part = repartition?.[r.creneau];
       if (typeof declarees === 'number') t.kcal += declarees;
+      else if (typeof part === 'number') t.kcal += (j.plan.cibles.cibleJourKcal * part) / 100;
       else if (typeof cible === 'number') t.kcal += cible;
       else t.incomplet = true;
       continue;
@@ -76,8 +79,8 @@ function rangReste(jours: JourStocke[], r: RepasPlanifie): { k: number; n: numbe
 
 const humaniser = (id: string): string => majuscule(id.replaceAll('_', ' '));
 
-function Resume({ jour }: { jour: JourStocke }) {
-  const t = totauxDuJour(jour);
+function Resume({ jour, repartition }: { jour: JourStocke; repartition?: Readonly<Record<Creneau, number>> }) {
+  const t = totauxDuJour(jour, repartition);
   const cible = jour.plan.cibles.cibleJourKcal;
   const ecart = Math.round(t.kcal - cible);
   const notable = !t.incomplet && cible > 0 && Math.abs(ecart) / cible > 0.05;
@@ -121,13 +124,17 @@ interface ProprietesAujourdhui {
   ouvrirRecette?: (date: string, creneau: Creneau) => void;
   /** Jours de la semaine (0 = dimanche) où le déjeuner est emporté : ils portent la puce « À emporter ». */
   joursDejeunerEmporte?: number[];
+  /** Heures des repas réglées dans Réglages ; absent : celles par défaut. */
+  heuresRepas?: Readonly<Record<Creneau, string>>;
+  /** Répartition des kcal du jour entre les repas, en % (`profil.repartition`) : sert aux repas mangés ailleurs sans kcal. */
+  repartition?: Readonly<Record<Creneau, number>>;
 }
 
 /**
  * Écran du jour : résumé, repas (le prochain en grand), jours suivants, actions sur un repas et sur la journée.
  * Un drapeau synchrone (`enCours`) laisse passer un seul appel à la fois : un double tapotement ne part jamais deux fois.
  */
-export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte = [] }: ProprietesAujourdhui) {
+export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte = [], heuresRepas = HEURES_REPAS, repartition }: ProprietesAujourdhui) {
   const enLigne = useEnLigne();
   const [reference, setReference] = useState<ReferenceChargee | null>(null);
   const [referenceEchec, setReferenceEchec] = useState(false);
@@ -214,7 +221,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
 
   // Le prochain repas : aujourd'hui seulement, le premier repas prévu dont l'heure plus 60 minutes n'est pas passée.
   const prochain = jour && estAujourdhui
-    ? jour.plan.repas.find((r) => r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant))
+    ? jour.plan.repas.find((r) => r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant, heuresRepas))
     : undefined;
   const repasOrdonnes = jour
     ? [...jour.plan.repas].sort((a, b) => CRENEAUX.indexOf(a.creneau) - CRENEAUX.indexOf(b.creneau))
@@ -237,7 +244,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
     feuille = (
       <FeuilleActions
         repas={r} nom={nomRecette(r.recetteId)} aujourdhui={r.date === aujourdhui}
-        modifiable={!repasPasse(r.date, r.creneau, maintenant)} occupe={occupe} enLigne={enLigne} messages={retours}
+        modifiable={!repasPasse(r.date, r.creneau, maintenant, heuresRepas)} occupe={occupe} enLigne={enLigne} messages={retours}
         surAutreChose={() => autreChose(r)}
         surStatut={(statut, k) => void agir(
           statut === 'mange_ailleurs'
@@ -288,18 +295,18 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
       {referenceEchec && !reference && <p className="message message--info" role="status">{REFERENCE_INDISPONIBLE}</p>}
       {jour ? (
         <>
-          <Resume jour={jour} />
+          <Resume jour={jour} repartition={repartition} />
           <section className="grille-repas" aria-label="Repas du jour">
             {aAfficher.map((r) => (
               <ModuleRepas
                 key={`${r.date}-${r.creneau}`} repas={r} nom={nomRecette(r.recetteId)} taille={taille(r)} prochain={r === prochain}
-                heureRepas={HEURES_REPAS[r.creneau]} tempsMin={(() => {
+                heureRepas={heuresRepas[r.creneau]} tempsMin={(() => {
                   const rec = reference?.recettes.get(r.recetteId);
                   return rec ? rec.tempsPreparationMin + rec.tempsCuissonMin : undefined;
                 })()}
                 accompagnement={texteAccompagnement(r)} puces={pucesDe(r)}
                 kcalAffichees={r.statut === 'mange_ailleurs' ? (jour.ajustements.mangeAilleurs[r.creneau] ?? undefined) : undefined}
-                autreChoseDirect={r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant)}
+                autreChoseDirect={r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant, heuresRepas)}
                 inactif={occupe || !enLigne}
                 surOuvrir={() => ouvrirFeuille(r)} surAutreChose={() => autreChose(r)}
               />

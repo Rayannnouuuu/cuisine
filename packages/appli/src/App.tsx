@@ -1,5 +1,8 @@
+import type { Creneau } from '@cuisine/core';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { lireAffichageDuProfil, lireAffichageEnCache } from './affichageProfil.ts';
+import type { AffichageProfil } from './affichageProfil.ts';
 import { appelerCuisine, ErreurApi } from './api.ts';
 import type { ReponsePlan } from './api.ts';
 import { BandeauHorsLigne, useEnLigne } from './composants/BandeauHorsLigne.tsx';
@@ -8,8 +11,11 @@ import type { Onglet } from './composants/Navigation.tsx';
 import { Aujourdhui } from './ecrans/Aujourdhui.tsx';
 import { Connexion } from './ecrans/Connexion.tsx';
 import { Courses } from './ecrans/Courses.tsx';
+import { FicheRecette } from './ecrans/FicheRecette.tsx';
 import { PremierLancement } from './ecrans/PremierLancement.tsx';
 import { Reglages } from './ecrans/Reglages.tsx';
+import { HEURES_REPAS } from './horloge.ts';
+import { lotDe } from './lots.ts';
 import { supabase } from './supabase.ts';
 
 type EtatSession = 'chargement' | 'connecte' | 'deconnecte';
@@ -61,6 +67,8 @@ type Etape =
 function EspaceConnecte() {
   const [etape, setEtape] = useState<Etape>({ nom: 'chargement' });
   const [onglet, setOnglet] = useState<Onglet>('aujourdhui');
+  const [recette, setRecette] = useState<{ date: string; creneau: Creneau } | null>(null);
+  const [affichage, setAffichage] = useState<AffichageProfil>({});
   const enLigne = useEnLigne();
   const monte = useRef(true);
 
@@ -91,6 +99,24 @@ function EspaceConnecte() {
     if (enLigne && horsLigneEnEchec) void charger();
   }, [enLigne, horsLigneEnEchec, charger]);
 
+  // Heures des repas et déjeuners emportés : lus une fois le plan chargé (le plan d'abord, jamais bloqué par eux).
+  // Le cache sert tout de suite (hors ligne compris), la lecture du profil le remplace si elle aboutit.
+  const planPret = etape.nom === 'pret';
+  useEffect(() => {
+    if (!planPret) return;
+    let actif = true;
+    void lireAffichageEnCache().then((c) => { if (actif && c) setAffichage(c); });
+    void lireAffichageDuProfil().then((v) => { if (actif && v) setAffichage(v); });
+    return () => { actif = false; };
+  }, [planPret]);
+
+  // Une fiche s'ouvre en haut de page.
+  useEffect(() => { document.documentElement.scrollTop = 0; }, [recette]);
+
+  const choisirOnglet = useCallback((o: Onglet) => { setRecette(null); setOnglet(o); }, []);
+  const ouvrirRecette = useCallback((date: string, creneau: Creneau) => setRecette({ date, creneau }), []);
+  const fermerRecette = useCallback(() => setRecette(null), []);
+
   const majPlan = useCallback((plan: ReponsePlan) => setEtape({ nom: 'pret', plan }), []);
 
   switch (etape.nom) {
@@ -111,14 +137,34 @@ function EspaceConnecte() {
           </div>
         </main>
       );
-    case 'pret':
+    case 'pret': {
+      const heuresRepas = affichage.heuresRepas ?? HEURES_REPAS;
+      const repasOuvert = recette
+        ? etape.plan.jours.find((j) => j.date === recette.date)?.plan.repas.find((r) => r.creneau === recette.creneau)
+        : undefined;
       return (
         <>
-          {onglet === 'aujourdhui' && <Aujourdhui plan={etape.plan} surPlan={majPlan} />}
+          {onglet === 'aujourdhui' && (
+            // Masquée (et non démontée) pendant la fiche : le jour choisi est retrouvé au retour.
+            <div hidden={repasOuvert !== undefined}>
+              <Aujourdhui
+                plan={etape.plan} surPlan={majPlan} ouvrirRecette={ouvrirRecette}
+                joursDejeunerEmporte={affichage.joursDejeunerEmporte} heuresRepas={heuresRepas}
+                repartition={affichage.repartition}
+              />
+            </div>
+          )}
+          {onglet === 'aujourdhui' && repasOuvert && (
+            <FicheRecette
+              key={`${repasOuvert.date}-${repasOuvert.creneau}`} repas={repasOuvert} lot={lotDe(etape.plan.jours, repasOuvert)}
+              heureRepas={heuresRepas[repasOuvert.creneau]} surRetour={fermerRecette}
+            />
+          )}
           {onglet === 'courses' && <Courses />}
           {onglet === 'reglages' && <Reglages surPlan={majPlan} />}
-          <Navigation actif={onglet} surChoix={setOnglet} />
+          <Navigation actif={onglet} surChoix={choisirOnglet} />
         </>
       );
+    }
   }
 }

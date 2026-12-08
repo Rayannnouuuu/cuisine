@@ -4,7 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Accompagnement, Ingredient, Nutriments, PlanJour, Recette, RepasPlanifie } from '@cuisine/core';
+import type { Accompagnement, Creneau, Ingredient, Nutriments, PlanJour, Recette, RepasPlanifie } from '@cuisine/core';
 import { appelerCuisine, ErreurApi } from '../src/api.ts';
 import type { ReponsePlan } from '../src/api.ts';
 import { Aujourdhui } from '../src/ecrans/Aujourdhui.tsx';
@@ -66,9 +66,9 @@ const PLAN: ReponsePlan = {
 };
 
 /** Parent qui garde le plan, comme App : chaque réponse d'action remplace le plan. */
-function Hote({ plan, surPlan }: { plan: ReponsePlan; surPlan?: (p: ReponsePlan) => void }) {
+function Hote({ plan, surPlan, repartition }: { plan: ReponsePlan; surPlan?: (p: ReponsePlan) => void; repartition?: Record<Creneau, number> }) {
   const [courant, setCourant] = useState(plan);
-  return <Aujourdhui plan={courant} surPlan={(p) => { surPlan?.(p); setCourant(p); }} ouvrirRecette={() => {}} />;
+  return <Aujourdhui plan={courant} surPlan={(p) => { surPlan?.(p); setCourant(p); }} ouvrirRecette={() => {}} repartition={repartition} />;
 }
 const module = (nom: RegExp | string) => screen.getByRole('article', { name: nom });
 const ouvrir = async (u: ReturnType<typeof userEvent.setup>, recette: string) => {
@@ -392,6 +392,22 @@ describe('Fix round 1', () => {
     const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
     expect(within(resume).getByText(/≈ 1.800/)).toBeInTheDocument();
     expect(within(resume).queryByText(/de ta cible/)).not.toBeInTheDocument();
+  });
+
+  it('mangé ailleurs sans kcal : la répartition (%) de la cible du jour passe avant la cible du créneau', async () => {
+    // cible du jour 1 800 × 30 % = 540 ; 966 + 540 = 1 506 (la cible de créneau 834 est ignorée)
+    render(<Hote plan={jourAilleursSansKcal(834)} repartition={{ petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 30 }} />);
+    const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
+    expect(within(resume).getByText(/≈ 1.506/)).toBeInTheDocument();
+    expect(within(resume).queryByText(/kcal non précisées/)).not.toBeInTheDocument();
+  });
+
+  it('mangé ailleurs avec kcal déclarées : la répartition n\'intervient pas', async () => {
+    const plan = jourAilleursSansKcal();
+    plan.jours[0]!.ajustements.mangeAilleurs = { diner: 700 };
+    render(<Hote plan={plan} repartition={{ petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 30 }} />);
+    const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
+    expect(within(resume).getByText(/≈ 1.666/)).toBeInTheDocument();
   });
 
   it('mangé ailleurs sans kcal et sans cible de créneau : pas d\'écart, « kcal non précisées »', async () => {
