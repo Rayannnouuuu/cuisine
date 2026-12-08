@@ -6,7 +6,7 @@
 import { ORIGINE_PRODUCTION } from './config.ts';
 import { supabase } from './supabase.ts';
 
-export type ResultatNotifications = 'active' | 'refuse' | 'non_installee' | 'non_production' | 'non_supporte';
+export type ResultatNotifications = 'active' | 'ignore' | 'refuse' | 'non_installee' | 'non_production' | 'non_supporte';
 
 /** Appli lancée depuis l'écran d'accueil : `display-mode: standalone`, ou `navigator.standalone` sur iOS. */
 export function estInstallee(): boolean {
@@ -34,7 +34,9 @@ export async function activerNotifications(): Promise<ResultatNotifications> {
   if (!estInstallee()) return 'non_installee';
   if (!prise()) return 'non_supporte';
 
-  if ((await Notification.requestPermission()) !== 'granted') return 'refuse';
+  const permission = await Notification.requestPermission();
+  if (permission === 'default') return 'ignore'; // demande fermée sans réponse : rien n'est refusé
+  if (permission !== 'granted') return 'refuse';
 
   const { data: cle, error: erreurCle } = await supabase.rpc('cle_publique_vapid');
   if (erreurCle || typeof cle !== 'string' || cle === '') throw new Error('cle_publique_vapid');

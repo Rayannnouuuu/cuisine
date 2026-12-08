@@ -57,6 +57,15 @@ describe('Réglages', () => {
     expect(envoi.profil).not.toHaveProperty('cibleManuelleKcal');
   });
 
+  it("Entrée dans la recherche d'aliments ou dans un champ n'envoie rien", async () => {
+    const u = userEvent.setup();
+    render(<Reglages surPlan={vi.fn()} />);
+    const champs = await screen.findAllByLabelText('Chercher un aliment');
+    await u.type(champs[0] as HTMLElement, 'riz{Enter}');
+    await u.type(screen.getByLabelText('Âge'), '{Enter}');
+    expect(appelerCuisine).not.toHaveBeenCalled();
+  });
+
   it("« Se déconnecter » retire la session de l'appareil", async () => {
     const u = userEvent.setup();
     render(<Reglages surPlan={vi.fn()} />);

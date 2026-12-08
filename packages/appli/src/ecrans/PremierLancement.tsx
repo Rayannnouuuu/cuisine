@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { appelerCuisine, ErreurApi } from '../api.ts';
 import type { ReponsePlan } from '../api.ts';
 import { EnTete } from '../composants/EnTete.tsx';
@@ -6,7 +6,7 @@ import {
   SectionBudgets, SectionGouts, SectionHeures, SectionMateriel, SectionProfil, SectionTemps,
 } from '../composants/SectionsReglages.tsx';
 import {
-  classerErreurs, premiereEtapeEnErreur, SAISIE_DEFAUT, sansGouts, versFormulaire, versSaisie,
+  classerErreurs, premiereEtapeEnErreur, SAISIE_DEFAUT, sansErreurs, sansGouts, versFormulaire, versSaisie,
 } from '../reglages.ts';
 import type { Erreurs, Formulaire } from '../reglages.ts';
 import { Installation } from './Installation.tsx';
@@ -41,7 +41,22 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
   const occupe = useRef(false);
 
   const index = PAS.indexOf(pas);
-  const maj = (partiel: Partial<Formulaire>): void => setF((avant) => ({ ...avant, ...partiel }));
+  const maj = (partiel: Partial<Formulaire>): void => {
+    setF((avant) => ({ ...avant, ...partiel }));
+    setErreurs((avant) => sansErreurs(avant, partiel));
+  };
+  const principal = useRef<HTMLElement>(null);
+  const premierRendu = useRef(true);
+  // Nouvelle étape : le focus va au titre (h1 focalisable par programme), pour les lecteurs d'écran et le clavier.
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    const titre = principal.current?.querySelector('h1');
+    titre?.setAttribute('tabindex', '-1');
+    titre?.focus();
+  }, [pas]);
   const aller = (p: Pas): void => { setPas(p); document.documentElement.scrollTop = 0; };
 
   async function envoyer() {
@@ -78,7 +93,7 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
   const dernier = pas === 'installation';
 
   return (
-    <main className="ecran">
+    <main ref={principal} className="ecran">
       <EnTete titre={titre} dessus={pas === 'avertissement' ? 'Premier lancement' : `Étape ${index} sur ${PAS.length - 1}`} />
       {chapeau && <p className="chapeau">{chapeau}</p>}
 

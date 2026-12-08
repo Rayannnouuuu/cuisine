@@ -7,7 +7,7 @@ import {
   SectionBudgets, SectionGouts, SectionHeures, SectionMateriel, SectionProfil, SectionTemps,
 } from '../composants/SectionsReglages.tsx';
 import {
-  classerErreurs, SAISIE_DEFAUT, versFormulaire, versSaisie,
+  classerErreurs, SAISIE_DEFAUT, sansErreurs, versFormulaire, versSaisie,
 } from '../reglages.ts';
 import type { Erreurs, Formulaire, SaisieReglages } from '../reglages.ts';
 import { supabase } from '../supabase.ts';
@@ -59,6 +59,7 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
 
   const maj = (partiel: Partial<Formulaire>): void => {
     setF((avant) => ({ ...avant, ...partiel }));
+    setErreurs((avant) => sansErreurs(avant, partiel));
     setMessage(null);
   };
 
@@ -113,7 +114,11 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
       )}
 
       {chargement.etat === 'pret' && (
-        <form className="ecran" aria-busy={enCours} onSubmit={(ev) => { ev.preventDefault(); void enregistrer(); }}>
+        <form
+          className="ecran" aria-busy={enCours}
+          // Seul « Enregistrer » envoie : Entrée dans un champ (recherche d'aliments, « Rechercher » du clavier iPhone) ne soumet pas.
+          onKeyDown={(ev) => { if (ev.key === 'Enter' && ev.target instanceof HTMLInputElement) ev.preventDefault(); }}
+          onSubmit={(ev) => { ev.preventDefault(); void enregistrer(); }}>
           {autres.length > 0 && (
             <div className="message message--erreur" role="alert">
               <ul>{autres.map((a) => <li key={a}>{a}</li>)}</ul>
