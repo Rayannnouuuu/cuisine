@@ -112,13 +112,15 @@ interface ProprietesAujourdhui {
   ouvrirRecette?: (date: string, creneau: Creneau) => void;
   /** Jours de la semaine (0 = dimanche) où le déjeuner est emporté : ils portent la puce « À emporter ». */
   joursDejeunerEmporte?: number[];
+  /** Heures des repas réglées dans Réglages ; absent : celles par défaut. */
+  heuresRepas?: Readonly<Record<Creneau, string>>;
 }
 
 /**
  * Écran du jour : résumé, repas (le prochain en grand), jours suivants, actions sur un repas et sur la journée.
  * Un drapeau synchrone (`enCours`) laisse passer un seul appel à la fois : un double tapotement ne part jamais deux fois.
  */
-export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte = [] }: ProprietesAujourdhui) {
+export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte = [], heuresRepas = HEURES_REPAS }: ProprietesAujourdhui) {
   const enLigne = useEnLigne();
   const [reference, setReference] = useState<ReferenceChargee | null>(null);
   const [referenceEchec, setReferenceEchec] = useState(false);
@@ -186,7 +188,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
 
   // Le prochain repas : aujourd'hui seulement, le premier repas prévu dont l'heure plus 60 minutes n'est pas passée.
   const prochain = jour && estAujourdhui
-    ? jour.plan.repas.find((r) => r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant))
+    ? jour.plan.repas.find((r) => r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant, heuresRepas))
     : undefined;
   const repasOrdonnes = jour
     ? [...jour.plan.repas].sort((a, b) => CRENEAUX.indexOf(a.creneau) - CRENEAUX.indexOf(b.creneau))
@@ -209,7 +211,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
     feuille = (
       <FeuilleActions
         repas={r} nom={nomRecette(r.recetteId)} aujourdhui={r.date === aujourdhui}
-        modifiable={!repasPasse(r.date, r.creneau, maintenant)} occupe={occupe} enLigne={enLigne} messages={retours}
+        modifiable={!repasPasse(r.date, r.creneau, maintenant, heuresRepas)} occupe={occupe} enLigne={enLigne} messages={retours}
         surAutreChose={() => autreChose(r)}
         surStatut={(statut, k) => void agir(
           statut === 'mange_ailleurs'
@@ -263,13 +265,13 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
             {aAfficher.map((r) => (
               <ModuleRepas
                 key={`${r.date}-${r.creneau}`} repas={r} nom={nomRecette(r.recetteId)} taille={taille(r)} prochain={r === prochain}
-                heureRepas={HEURES_REPAS[r.creneau]} tempsMin={(() => {
+                heureRepas={heuresRepas[r.creneau]} tempsMin={(() => {
                   const rec = reference?.recettes.get(r.recetteId);
                   return rec ? rec.tempsPreparationMin + rec.tempsCuissonMin : undefined;
                 })()}
                 accompagnement={texteAccompagnement(r)} puces={pucesDe(r)}
                 kcalAffichees={r.statut === 'mange_ailleurs' ? (jour.ajustements.mangeAilleurs[r.creneau] ?? undefined) : undefined}
-                autreChoseDirect={r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant)}
+                autreChoseDirect={r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant, heuresRepas)}
                 inactif={occupe || !enLigne}
                 surOuvrir={() => ouvrirFeuille(r)} surAutreChose={() => autreChose(r)}
               />

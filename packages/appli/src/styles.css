@@ -749,3 +749,86 @@ svg { flex: none; }
 
 @keyframes montee { from { transform: translateY(24px); } }
 .feuille { animation: montee 180ms ease-out; }
+
+/* ---------------------------------------------------------------- Task 6 : fiche recette */
+/* En-tête coloré du créneau, arrondi en bas ; il déborde de la gouttière pour toucher les bords. */
+.fiche__en-tete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-2);
+  margin: 0 calc(var(--gouttiere) * -1);
+  padding: var(--e-4) var(--gouttiere) var(--e-5);
+  border-radius: 0 0 var(--r-barre) var(--r-barre);
+}
+
+.fiche__surtitre {
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  color: var(--texte-secondaire);
+}
+
+.fiche__titre {
+  font-size: var(--t-titre-fiche);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* Valeurs par portion : des tuiles qui passent à la ligne quand le texte grossit. */
+.fiche__tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  gap: var(--e-2);
+}
+
+.fiche__satiete { padding: 0 var(--e-1); }
+
+.fiche__titre-section {
+  font-size: var(--t-detail);
+  font-weight: 700;
+}
+
+.fiche__lot { background: var(--avoine); }
+.fiche__lot-resume { font-size: var(--t-legende); line-height: 1.5; }
+
+.fiche__lignes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fiche__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-3);
+  padding: 9px 0;
+  font-size: var(--t-corps);
+}
+
+.fiche__ligne-nom { min-width: 0; overflow-wrap: anywhere; }
+
+.fiche__ligne-quantite {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fiche__sec { font-weight: 500; color: var(--texte-secondaire); }
+
+.fiche__etapes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  margin: 0;
+  padding-left: var(--e-6);
+  font-size: var(--t-corps);
+  line-height: 1.5;
+}
