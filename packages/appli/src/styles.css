@@ -751,3 +751,75 @@ svg { flex: none; }
 .feuille { animation: montee 180ms ease-out; }
 
 .ecran__contenu { display: contents; }
+/* ---------------------------------------------------------------- Task 7 : liste de courses */
+.courses__plage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: var(--e-3);
+}
+
+.courses__date { min-width: 0; }
+.courses__aide { grid-column: 1 / -1; }
+
+.courses__rayon { gap: var(--e-1); }
+
+.courses__titre {
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--action);
+}
+
+.courses__lignes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.courses__etiquette {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--cible);
+  padding-block: var(--e-1);
+}
+
+.courses__case {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.courses__texte {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.courses__nom { font-size: var(--t-corps); font-weight: 600; }
+.courses__quantite { font-size: var(--t-legende); }
+
+.courses__prix {
+  flex: none;
+  font-size: var(--t-detail);
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-secondaire);
+}
+
+.courses__case:checked + .courses__texte .courses__nom { text-decoration: line-through; color: var(--texte-secondaire); }
+
+.courses__total-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--e-2);
+  font-size: var(--t-chiffre);
+  font-variant-numeric: tabular-nums;
+}

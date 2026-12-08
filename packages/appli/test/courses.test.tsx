@@ -1,0 +1,290 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { del, get, set } from 'idb-keyval';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LigneCourses } from '@cuisine/core';
+import { appelerCuisine, ErreurApi } from '../src/api.ts';
+import type { ReponseCourses } from '../src/api.ts';
+import { lireFile } from '../src/cache.ts';
+import { Courses } from '../src/ecrans/Courses.tsx';
+import { chargerReference } from '../src/reference.ts';
+import { supabase } from '../src/supabase.ts';
+
+vi.mock('../src/api.ts', async (original) => ({ ...(await original<typeof import('../src/api.ts')>()), appelerCuisine: vi.fn() }));
+vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
+vi.mock('../src/reference.ts', () => ({ chargerReference: vi.fn() }));
+vi.mock('../src/supabase.ts', () => ({ supabase: { from: vi.fn() } }));
+
+const appeler = vi.mocked(appelerCuisine);
+const from = vi.mocked(supabase.from);
+
+const ligne = (id: string, nom: string, rayon: LigneCourses['rayon'], o: Partial<LigneCourses> = {}): LigneCourses => ({
+  ingredientId: id, nom, rayon, grammes: 300, conditionnements: null, coutEstimeEur: 1.5, placard: false, ...o,
+});
+const REPONSE: ReponseCourses = {
+  listeId: 'L1',
+  liste: {
+    du: '2026-12-08', au: '2026-12-14', totalEur: 41.2, totalPortionsEur: 30,
+    lignes: [
+      ligne('riz', 'Riz basmati', 'epicerie', { grammes: 750, conditionnements: 2, coutEstimeEur: 3 }),
+      ligne('poulet', 'Poulet', 'boucherie', { grammes: 1200, coutEstimeEur: 9 }),
+      ligne('carotte', 'Carottes', 'fruits_legumes', { grammes: 600 }),
+      ligne('lait', 'Lait', 'frais', { grammes: 1000, conditionnements: 1, coutEstimeEur: 1.1 }),
+      ligne('pain', 'Pain complet', 'boulangerie', { grammes: 400 }),
+      ligne('petits_pois', 'Petits pois', 'surgeles', { grammes: 500 }),
+      ligne('sel', 'Sel', 'epicerie', { placard: true, grammes: 20, conditionnements: 1, coutEstimeEur: 0.5 }),
+      ligne('pates', 'Pâtes', 'epicerie', { grammes: 500, conditionnements: 1, coutEstimeEur: 1.2 }),
+    ],
+  },
+};
+const FAIT = { jours: [], avertissements: [], achatsEnPlus: [] };
+
+let magasin: Map<string, unknown>;
+let cochesServeur: string[];
+const operations: string[] = [];
+let echecEnvoi = false;
+
+function construireFrom() {
+  return (table: string) => {
+    if (table !== 'article_coche') throw new Error(`table inattendue ${table}`);
+    const resultat = () => ({ error: echecEnvoi ? { message: 'x', code: '500' } : null });
+    return {
+      select: () => ({ eq: async () => ({ data: cochesServeur.map((ingredient_id) => ({ ingredient_id })), error: null }) }),
+      upsert: async (v: { ingredient_id: string }) => {
+        operations.push(`+${v.ingredient_id}`);
+        return resultat();
+      },
+      delete: () => ({
+        eq: () => ({
+          eq: async (_c: string, id: string) => {
+            operations.push(`-${id}`);
+            return resultat();
+          },
+        }),
+      }),
+    };
+  };
+}
+
+beforeEach(() => {
+  magasin = new Map();
+  cochesServeur = [];
+  operations.length = 0;
+  echecEnvoi = false;
+  vi.mocked(get).mockImplementation(async (k) => magasin.get(String(k)) as never);
+  vi.mocked(set).mockImplementation(async (k, v) => void magasin.set(String(k), structuredClone(v)));
+  vi.mocked(del).mockImplementation(async (k) => void magasin.delete(String(k)));
+  from.mockImplementation(construireFrom() as never);
+  vi.mocked(chargerReference).mockResolvedValue({
+    ingredients: new Map([['riz', { id: 'riz', conditionnement: { quantite: 500, unite: 'g' }, unitePrix: 'kg' }]]),
+    recettes: new Map(), accompagnements: new Map(),
+  } as never);
+  appeler.mockImplementation((async (a: { action: string }) => {
+    if (a.action === 'courses') return REPONSE;
+    if (a.action === 'courses_faites') return FAIT;
+    throw new Error('inattendu');
+  }) as never);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const ligneDe = (nom: string) => screen.getByText(nom).closest('li') as HTMLElement;
+const titresRayons = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+const appelsFaites = () => appeler.mock.calls.filter(([a]) => a.action === 'courses_faites').length;
+
+describe('Courses', () => {
+  it('regroupe par rayon, dans l\'ordre, avec des titres en français', async () => {
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    expect(titresRayons()).toEqual(['Fruits et légumes', 'Boucherie', 'Frais', 'Boulangerie', 'Épicerie', 'Surgelés']);
+    const epicerie = screen.getByRole('region', { name: 'Épicerie' });
+    expect(within(epicerie).getByText('Riz basmati')).toBeInTheDocument();
+    expect(within(epicerie).getByText('Pâtes')).toBeInTheDocument();
+  });
+
+  it('quantités lisibles : g, kg ou conditionnements ; chaque ligne avec « ≈ € »', async () => {
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    const riz = ligneDe('Riz basmati');
+    expect(riz).toHaveTextContent('2 paquets de 500 g');
+    expect(riz).toHaveTextContent(/≈\s*3,00\s*€/);
+    expect(ligneDe('Carottes')).toHaveTextContent('600 g');
+    expect(ligneDe('Poulet')).toHaveTextContent('1,2 kg');
+  });
+
+  it('masque le placard, puis l\'affiche à la demande', async () => {
+    const u = userEvent.setup();
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    expect(screen.queryByText('Sel')).not.toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Afficher le placard' }));
+    expect(screen.getByText('Sel')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Masquer le placard' }));
+    expect(screen.queryByText('Sel')).not.toBeInTheDocument();
+  });
+
+  it('total estimé précédé de « ≈ », avec l\'explication des paquets entiers', async () => {
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    expect(screen.getByText(/Total estimé/)).toBeInTheDocument();
+    expect(screen.getByText(/≈\s*41,20\s*€/)).toBeInTheDocument();
+    expect(screen.getByText(/on achète des paquets entiers/i)).toBeInTheDocument();
+  });
+
+  it('plage : celle du serveur par défaut, deux sélecteurs de date pour la changer', async () => {
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    expect(appeler).toHaveBeenCalledWith({ action: 'courses' });
+    const du = screen.getByLabelText('Du');
+    const au = screen.getByLabelText('Au');
+    expect(du).toHaveValue('2026-12-08');
+    expect(au).toHaveValue('2026-12-14');
+    appeler.mockClear();
+    act(() => {
+      // un sélecteur de date change d'un coup : on simule la valeur choisie
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      set?.call(au, '2026-12-10');
+      au.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await waitFor(() => expect(appeler).toHaveBeenCalledWith({ action: 'courses', du: '2026-12-08', au: '2026-12-10' }));
+  });
+
+  it('coche optimiste : l\'état change tout de suite, l\'upsert part, la décoche supprime', async () => {
+    const u = userEvent.setup();
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    const c = screen.getByRole('checkbox', { name: /Carottes/ });
+    expect(c).not.toBeChecked();
+    await u.click(c);
+    expect(c).toBeChecked();
+    await waitFor(() => expect(operations).toEqual(['+carotte']));
+    await u.click(c);
+    expect(c).not.toBeChecked();
+    await waitFor(() => expect(operations).toEqual(['+carotte', '-carotte']));
+  });
+
+  it('les coches du serveur sont lues à l\'ouverture', async () => {
+    cochesServeur = ['lait'];
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /Lait/ })).toBeChecked());
+  });
+
+  it('envoi en échec : la coche reste dans la file et à l\'écran', async () => {
+    echecEnvoi = true;
+    const u = userEvent.setup();
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await u.click(screen.getByRole('checkbox', { name: /Carottes/ }));
+    await waitFor(() => expect(operations).toEqual(['+carotte']));
+    expect(screen.getByRole('checkbox', { name: /Carottes/ })).toBeChecked();
+    await waitFor(async () => expect(await lireFile()).toEqual([expect.objectContaining({ ingredientId: 'carotte', coche: true })]));
+  });
+
+  it('à l\'événement online, la file est vidée', async () => {
+    echecEnvoi = true;
+    const u = userEvent.setup();
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await u.click(screen.getByRole('checkbox', { name: /Carottes/ }));
+    await waitFor(() => expect(operations).toHaveLength(1));
+    echecEnvoi = false;
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await waitFor(() => expect(operations).toEqual(['+carotte', '+carotte']));
+    await waitFor(async () => expect(await lireFile()).toEqual([]));
+  });
+
+  it('sans réseau : la liste et les coches du cache s\'affichent, avec une mention', async () => {
+    const u = userEvent.setup();
+    const premier = render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await u.click(screen.getByRole('checkbox', { name: /Carottes/ }));
+    premier.unmount();
+    appeler.mockRejectedValue(new ErreurApi(0, 'hors_ligne'));
+    from.mockImplementation((() => { throw new Error('hors ligne'); }) as never);
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    expect(screen.getByText(/enregistrée sur ton téléphone/i)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Carottes/ })).toBeChecked();
+  });
+
+  it('sans réseau et sans cache : un message et « Réessayer », jamais un écran vide', async () => {
+    appeler.mockRejectedValue(new ErreurApi(0, 'hors_ligne'));
+    render(<Courses />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  describe('Courses faites', () => {
+    it('confirmation, puis un seul appel même en double tapotement, puis le message', async () => {
+      const u = userEvent.setup();
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      await u.click(screen.getByRole('button', { name: 'Courses faites' }));
+      expect(appelsFaites()).toBe(0); // confirmation d'abord
+      let fin!: () => void;
+      appeler.mockImplementation((async (a: { action: string }) => {
+        if (a.action === 'courses_faites') await new Promise<void>((r) => { fin = r; });
+        return FAIT;
+      }) as never);
+      await u.dblClick(screen.getByRole('button', { name: 'Oui, courses faites' }));
+      expect(appelsFaites()).toBe(1);
+      await act(async () => fin());
+      expect(await screen.findByText(/Jours approvisionnés : du 8 décembre au 14 décembre/)).toBeInTheDocument();
+      expect(appelsFaites()).toBe(1);
+    });
+
+    it('deux événements avant le rendu ne partent qu\'une fois (drapeau synchrone)', async () => {
+      const u = userEvent.setup();
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      await u.click(screen.getByRole('button', { name: 'Courses faites' }));
+      appeler.mockImplementation(() => new Promise(() => undefined));
+      const confirmer = screen.getByRole('button', { name: 'Oui, courses faites' });
+      act(() => { confirmer.click(); confirmer.click(); });
+      expect(appelsFaites()).toBe(1);
+    });
+
+    it('hors ligne : désactivé', async () => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(screen.getByRole('button', { name: 'Courses faites' })).toBeDisabled();
+    });
+
+    it('échec du serveur : un message, le bouton redevient actif', async () => {
+      const u = userEvent.setup();
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      await u.click(screen.getByRole('button', { name: 'Courses faites' }));
+      appeler.mockRejectedValue(new ErreurApi(500, 'erreur_interne'));
+      await u.click(screen.getByRole('button', { name: 'Oui, courses faites' }));
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Oui, courses faites' })).toBeEnabled();
+    });
+  });
+});
+
+describe('Courses : 320 px / 200 %', () => {
+  const css = readFileSync(resolve(__dirname, '../src/styles.css'), 'utf8');
+  const section = css.slice(css.indexOf('Task 7'));
+
+  it('la section Task 7 existe, sans ombre, filet, largeur fixe ni défilement horizontal', () => {
+    expect(section.length).toBeGreaterThan(50);
+    expect(section).not.toMatch(/box-shadow|border-bottom|overflow-x|white-space:\s*nowrap|linear-gradient/);
+    expect(section).not.toMatch(/(?<!min-|max-)width:\s*\d+px/);
+  });
+
+  it('les cibles tactiles font au moins 44 px', () => {
+    expect(section).toMatch(/min-height:\s*var\(--cible\)/);
+  });
+
+  it('pas de style en ligne', async () => {
+    const { container } = render(<Courses />);
+    await screen.findByText('Riz basmati');
+    expect(container.querySelector('[style]')).toBeNull();
+  });
+});
