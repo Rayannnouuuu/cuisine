@@ -312,6 +312,15 @@ describe('regenererJourDansHorizon', () => {
 });
 
 describe('changerStatutRepas', () => {
+  it('changerStatutRepas vers prevu', () => {
+    const off = changerStatutRepas(ctxE(), H, D2, 'dejeuner', 'desactive', []).horizon;
+    expect(de(off, D2, 'dejeuner')?.statut).toBe('desactive');
+    const r = changerStatutRepas(ctxE(), off, D2, 'dejeuner', 'prevu', []);
+    expect(de(r.horizon, D2, 'dejeuner')?.statut).toBe('prevu');
+    expect(r.horizon.jours.filter((j) => j.date !== D2)).toEqual(off.jours.filter((j) => j.date !== D2));
+    expect(r.horizon.preparations).toEqual(off.preparations);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+  });
   it('cuisson d’un lot mangée ailleurs : personne ne cuisine, ses portions sont replanifiées', () => {
     const r = changerStatutRepas(ctxE(), H, D1, 'diner', 'mange_ailleurs', []);
     expect(de(r.horizon, D1, 'diner')).toEqual({ ...(de(H, D1, 'diner') as RepasPlanifie), statut: 'mange_ailleurs', preparationId: undefined });

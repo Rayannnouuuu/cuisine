@@ -5,6 +5,7 @@ export const REPARTITION_DEFAUT: Record<Creneau, number> = { petit_dejeuner: 25,
 
 const PART_MAX = 45;
 const COLLATION_MIN_KCAL = 120; // §5.4
+const COLLATION_MAX_FOIS = 1.5; // la collation ne dépasse pas 1,5 fois sa part normale
 
 export function validerRepartition(r: Record<Creneau, number>): { ok: true } | { ok: false; raison: string } {
   let somme = 0;
@@ -44,9 +45,10 @@ export function ciblesRepas(cibleJourKcal: number, repartition: Record<Creneau, 
     const hors: Creneau[] = [];
     for (const c of libres) {
       const v = (reste * base[c]) / somme;
+      const max = c === 'collation' ? Math.min(plafond, COLLATION_MAX_FOIS * base[c]) : plafond;
       const min = c === 'collation' ? Math.max(0.7 * base[c], COLLATION_MIN_KCAL) : 0.7 * base[c];
       if (v < min) { valeurs[c] = min; hors.push(c); }
-      else if (v > plafond) { valeurs[c] = plafond; hors.push(c); }
+      else if (v > max) { valeurs[c] = max; hors.push(c); }
     }
     if (hors.length === 0) {
       for (const c of libres) valeurs[c] = (reste * base[c]) / somme;

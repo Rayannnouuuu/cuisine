@@ -41,7 +41,7 @@ export function reponseJson(status: number, corps: unknown, entetes: Record<stri
   });
 }
 
-type Statut = 'mange' | 'mange_ailleurs' | 'desactive';
+type Statut = 'mange' | 'mange_ailleurs' | 'desactive' | 'prevu';
 type Action =
   | { action: 'assurer' }
   | { action: 'autre_chose'; date: string; creneau: Creneau }
@@ -54,7 +54,7 @@ type Action =
 
 const ACTIONS_UTILISATEUR = ['assurer', 'autre_chose', 'regenerer', 'statut', 'reglages', 'retour', 'courses', 'courses_faites'];
 const ACTIONS_TACHES = ['nuit', 'matin'];
-const STATUTS: readonly Statut[] = ['mange', 'mange_ailleurs', 'desactive'];
+const STATUTS: readonly Statut[] = ['mange', 'mange_ailleurs', 'desactive', 'prevu'];
 const TYPES_RETOUR: readonly Retour['type'][] = ['like', 'dislike', 'autre_chose', 'favori', 'retrait_favori', 'exclusion'];
 const CODES_409: readonly CodeErreur[] = ['profil_absent', 'jour_passe', 'jour_hors_horizon', 'repas_absent', 'liste_absente'];
 const ESSAIS = 2;
@@ -177,7 +177,7 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
       case 'regenerer':
         return repondre(depot, charge, regenerer(etat, ref, aujourdhui, a.date, rng), aujourdhui);
       case 'statut':
-        return repondre(depot, charge, changerStatut(etat, ref, aujourdhui, a.date, a.creneau, a.statut, a.kcal, rng), aujourdhui);
+        return repondre(depot, charge, changerStatut(etat, ref, aujourdhui, a.date, a.creneau, a.statut, a.kcal, rng, maintenant), aujourdhui);
       case 'retour':
         return repondre(depot, charge, enregistrerRetour(etat, ref, aujourdhui, { recetteId: a.recetteId, type: a.type }, rng), aujourdhui);
       case 'courses_faites':

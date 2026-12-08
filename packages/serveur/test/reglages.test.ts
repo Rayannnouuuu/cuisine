@@ -174,11 +174,11 @@ describe('appliquerReglages', () => {
     const tous = e0.jours.flatMap((j) => j.plan.repas);
     const reste = tous.find((m) => m.origine === 'reste' && m.date > J0)!;
     expect(tous.find((m) => m.preparationId === reste.preparationId && m.origine === 'cuisine')?.statut).toBe('prevu');
-    const ailleurs = changerStatut(e0, ref, J0, reste.date, reste.creneau, 'mange_ailleurs', 900, creerRng(2)).etat;
+    const ailleurs = changerStatut(e0, ref, J0, reste.date, reste.creneau, 'mange_ailleurs', 900, creerRng(2), new Date('2026-12-07T06:00:00Z')).etat;
     const s = saisieDe(ailleurs);
     const r = appliquerReglages(ailleurs, ref, J0, { ...s, profil: { ...s.profil, budgets: { ...s.profil.budgets, diner: 4 } } }, creerRng(3));
     // avant I-1 : 409 repas_absent, la déclaration « mangé ailleurs » était irréversible
-    const apres = changerStatut(r.etat, ref, J0, reste.date, reste.creneau, 'mange', undefined, creerRng(4)).etat;
+    const apres = changerStatut(r.etat, ref, J0, reste.date, reste.creneau, 'mange', undefined, creerRng(4), new Date('2026-12-07T06:00:00Z')).etat;
     expect(r.etat.jours.find((j) => j.date === reste.date)!.plan.repas.find((m) => m.creneau === reste.creneau)?.statut)
       .toBe('mange_ailleurs');
     const jour = apres.jours.find((j) => j.date === reste.date)!;
