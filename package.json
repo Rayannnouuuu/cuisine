@@ -11,6 +11,7 @@
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json",
+    "build": "npm run build -w @cuisine/appli",
     "donnees:ciqual": "tsx scripts/import-ciqual.ts",
     "donnees:seed": "tsx scripts/generer-seed.ts",
     "donnees:valider": "tsx scripts/valider-donnees.ts --strict",
