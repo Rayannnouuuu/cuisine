@@ -115,7 +115,7 @@ describe('requêtes rejetées avant tout accès à la base', () => {
       { action: 'regenerer' },
       { action: 'statut', date: J0, creneau: 'diner', statut: 'mange_ailleurs', kcal: -5 },
       { action: 'statut', date: J0, creneau: 'diner', statut: 'mange_ailleurs', kcal: '900' },
-      { action: 'statut', date: J0, creneau: 'diner', statut: 'prevu' },
+      { action: 'statut', date: J0, creneau: 'diner', statut: 'inconnu' },
       { action: 'retour', recetteId: 'x', type: 'adore' },
       { action: 'retour', type: 'like' },
       { action: 'courses', du: '2026-13-01' },
@@ -280,6 +280,17 @@ describe('chemin utilisateur (PGlite, données réelles)', () => {
     const jour = (await etatEnBase(a))!.jours.find((j) => j.date === J0)!;
     expect(jour.ajustements.mangeAilleurs).toEqual({ dejeuner: 900 });
     expect(jour.plan.repas.find((m) => m.creneau === 'dejeuner')?.statut).toBe('mange_ailleurs');
+  });
+
+  it('statut prevu accepté', async () => {
+    const { a, h } = await nouvelUtilisateur();
+    await appeler(h, { action: 'reglages', ...saisieA() });
+    expect((await appeler(h, { action: 'statut', date: J0, creneau: 'diner', statut: 'desactive' })).status).toBe(200);
+    const r = await appeler(h, { action: 'statut', date: J0, creneau: 'diner', statut: 'prevu' });
+    expect(r.status).toBe(200);
+    const jour = (await etatEnBase(a))!.jours.find((j) => j.date === J0)!;
+    expect(jour.ajustements.desactives).toEqual([]);
+    expect(jour.plan.repas.find((m) => m.creneau === 'diner')?.statut).toBe('prevu');
   });
 
   it('réglages invalides → 400 avec toutes les raisons ; la version en base est inchangée', async () => {

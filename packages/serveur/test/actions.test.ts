@@ -9,6 +9,7 @@ import { PROFIL_A } from '../../../scripts/profils.ts';
 
 const J0 = '2026-12-07';
 const ref = referenceReelle();
+const MAINTENANT = new Date('2026-12-07T06:00:00Z'); // 07 h locale
 const assure = (): EtatUtilisateur => assurerHorizon(etatVide(), ref, J0, creerRng(11)).etat;
 const jour = (e: EtatUtilisateur, d = J0) => e.jours.find((j) => j.date === d)!;
 const repas = (e: EtatUtilisateur, c: Creneau, d = J0): RepasPlanifie | undefined => jour(e, d).plan.repas.find((m) => m.creneau === c);
@@ -50,7 +51,7 @@ describe('autreChose', () => {
     expect(code(() => autreChose(etat, ref, J0, '2026-12-06', 'diner', creerRng(1)))).toBe('jour_passe');
     expect(code(() => autreChose(etat, ref, J0, '2026-12-20', 'diner', creerRng(1)))).toBe('jour_hors_horizon');
     expect(code(() => regenerer(etat, ref, J0, '2026-12-06', creerRng(1)))).toBe('jour_passe');
-    expect(code(() => changerStatut(etat, ref, J0, '2026-12-20', 'diner', 'desactive', undefined, creerRng(1)))).toBe('jour_hors_horizon');
+    expect(code(() => changerStatut(etat, ref, J0, '2026-12-20', 'diner', 'desactive', undefined, creerRng(1), MAINTENANT))).toBe('jour_hors_horizon');
   });
 
   it('créneau sans repas', () => {
@@ -58,7 +59,7 @@ describe('autreChose', () => {
     const etat = assurerHorizon(etatVide(sansCollation), ref, J0, creerRng(11)).etat;
     expect(repas(etat, 'collation')).toBeUndefined();
     expect(code(() => autreChose(etat, ref, J0, J0, 'collation', creerRng(1)))).toBe('repas_absent');
-    expect(code(() => changerStatut(etat, ref, J0, J0, 'collation', 'desactive', undefined, creerRng(1)))).toBe('repas_absent');
+    expect(code(() => changerStatut(etat, ref, J0, J0, 'collation', 'desactive', undefined, creerRng(1), MAINTENANT))).toBe('repas_absent');
   });
 
   it('repas mangé non modifiable', () => {
@@ -73,7 +74,7 @@ describe('changerStatut', () => {
   it('critère 8 : déjeuner mangé ailleurs à 900 kcal', () => {
     const etat = figerRepasPasses(assure(), new Date('2026-12-07T13:00:00Z'));
     expect(repas(etat, 'dejeuner')!.statut).toBe('mange');
-    const r = changerStatut(etat, ref, J0, J0, 'dejeuner', 'mange_ailleurs', 900, creerRng(7));
+    const r = changerStatut(etat, ref, J0, J0, 'dejeuner', 'mange_ailleurs', 900, creerRng(7), MAINTENANT);
     expect(jour(r.etat).ajustements.mangeAilleurs).toEqual({ dejeuner: 900 });
     expect(repas(r.etat, 'dejeuner')!.statut).toBe('mange_ailleurs');
     const normal = ciblesRepas(2760, r.etat.profil.repartition, AJUSTEMENTS_VIDES).cibles;
@@ -88,7 +89,7 @@ describe('changerStatut', () => {
   it('critère 8 : petit-déjeuner sauté', () => {
     const fige = figerRepasPasses(assure(), new Date('2026-12-07T06:00:00Z')); // 07 h locale : rien n'est encore passé
     expect(repas(fige, 'petit_dejeuner')!.statut).toBe('prevu');
-    const r = changerStatut(fige, ref, J0, J0, 'petit_dejeuner', 'desactive', undefined, creerRng(8));
+    const r = changerStatut(fige, ref, J0, J0, 'petit_dejeuner', 'desactive', undefined, creerRng(8), MAINTENANT);
     const j = jour(r.etat);
     expect(j.ajustements.desactives).toEqual(['petit_dejeuner']);
     const normales = ciblesRepas(2760, PROFIL_A.repartition, { ...AJUSTEMENTS_VIDES, desactives: ['petit_dejeuner'] });
@@ -104,10 +105,35 @@ describe('changerStatut', () => {
   });
 
   it('remettre mangé retire les ajustements', () => {
-    const e1 = changerStatut(assure(), ref, J0, J0, 'diner', 'desactive', undefined, creerRng(2)).etat;
-    const e2 = changerStatut(e1, ref, J0, J0, 'diner', 'mange', undefined, creerRng(2)).etat;
+    const e1 = changerStatut(assure(), ref, J0, J0, 'diner', 'desactive', undefined, creerRng(2), MAINTENANT).etat;
+    const e2 = changerStatut(e1, ref, J0, J0, 'diner', 'mange', undefined, creerRng(2), MAINTENANT).etat;
     expect(jour(e2).ajustements.desactives).toEqual([]);
     expect(repas(e2, 'diner')!.statut).toBe('mange');
+  });
+});
+
+describe('changerStatut : prevu (« Réactiver »)', () => {
+  const DEMAIN = '2026-12-08';
+  it('réactiver un petit-déjeuner désactivé demain', () => {
+    const off = changerStatut(assure(), ref, J0, DEMAIN, 'petit_dejeuner', 'desactive', undefined, creerRng(3), MAINTENANT).etat;
+    expect(repas(off, 'petit_dejeuner', DEMAIN)!.statut).toBe('desactive');
+    const r = changerStatut(off, ref, J0, DEMAIN, 'petit_dejeuner', 'prevu', undefined, creerRng(4), MAINTENANT);
+    expect(repas(r.etat, 'petit_dejeuner', DEMAIN)!.statut).toBe('prevu');
+    expect(jour(r.etat, DEMAIN).ajustements.desactives).toEqual([]);
+    expect(jour(r.etat, DEMAIN).ajustements.mangeAilleurs).toEqual({});
+    expect(jour(r.etat, DEMAIN).plan.cibles.cibles).toEqual({ petit_dejeuner: 690, dejeuner: 966, collation: 276, diner: 828 });
+    expect(verifier(r.etat)).toEqual([]);
+  });
+
+  it('réactiver un repas passé', () => {
+    const neuf = new Date('2026-12-07T08:00:00Z'); // 09 h locale : le petit-déjeuner de 07:30 est passé
+    const base = assure();
+    const e = { ...base, jours: base.jours.map((j) => (j.date !== J0 ? j : {
+      ...j, plan: { ...j.plan, repas: j.plan.repas.map((m) => (m.creneau === 'petit_dejeuner' ? { ...m, statut: 'desactive' as const } : m)) },
+    })) };
+    const r = changerStatut(e, ref, J0, J0, 'petit_dejeuner', 'prevu', undefined, creerRng(5), neuf);
+    expect(r.avertissements).toEqual(['repas_non_modifiable:petit_dejeuner']);
+    expect(r.etat).toEqual(e);
   });
 });
 

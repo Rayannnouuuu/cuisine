@@ -208,7 +208,7 @@ export function regenererJourDansHorizon(
  * Lève une Error si le créneau est vide ou la date hors de l'horizon.
  */
 export function changerStatutRepas(
-  ctx: ContextePlan, h: PlanHorizon, date: string, creneau: Creneau, statut: Exclude<StatutRepas, 'prevu'>,
+  ctx: ContextePlan, h: PlanHorizon, date: string, creneau: Creneau, statut: StatutRepas,
   historique: readonly RepasPlanifie[], options: OptionsEdition = {},
 ): ResultatEdition {
   const jour = jourDe(h, date);

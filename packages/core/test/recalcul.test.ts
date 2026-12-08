@@ -218,3 +218,20 @@ describe('recalculerApresReglages : reste non prévu d\'un lot replanifié (I-1)
     expect(verifierHorizon(r.horizon)).toEqual([]);
   });
 });
+
+describe('recalculerApresReglages : reste d\'un jour approvisionné dont la cuisson est replanifiée', () => {
+  it('le reste (jour approvisionné) est gardé, détaché, avec son statut ; l\'horizon est cohérent', () => {
+    const ctx = ctxDe();
+    const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+    const reste = tous(h).find((m) => m.origine === 'reste' && m.date > J1) as RepasPlanifie;
+    const joursApprovisionnes = new Set([reste.date]); // la cuisson, sur un jour non approvisionné, sera replanifiée
+    expect(joursApprovisionnes.has(tous(h).find((m) => m.preparationId === reste.preparationId && m.origine === 'cuisine')!.date)).toBe(false);
+    const r = recalculerApresReglages(ctxDe({ poidsKg: 90 }), h, [], ['cibles'], { joursApprovisionnes, ingredientsAchetes: new Set<string>() });
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+    const m = jour(r.horizon, reste.date).repas.find((x) => x.creneau === reste.creneau)!;
+    expect(m).toBeDefined();
+    expect(m.origine).toBe('cuisine');
+    expect(m.preparationId).toBeUndefined();
+    expect(m.statut).toBe(reste.statut);
+  });
+});
