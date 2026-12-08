@@ -113,6 +113,37 @@ describe('PremierLancement', () => {
     expect(champ.getAttribute('aria-describedby')).toBe(alerte.id);
   });
 
+  it("efface l'erreur d'un champ dès qu'on le modifie", async () => {
+    appeler.mockRejectedValue(new ErreurApi(400, 'reglages_invalides', ['profil : age invalide']));
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+    const champ = await screen.findByLabelText('Âge');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await u.type(champ, '1');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it("Entrée dans la recherche d'aliments n'envoie rien", async () => {
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await u.click(bouton("J'ai compris"));
+    await u.click(bouton('Continuer'));
+    await u.click(bouton('Continuer'));
+    await u.type(screen.getAllByLabelText('Chercher un aliment')[0] as HTMLElement, 'riz{Enter}');
+    expect(appeler).not.toHaveBeenCalled();
+  });
+
+  it("à chaque changement d'étape, le focus va au titre", async () => {
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await u.click(bouton("J'ai compris"));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    await u.click(bouton('Continuer'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Tes budgets' })).toHaveFocus();
+  });
+
   it("une raison sans correspondance s'affiche en liste, en tête", async () => {
     appeler.mockRejectedValue(new ErreurApi(400, 'reglages_invalides', ["quelque chose d'inattendu"]));
     const u = userEvent.setup();
@@ -120,7 +151,8 @@ describe('PremierLancement', () => {
     await jusquAuBout(u);
     await u.click(bouton("C'est parti"));
     const liste = await screen.findByRole('alert');
-    expect(within(liste).getByText("quelque chose d'inattendu")).toBeInTheDocument();
+    expect(within(liste).getByText(/Une valeur n'est pas valide/)).toBeInTheDocument();
+    expect(liste).not.toHaveTextContent('inattendu');
   });
 
   it('un seul envoi même après un double tapotement', async () => {

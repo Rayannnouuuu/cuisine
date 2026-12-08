@@ -150,6 +150,7 @@ function EspaceConnecte() {
               <Aujourdhui
                 plan={etape.plan} surPlan={majPlan} ouvrirRecette={ouvrirRecette}
                 joursDejeunerEmporte={affichage.joursDejeunerEmporte} heuresRepas={heuresRepas}
+                repartition={affichage.repartition}
               />
             </div>
           )}

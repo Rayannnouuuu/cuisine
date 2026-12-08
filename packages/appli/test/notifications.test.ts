@@ -75,6 +75,12 @@ describe('activerNotifications', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
+  it('demande fermée sans réponse (default) : ignore, distinct du refus', async () => {
+    navigateur({ permission: 'default' });
+    expect(await activerNotifications()).toBe('ignore');
+    expect(subscribe).not.toHaveBeenCalled();
+  });
+
   it('installée, bonne origine, autorisation : abonne avec la clé publique et enregistre endpoint et clés', async () => {
     navigateur();
     expect(await activerNotifications()).toBe('active');

@@ -27,9 +27,17 @@ export function Feuille({ titre, surFermer, children }: { titre: string; surFerm
     };
   }, []);
 
+  // Le bouton focalisé devient désactivé pendant un appel : le focus se replie sur la feuille, il ne se perd pas.
+  useEffect(() => {
+    const actif = document.activeElement;
+    const perdu = !actif || actif === document.body || !racine.current?.contains(actif)
+      || (actif instanceof HTMLButtonElement && actif.disabled);
+    if (perdu) racine.current?.focus();
+  });
+
   return (
     <div className="voile" onClick={(e) => { if (e.target === e.currentTarget) surFermer(); }}>
-      <div ref={racine} className="feuille" role="dialog" aria-modal="true" aria-labelledby={idTitre}>
+      <div ref={racine} className="feuille" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={idTitre}>
         <span className="feuille__poignee" aria-hidden="true" />
         <h2 className="feuille__titre" id={idTitre}>{titre}</h2>
         {children}
@@ -70,6 +78,18 @@ export interface ProprietesFeuilleActions {
   surFermer: () => void;
 }
 
+/**
+ * Kcal saisies : espaces (dont insécables) retirés ; un entier de 1 à 9 999, ou un décimal à virgule ou à point
+ * arrondi à l'entier. Vide : `null` (kcal non précisées). Toute autre saisie : `'invalide'`.
+ */
+export function lireKcal(saisie: string): number | null | 'invalide' {
+  const t = saisie.replace(/[\s\u00a0\u202f]/g, '');
+  if (t === '') return null;
+  if (!/^\d{1,4}(?:[.,]\d+)?$/.test(t)) return 'invalide';
+  const n = Math.round(Number(t.replace(',', '.')));
+  return n >= 1 && n <= 9999 ? n : 'invalide';
+}
+
 /** Actions d'un repas : remplacer, mangé, mangé ailleurs, désactiver, réactiver, pouces, voir la recette. */
 export function FeuilleActions(p: ProprietesFeuilleActions) {
   const [saisie, setSaisie] = useState('');
@@ -77,7 +97,8 @@ export function FeuilleActions(p: ProprietesFeuilleActions) {
   const prevu = p.repas.statut === 'prevu';
   const reactivable = !prevu && p.modifiable;
   const serveur = p.occupe || !p.enLigne;
-  const kcalSaisies = /^\d{1,5}$/.test(saisie.trim()) ? Number(saisie.trim()) : null;
+  const kcalSaisies = lireKcal(saisie);
+  const idErreur = `${idChamp}-erreur`;
 
   return (
     <Feuille titre={p.nom} surFermer={p.surFermer}>
@@ -106,11 +127,14 @@ export function FeuilleActions(p: ProprietesFeuilleActions) {
           <label className="champ__libelle" htmlFor={idChamp}>Calories estimées (facultatif)</label>
           <input
             id={idChamp} className="champ__saisie" inputMode="numeric" autoComplete="off" value={saisie}
-            onChange={(e) => setSaisie(e.target.value)} aria-describedby={`${idChamp}-aide`}
+            onChange={(e) => setSaisie(e.target.value)} aria-describedby={kcalSaisies === 'invalide' ? idErreur : `${idChamp}-aide`}
+            aria-invalid={kcalSaisies === 'invalide' ? 'true' : undefined}
           />
-          <p className="champ__aide" id={`${idChamp}-aide`}>Pour un repas pris ailleurs, en kcal. Sans valeur, on garde la cible du repas.</p>
-          <button type="button" className="pilule pilule--fond pilule--large" disabled={serveur}
-            onClick={() => p.surStatut('mange_ailleurs', kcalSaisies)}>
+          {kcalSaisies === 'invalide'
+            ? <p className="message message--erreur" id={idErreur}>Entre un nombre de kcal entre 1 et 9 999, par exemple 900.</p>
+            : <p className="champ__aide" id={`${idChamp}-aide`}>Pour un repas pris ailleurs, en kcal. Sans valeur, on garde la cible du repas.</p>}
+          <button type="button" className="pilule pilule--fond pilule--large" disabled={serveur || kcalSaisies === 'invalide'}
+            onClick={() => { if (kcalSaisies !== 'invalide') p.surStatut('mange_ailleurs', kcalSaisies); }}>
             Mangé ailleurs
           </button>
         </div>

@@ -5,6 +5,7 @@
  */
 import { besoinCalorique, CRENEAUX, MATERIELS, REPARTITION_DEFAUT, TEMPS_MAX_DEFAUT } from '@cuisine/core';
 import type { Activite, Creneau, Materiel, Objectif, Preferences, Profil, Regime, Sexe } from '@cuisine/core';
+import { kcal } from './affichage.ts';
 import type { Reglages } from './types.ts';
 
 export interface SaisieReglages { profil: Profil; preferences: Preferences; reglages: Reglages }
@@ -200,15 +201,36 @@ const REGLES: readonly [RegExp, CleErreur][] = [
   [/heure|fuseau|notification|horizon/i, 'heures'],
 ];
 
-const MESSAGES_CHAMP: Partial<Record<CleErreur, string>> = {
-  age: "L'âge doit être compris entre 14 et 100 ans.",
-  taille: 'La taille doit être comprise entre 120 et 230 cm.',
-  poids: 'Le poids doit être compris entre 30 et 300 kg.',
+const MESSAGES_ETAPE: Record<Etape, string> = {
+  profil: 'Vérifie ton profil : sexe, activité et objectif.',
+  budgets: 'Indique un budget pour chaque repas.',
+  gouts: "Un de tes choix de goûts n'est pas valide : retire-le puis réessaie.",
+  temps: 'Indique un temps maximal valide pour chaque repas.',
+  materiel: 'Vérifie ton matériel et tes jours de déjeuner à emporter.',
+  heures: 'Vérifie tes heures.',
 };
+export const MESSAGE_GENERIQUE = "Une valeur n'est pas valide. Vérifie tes réglages.";
+
+/** Raison du serveur reformulée en français, sans nom de champ ni identifiant technique. */
+function messageFrancais(d: string, cle: CleErreur): string {
+  switch (cle) {
+    case 'age': return "L'âge doit être compris entre 14 et 100 ans.";
+    case 'taille': return 'La taille doit être comprise entre 120 et 230 cm.';
+    case 'poids': return 'Le poids doit être compris entre 30 et 300 kg.';
+    case 'cible': {
+      const mb = /\((\d+)\s*kcal\)/.exec(d);
+      return mb?.[1] ? `Ta cible doit être au moins égale à ton métabolisme de base (${kcal(Number(mb[1]))}).` : 'Indique une cible en kcal, ou laisse le champ vide.';
+    }
+    case 'heures':
+      if (/fuseau/i.test(d)) return 'Fuseau horaire inconnu.';
+      return /heure/i.test(d) ? 'Choisis une heure valide.' : MESSAGES_ETAPE.heures;
+    default: return MESSAGES_ETAPE[cle];
+  }
+}
 
 /**
- * Classe les raisons d'un 400 `reglages_invalides`. Un champ ou une étape reconnus reçoivent la raison (reformulée
- * pour l'âge, la taille et le poids) ; le reste, y compris les valeurs que l'écran ne montre pas, va dans `autres`.
+ * Classe les raisons d'un 400 `reglages_invalides`. Un champ ou une étape reconnus reçoivent la raison reformulée en
+ * français ; le reste, y compris les valeurs que l'écran ne montre pas, donne un message général dans `autres`.
  */
 export function classerErreurs(details: readonly string[]): { parCle: Erreurs; autres: string[] } {
   const parCle: Erreurs = {};
@@ -216,16 +238,39 @@ export function classerErreurs(details: readonly string[]): { parCle: Erreurs; a
   for (const d of details) {
     const regle = REGLES.find(([motif]) => motif.test(d));
     if (!regle) {
-      autres.push(d);
+      if (!autres.includes(MESSAGE_GENERIQUE)) autres.push(MESSAGE_GENERIQUE);
       continue;
     }
     const cle = regle[1];
-    const message = MESSAGES_CHAMP[cle] ?? d;
+    const message = messageFrancais(d, cle);
     const liste = parCle[cle] ?? [];
     if (!liste.includes(message)) liste.push(message);
     parCle[cle] = liste;
   }
   return { parCle, autres };
+}
+
+/** Clés d'erreur à effacer quand ces champs du formulaire changent. */
+export function clesModifiees(p: Partial<Formulaire>): CleErreur[] {
+  const cles: CleErreur[] = [];
+  if ('age' in p) cles.push('age');
+  if ('tailleCm' in p) cles.push('taille');
+  if ('poidsKg' in p) cles.push('poids');
+  if ('cible' in p) cles.push('cible');
+  if ('sexe' in p || 'activite' in p || 'objectif' in p) cles.push('profil');
+  if ('budgets' in p) cles.push('budgets');
+  if ('regime' in p || 'famillesExclues' in p || 'ingredientsExclus' in p || 'ingredientsAimes' in p || 'cuisinesPreferees' in p) cles.push('gouts');
+  if ('temps' in p) cles.push('temps');
+  if ('materiel' in p || 'joursDejeunerEmporte' in p) cles.push('materiel');
+  if ('heureNotification' in p || 'heuresRepas' in p || 'notificationsActives' in p) cles.push('heures');
+  return cles;
+}
+
+/** Les erreurs sans celles des champs modifiés. */
+export function sansErreurs(e: Erreurs, p: Partial<Formulaire>): Erreurs {
+  const reste = { ...e };
+  for (const c of clesModifiees(p)) delete reste[c];
+  return reste;
 }
 
 /** Première étape (dans l'ordre de l'écran) qui porte une erreur, ou undefined. */

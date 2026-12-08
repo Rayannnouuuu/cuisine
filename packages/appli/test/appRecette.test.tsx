@@ -64,6 +64,7 @@ const profil = (data: unknown, error: { message: string } | null = null) =>
 const PROFIL = {
   reglages: { heuresRepas: { petit_dejeuner: '08:00', dejeuner: '13:15', collation: '16:30', diner: '20:00' } },
   preferences: { joursDejeunerEmporte: [2] }, // mardi
+  profil: { repartition: { petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 30 } },
 };
 
 let u: ReturnType<typeof userEvent.setup>;
@@ -136,8 +137,18 @@ describe('App : heures des repas et déjeuner emporté', () => {
     expect(within(module).getByText('À emporter')).toBeInTheDocument();
     expect(from).toHaveBeenCalledWith('profil');
     expect(ecrireCache).toHaveBeenCalledWith('affichage-profil', {
-      heuresRepas: PROFIL.reglages.heuresRepas, joursDejeunerEmporte: [2],
+      heuresRepas: PROFIL.reglages.heuresRepas, joursDejeunerEmporte: [2], repartition: PROFIL.profil.repartition,
     });
+  });
+
+  it('la répartition du profil sert au résumé : un dîner mangé ailleurs sans kcal compte sa part de la cible', async () => {
+    const j = jour(AUJOURDHUI, [repas(AUJOURDHUI, { preparationId: undefined }), repas(AUJOURDHUI, { creneau: 'diner', statut: 'mange_ailleurs' })]);
+    j.ajustements.mangeAilleurs = { diner: null };
+    appeler.mockResolvedValue({ ...PLAN, jours: [j] });
+    render(<App />);
+    const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
+    // cible 2 000 × 30 % = 600, plus 900 du déjeuner
+    expect(await within(resume).findByText(/≈ 1.500/)).toBeInTheDocument();
   });
 
   it('hors ligne : la dernière valeur en cache est utilisée', async () => {

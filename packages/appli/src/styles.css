@@ -750,6 +750,8 @@ svg { flex: none; }
 @keyframes montee { from { transform: translateY(24px); } }
 .feuille { animation: montee 180ms ease-out; }
 
+.ecran__contenu { display: contents; }
+
 /* ---------------------------------------------------------------- Task 6 : fiche recette */
 /* En-tête coloré du créneau, arrondi en bas ; il déborde de la gouttière pour toucher les bords. */
 .fiche__en-tete {

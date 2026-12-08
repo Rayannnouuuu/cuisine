@@ -1,6 +1,6 @@
 /**
- * Ce que l'écran du jour tire du profil : les heures des repas (`reglages.heuresRepas`) et les jours de déjeuner
- * emporté (`preferences.joursDejeunerEmporte`). La réponse du serveur ne les porte pas : on les lit une fois dans la
+ * Ce que l'écran du jour tire du profil : les heures des repas (`reglages.heuresRepas`), les jours de déjeuner
+ * emporté (`preferences.joursDejeunerEmporte`) et la répartition des kcal (`profil.repartition`). La réponse du serveur ne les porte pas : on les lit une fois dans la
  * table `profil` (RLS : seulement le sien), et on garde la dernière valeur dans IndexedDB pour l'ouverture hors ligne.
  * Toute erreur (réseau, IndexedDB, forme inattendue) donne `undefined` : l'écran retombe sur les valeurs par défaut.
  */
@@ -12,6 +12,8 @@ import { supabase } from './supabase.ts';
 export interface AffichageProfil {
   heuresRepas?: Record<Creneau, string>;
   joursDejeunerEmporte?: number[];
+  /** Part de la cible du jour pour chaque repas, en % (`profil.repartition`). */
+  repartition?: Record<Creneau, number>;
 }
 
 const CLE_CACHE = 'affichage-profil';
@@ -27,6 +29,10 @@ export function nettoyer(x: unknown): AffichageProfil {
   }
   const j = o.joursDejeunerEmporte;
   if (Array.isArray(j) && j.every((n) => Number.isInteger(n) && n >= 0 && n <= 6)) resultat.joursDejeunerEmporte = j as number[];
+  const r = o.repartition;
+  if (typeof r === 'object' && r !== null && CRENEAUX.every((c) => Number.isFinite((r as Record<string, unknown>)[c]))) {
+    resultat.repartition = Object.fromEntries(CRENEAUX.map((c) => [c, (r as Record<string, number>)[c]])) as Record<Creneau, number>;
+  }
   return resultat;
 }
 
@@ -43,11 +49,12 @@ export async function lireAffichageEnCache(): Promise<AffichageProfil | undefine
 /** Lit le profil, garde le résultat en cache ; undefined si la lecture échoue (hors ligne, profil absent…). */
 export async function lireAffichageDuProfil(): Promise<AffichageProfil | undefined> {
   try {
-    const { data, error } = await supabase.from('profil').select('preferences, reglages').maybeSingle();
+    const { data, error } = await supabase.from('profil').select('profil, preferences, reglages').maybeSingle();
     if (error || !data) return undefined;
     const valeur = nettoyer({
       heuresRepas: (data.reglages as { heuresRepas?: unknown } | null)?.heuresRepas,
       joursDejeunerEmporte: (data.preferences as { joursDejeunerEmporte?: unknown } | null)?.joursDejeunerEmporte,
+      repartition: (data.profil as { repartition?: unknown } | null)?.repartition, // dans `profil`, pas `preferences`
     });
     try {
       await set(CLE_CACHE, valeur);
