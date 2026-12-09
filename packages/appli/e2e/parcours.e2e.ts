@@ -330,6 +330,21 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await page.getByRole('button', { name: 'Réglages' }).click();
     await titre('Réglages').waitFor();
     verifierMesure('réglages', await mesurer());
+    // Mes données : les deux écrans de « Tout supprimer » (refermés sans rien supprimer), puis la page À propos.
+    await page.getByRole('button', { name: 'Tout supprimer' }).click();
+    await page.getByRole('dialog', { name: 'Tout supprimer ?' }).waitFor();
+    verifierMesure('tout supprimer, premier écran', await mesurer());
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByLabel(/tape SUPPRIMER/).waitFor();
+    verifierMesure('tout supprimer, second écran', await mesurer());
+    await capture('6-tout-supprimer-320-200');
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await page.getByRole('button', { name: 'À propos' }).click();
+    await titre('À propos').waitFor();
+    verifierMesure('à propos', await mesurer());
+    await capture('6-a-propos-320-200');
+    await page.getByRole('button', { name: 'Retour' }).click();
+    await titre('Réglages').waitFor();
     await page.getByRole('button', { name: "Aujourd'hui" }).click();
     await titre("Aujourd'hui").waitFor();
   });
