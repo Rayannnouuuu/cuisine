@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { violeVariete } from '../src/variete.ts';
+import { VARIETE_PETITS_JOURS, violeVariete } from '../src/variete.ts';
+import { ajouterJours } from '../src/dates.ts';
 import { GOUT_VIDE } from '../src/types.ts';
 import type { Creneau, ModeleGout, Recette, RepasPlanifie } from '../src/types.ts';
 import { PREFS_TEST, ZERO, recettesFixture } from './fixtures.ts';
@@ -19,8 +20,35 @@ const repas = (date: string, creneau: Creneau, recetteId: string, extra: Partial
 });
 const viole = (r: Recette, c: Creneau, date: string, deja: RepasPlanifie[], g: ModeleGout = GOUT_VIDE, futurs: RepasPlanifie[] = []) =>
   violeVariete(r, c, date, deja, recettes, PREFS_TEST, g, futurs);
+/** Le même plat, cuisiné le 10/12 au même créneau, revient-il `n` jours plus tard ? */
+const revient = (c: Creneau, n: number, prefs = PREFS_TEST, g: ModeleGout = GOUT_VIDE): boolean => !violeVariete(
+  poulet, c, ajouterJours('2026-12-10', n), [repas('2026-12-10', c, 'poulet')], recettes, prefs, g,
+);
 
 describe('violeVariete', () => {
+  it('petit-déjeuner et collation : le même plat ne revient pas avant 3 jours', () => {
+    expect(VARIETE_PETITS_JOURS).toBe(3);
+    for (const c of ['petit_dejeuner', 'collation'] as const) {
+      expect([1, 2, 3].map((n) => revient(c, n)), c).toEqual([false, false, true]);
+      // vers l'avant aussi (futurs)
+      const futur = (n: number) => viole(poulet, c, '2026-12-10', [], GOUT_VIDE, [repas(ajouterJours('2026-12-10', n), c, 'poulet')]);
+      expect([1, 2, 3].map(futur), c).toEqual([true, true, false]);
+    }
+  });
+  it('petits repas : le seuil de 3 jours ne dépasse jamais varieteJours ni varieteJoursFavori', () => {
+    expect(revient('petit_dejeuner', 2, { ...PREFS_TEST, varieteJours: 2 })).toBe(true);
+    expect(revient('collation', 1, { ...PREFS_TEST, varieteJours: 1 })).toBe(true);
+    const favori = { ...GOUT_VIDE, favoris: ['poulet'] };
+    expect(revient('petit_dejeuner', 2, { ...PREFS_TEST, varieteJoursFavori: 2 }, favori)).toBe(true);
+    expect(revient('petit_dejeuner', 2, PREFS_TEST, favori)).toBe(false);
+  });
+  it('déjeuner et dîner gardent varieteJours (7 jours) et varieteJoursFavori (4 jours)', () => {
+    for (const c of ['dejeuner', 'diner'] as const) {
+      expect([1, 3, 6, 7].map((n) => revient(c, n)), c).toEqual([false, false, false, true]);
+      const favori = { ...GOUT_VIDE, favoris: ['poulet'] };
+      expect([3, 4].map((n) => revient(c, n, PREFS_TEST, favori)), c).toEqual([false, true]);
+    }
+  });
   it('règle 1 : même recette < 7 jours', () => {
     expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-04', 'collation', 'poulet')])).toBe(true);
     expect(viole(poulet, 'dejeuner', '2026-12-10', [repas('2026-12-03', 'collation', 'poulet')])).toBe(false);
