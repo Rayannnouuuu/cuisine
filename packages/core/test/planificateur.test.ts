@@ -189,9 +189,9 @@ describe('planifierJour', () => {
     expect(avec.relachements).toEqual([]);
     expect(avec.repas.find((m) => m.creneau === 'dejeuner')?.recetteId).not.toBe(plat('dejeuner').recetteId);
     expect(avec.repas.find((m) => m.creneau === 'diner')?.recetteId).not.toBe(plat('diner').recetteId);
-    // à 7 jours ou plus, ou en reste, le plat redevient possible
+    // à 7 jours ou plus, ou en reste au-delà du lendemain (invariant des jours consécutifs), le plat redevient possible
     const loin = planifierJour(contexte(), entree({
-      futurs: [{ ...plat('dejeuner'), date: '2026-12-08' }, { ...plat('diner'), date: '2026-12-02', origine: 'reste' }],
+      futurs: [{ ...plat('dejeuner'), date: '2026-12-08' }, { ...plat('diner'), date: '2026-12-03', origine: 'reste' }],
     }));
     expect(loin).toEqual(sans);
   });
@@ -307,11 +307,27 @@ describe('planifierJour : plancher de variété (jamais le même plat deux jours
     expect(p.repas.map((m) => m.creneau)).toEqual(['petit_dejeuner', 'dejeuner', 'diner']);
   });
 
-  it('un reste de la veille ne compte pas', () => {
-    const p = planifierJour(contexte({ recettes: [...sansCollation, colA] }), entree({
-      historique: [{ ...cuisine(colA, VEILLE), origine: 'reste', preparationId: 'x' }],
-    }));
-    expect(collation(p)?.recetteId).toBe('col-a');
+  it('un reste de la veille ou du lendemain compte aussi, à n’importe quel créneau', () => {
+    const reste = (date: string): RepasPlanifie => ({ ...cuisine(colA, date), creneau: 'dejeuner', origine: 'reste', preparationId: 'x' });
+    const ctx = contexte({ recettes: [...sansCollation, colA] });
+    for (const e of [entree({ historique: [reste(VEILLE)] }), entree({ lendemain: [reste('2026-12-02')] })]) {
+      const p = planifierJour(ctx, e);
+      expect(collation(p)).toBeUndefined();
+      expect(p.avertissements).toContain('aucune_recette:collation');
+    }
+  });
+
+  it('un repas mangé ailleurs ou désactivé de la veille ou du lendemain ne compte pas (règle 1 non plus)', () => {
+    const ctx = contexte({ recettes: [...sansCollation, colA] });
+    for (const statut of ['mange_ailleurs', 'desactive'] as const) {
+      const veille = { ...cuisine(colA, VEILLE), statut };
+      const lendemain = { ...cuisine(colA, '2026-12-02'), statut };
+      for (const e of [entree({ historique: [veille] }), entree({ lendemain: [lendemain], futurs: [lendemain] })]) {
+        const p = planifierJour(ctx, e);
+        expect(collation(p)?.recetteId, statut).toBe('col-a');
+        expect(p.relachements, statut).not.toContain('variete');
+      }
+    }
   });
 });
 

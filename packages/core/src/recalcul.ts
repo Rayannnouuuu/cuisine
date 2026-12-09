@@ -4,6 +4,7 @@ import { planifierHorizon } from './horizon.ts';
 import type { PlanHorizon } from './horizon.ts';
 import type { ContextePlan } from './planificateur.ts';
 import { estAutorisee, famillesExclues } from './regles.ts';
+import { planifierSemaine } from './semaine.ts';
 import { CRENEAUX } from './types.ts';
 import type { RepasPlanifie } from './types.ts';
 
@@ -34,8 +35,10 @@ const sansDoublon = (a: readonly string[], b: readonly string[]): string[] => [.
  * Met à jour un horizon planifié après un changement de réglages (§4.4). `ctx` porte les nouveaux réglages ; `h`
  * contient tous les jours planifiés à partir d'aujourd'hui (M-d).
  * - `gouts` seul, ou aucun changement : `h` inchangé (les goûts n'agissent que sur les prochaines planifications).
- * - `exclusions`, `cibles` ou `budgets` : les jours non approvisionnés sont replanifiés (planifierHorizon), les
- *   repas non prévus et les jours approvisionnés conservés ; garderJoursInchanges garde les jours identiques.
+ * - `exclusions`, `cibles` ou `budgets` : les jours non approvisionnés sont replanifiés (planifierHorizon, ou
+ *   planifierSemaine si `options.semaine` est fourni : panier et contrôle du budget de la semaine,
+ *   `budget_semaine_depasse:<total>`), les repas non prévus et les jours approvisionnés conservés ;
+ *   garderJoursInchanges garde les jours identiques.
  * - `exclusions` : sur les jours approvisionnés, chaque repas prévu devenu interdit est remplacé
  *   (remplacerDansHorizon), par ordre chronologique ; `achatsEnPlus` s'accumule, sans doublon.
  * - `exclusions` encore : un jour approvisionné dont un repas prévu porte un accompagnement devenu interdit est
@@ -53,11 +56,12 @@ export function recalculerApresReglages(
   if (!exclusions && !cibles && !changements.includes('budgets')) return { horizon: h, achatsEnPlus: [], avertissements: [] };
 
   const appro = options.joursApprovisionnes ?? new Set<string>();
-  const plan = planifierHorizon(ctx, {
+  const entree = {
     dates: h.jours.map((j) => j.date), historique, ajustementsParDate: options.ajustementsParDate ?? {},
     conserves: h.jours.flatMap((j) => j.repas.filter((m) => appro.has(j.date) || m.statut !== 'prevu')),
-    preparations: h.preparations, joursApprovisionnes: appro, semaine: options.semaine,
-  });
+    preparations: h.preparations, joursApprovisionnes: appro,
+  };
+  const plan = options.semaine ? planifierSemaine(ctx, { ...entree, semaine: options.semaine }) : planifierHorizon(ctx, entree);
   let courant: PlanHorizon = {
     jours: garderJoursInchanges(h.jours, plan.jours), preparations: plan.preparations,
     ...(plan.avertissements ? { avertissements: plan.avertissements } : {}),

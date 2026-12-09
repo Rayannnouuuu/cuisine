@@ -152,6 +152,27 @@ describe('remplacerDansHorizon avec la semaine de courses', () => {
 });
 
 describe('recalculerApresReglages avec la semaine de courses', () => {
+  it('budget de la semaine fixé : le recalcul passe par le contrôle de la semaine', () => {
+    const h = planifierHorizon(contexte(), entree());
+    // budget généreux : un seul passage, sous le budget, sans avertissement
+    const large = compteur(5);
+    const ctxLarge = contexte({ profil: avecBudgetsDeduits({ ...PROFIL_TEST, budgetSemaineEur: 1000 }), fabriqueRng: large.fabrique });
+    const r1 = recalculerApresReglages(ctxLarge, h, [], ['budgets'], { semaine: SEMAINE });
+    expect(large.appels).toBe(0);
+    expect(totalSemaine(ctxLarge, r1.horizon, SEMAINE)).toBeLessThanOrEqual(1000 * (1 + SEUIL_SEMAINE));
+    expect(r1.avertissements.some((a) => a.startsWith('budget_semaine_depasse'))).toBe(false);
+    // budget trop bas : replanifications, puis budget_semaine_depasse:<total> renvoyé par le recalcul
+    const bas = compteur(5);
+    const ctxBas = contexte({ profil: avecBudgetsDeduits({ ...PROFIL_TEST, budgetSemaineEur: 20 }), fabriqueRng: bas.fabrique });
+    const r2 = recalculerApresReglages(ctxBas, h, [], ['budgets'], { semaine: SEMAINE });
+    const total = totalSemaine(ctxBas, r2.horizon, SEMAINE);
+    expect(bas.appels).toBeGreaterThanOrEqual(1);
+    expect(total).toBeGreaterThan(20 * (1 + SEUIL_SEMAINE));
+    expect(r2.avertissements).toContain(`budget_semaine_depasse:${total.toFixed(2)}`);
+    expect(r2.horizon.avertissements).toContain(`budget_semaine_depasse:${total.toFixed(2)}`);
+    expect(verifierHorizon(r2.horizon)).toEqual([]);
+  });
+
   it('la replanification des jours non approvisionnés favorise le panier de la semaine', () => {
     const Q2 = { ...fixture('plat-lentilles-pates-courgette'), id: 'q2', creneaux: ['diner' as const] };
     const choisi = (semaine: FenetreCourses | undefined, graine: number): string | undefined => {
@@ -233,13 +254,45 @@ describe('planifierSemaine', () => {
     expect(verifierHorizon(h)).toEqual([]);
   });
 
-  it('un seul passage quand la fenêtre n’est pas planifiée d’un bloc (date stockée, approvisionnée ou absente)', () => {
+  it('budget trop bas pour un créneau : hausse des budgets, et le plan aux repas complets l’emporte même plus cher', () => {
+    // déjeuner à 0,70 € (plafond 0,88 €) : aucun déjeuner au premier passage (le moins cher coûte 1,17 €), la liste
+    // tient pourtant le budget de la semaine ; × 2 au second, les déjeuners reviennent.
+    const profil = { ...PROFIL_TEST, budgets: { ...PROFIL_TEST.budgets, dejeuner: 0.7 }, budgetSemaineEur: 1000 };
+    const premier = planifierHorizon(contexte({ profil, rng: creerRng(5) }), entree());
+    const manquants = (h: PlanHorizon) => h.jours.flatMap((j) => j.avertissements).filter((a) => a.startsWith('aucune_recette'));
+    expect(manquants(premier)).toEqual(DATES.map(() => 'aucune_recette:dejeuner'));
+    const f = compteur(5);
+    const ctx = contexte({ profil, fabriqueRng: f.fabrique });
+    const h = planifierSemaine(ctx, entree());
+    expect(f.appels).toBe(1);
+    expect(manquants(h)).toEqual([]);
+    expect(nbRepas(h)).toBe(nbRepas(premier) + 7);
+    expect(totalSemaine(ctx, h, SEMAINE)).toBeGreaterThan(totalSemaine(ctx, premier, SEMAINE));
+    expect(h.avertissements ?? []).toEqual([]);
+  });
+
+  it('manque structurel (budget à 0 €, aucune recette autorisée) : aucune replanification inutile', () => {
+    const sansCollation = recettesFixture().filter((r) => !r.creneaux.includes('collation'));
+    const cas: [Partial<ContextePlan>, string][] = [
+      [{ profil: { ...PROFIL_TEST, budgets: { ...PROFIL_TEST.budgets, petit_dejeuner: 0 }, budgetSemaineEur: 1000 } }, 'aucune_recette:petit_dejeuner'],
+      [{ profil: { ...PROFIL_TEST, budgetSemaineEur: 1000 }, recettes: sansCollation }, 'aucune_recette:collation'],
+    ];
+    for (const [o, manque] of cas) {
+      const f = compteur(5);
+      const h = planifierSemaine(contexte({ ...o, fabriqueRng: f.fabrique }), entree());
+      expect(f.appels, manque).toBe(0);
+      expect(h.jours.every((j) => j.avertissements.includes(manque)), manque).toBe(true);
+      expect(h.avertissements ?? []).toEqual([]);
+    }
+  });
+
+  it('un seul passage quand un jour de la fenêtre est approvisionné ou qu’aucun repas n’y est à planifier', () => {
     const profil = { ...PROFIL_TEST, budgetSemaineEur: 20 };
-    const stocke = construireRepas(contexte({ profil }), fixture('plat-lentilles-pates-courgette'), 'diner', ajouterJours(DU, 3), 1, 'cuisine');
+    const plan = planifierHorizon(contexte({ profil }), entree());
     const cas: Partial<EntreeHorizon>[] = [
-      { conserves: [stocke] },
-      { joursApprovisionnes: new Set([DU]) },
-      { dates: DATES.slice(0, 6) },
+      { joursApprovisionnes: new Set([ajouterJours(DU, 4)]) },
+      { conserves: plan.jours.flatMap((j) => j.repas), preparations: plan.preparations }, // fenêtre déjà toute planifiée
+      { dates: [ajouterJours(DU, 7), ajouterJours(DU, 8)] },                             // fenêtre hors de l'horizon
     ];
     for (const o of cas) {
       const f = compteur(5);
@@ -247,5 +300,37 @@ describe('planifierSemaine', () => {
       expect(f.appels).toBe(0);
       expect(h).toEqual(planifierHorizon(contexte({ profil }), entree(o)));
     }
+  });
+
+  it('jours déjà planifiés ou hors de l’horizon : la boucle vaut pour les repas à planifier, les conservés comptent sans changer', () => {
+    const profil = { ...PROFIL_TEST, budgetSemaineEur: 20 };
+    const stocke = construireRepas(contexte({ profil }), fixture('plat-lentilles-pates-courgette'), 'diner', ajouterJours(DU, 3), 1, 'cuisine');
+    for (const o of [{ conserves: [stocke] }, { dates: DATES.slice(1) }] as Partial<EntreeHorizon>[]) {
+      const f = compteur(5);
+      const ctx = contexte({ profil, fabriqueRng: f.fabrique });
+      const premier = planifierHorizon(contexte({ profil }), entree(o));
+      const h = planifierSemaine(ctx, entree(o));
+      expect(f.appels).toBeGreaterThanOrEqual(1);
+      expect(f.appels).toBeLessThanOrEqual(ESSAIS_SEMAINE);
+      expect(totalSemaine(ctx, h, SEMAINE)).toBeLessThan(totalSemaine(ctx, premier, SEMAINE));
+      // le repas conservé reste tel quel (au plus relié à la préparation de ses restes)
+      for (const m of o.conserves ?? []) {
+        expect(h.jours.flatMap((j) => j.repas).find((x) => x.date === m.date && x.creneau === m.creneau)).toEqual({ ...m, preparationId: expect.anything() });
+      }
+      expect(verifierHorizon(h)).toEqual([]);
+    }
+  });
+
+  it('nuit : un seul jour de plus à planifier, au plus 4 passages et les jours gardés ne changent pas', () => {
+    const preferences = { ...PREFS_TEST, restes: { ...PREFS_TEST.restes, actif: false } };
+    const profil = { ...PROFIL_TEST, budgetSemaineEur: 20 };
+    const six = planifierHorizon(contexte({ profil, preferences }), entree({ dates: DATES.slice(0, 6) }));
+    const conserves = six.jours.flatMap((j) => j.repas);
+    const f = compteur(5);
+    const h = planifierSemaine(contexte({ profil, preferences, fabriqueRng: f.fabrique }), entree({ conserves }));
+    expect(f.appels).toBeGreaterThanOrEqual(1);
+    expect(f.appels).toBeLessThanOrEqual(ESSAIS_SEMAINE);
+    expect(h.jours.slice(0, 6).map((j) => j.repas)).toEqual(six.jours.map((j) => j.repas));
+    expect(h.jours[6]?.repas.length).toBeGreaterThan(0);
   });
 });

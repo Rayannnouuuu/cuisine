@@ -64,6 +64,13 @@ describe('violeVariete', () => {
   it('règle 1 : restes ignorés', () => {
     expect(viole(poulet, 'diner', '2026-12-10', [repas('2026-12-08', 'dejeuner', 'poulet', { origine: 'reste' })])).toBe(false);
   });
+  it('règle 1 : repas mangé ailleurs ou désactivé ignorés, avant comme après (rien n’a été cuisiné)', () => {
+    for (const statut of ['mange_ailleurs', 'desactive'] as const) {
+      expect(viole(poulet, 'diner', '2026-12-10', [repas('2026-12-08', 'dejeuner', 'poulet', { statut })]), statut).toBe(false);
+      expect(viole(poulet, 'diner', '2026-12-10', [], GOUT_VIDE, [repas('2026-12-12', 'diner', 'poulet', { statut })]), statut).toBe(false);
+    }
+    expect(viole(poulet, 'diner', '2026-12-10', [repas('2026-12-08', 'dejeuner', 'poulet', { statut: 'mange' })])).toBe(true);
+  });
   it('règle 2 : recette écartée', () => {
     const g = { ...GOUT_VIDE, ecarteesJusquAu: { poulet: '2026-12-04' } };
     expect(viole(poulet, 'dejeuner', '2026-12-02', [], g)).toBe(true);
