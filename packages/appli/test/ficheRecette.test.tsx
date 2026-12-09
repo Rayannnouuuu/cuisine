@@ -114,6 +114,22 @@ describe('FicheRecette', () => {
     expect(surRetour).toHaveBeenCalled();
   });
 
+  it('depuis la bibliothèque : types de repas en surtitre, « Portion de base », ses actions à la place des pouces', async () => {
+    render(
+      <FicheRecette
+        repas={{ ...REPAS, facteur: 1 }} surRetour={vi.fn()}
+        actionsBibliotheque={<button type="button">Ajouter aux favoris</button>}
+      />,
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bolognaise de soja' })).toBeInTheDocument();
+    expect(screen.getByText('Dîner')).toBeInTheDocument();
+    expect(screen.getByText('Portion de base')).toBeInTheDocument();
+    expect(within(await screen.findByRole('list', { name: 'Ingrédients' })).getByText('Pâtes complètes').parentElement).toHaveTextContent('200 g');
+    expect(screen.getByRole('button', { name: 'Ajouter aux favoris' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "J'aime" })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "Je n'aime pas" })).not.toBeInTheDocument();
+  });
+
   it('pouce : un seul appel retour même en cas de double tapotement', async () => {
     let fin: () => void = () => {};
     appeler.mockImplementation(() => new Promise((r) => { fin = () => r(REPONSE); }));

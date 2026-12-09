@@ -1,0 +1,75 @@
+/*
+ * Onglet « Recettes » (bibliothèque) : vues, recherche et filtres, cartes de recettes. Charte « Potager »
+ * (packages/appli/DESIGN.md) : ni ombre, ni filet, ni dégradé ; cibles de 44 px ; couleurs par jetons.
+ */
+
+/* Vues « Toutes », « Favoris », « Exclues » : des pilules qui passent à la ligne, la vue choisie en pistache. */
+.recettes__vues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.recettes__vue { padding-inline: var(--e-4); }
+
+.recettes__vue[aria-pressed='true'] {
+  background: var(--pistache);
+  font-weight: 700;
+}
+
+.recettes__outils { gap: var(--e-3); }
+
+.recettes__bascule { align-self: flex-start; }
+
+/* Filtres : une colonne sur un écran étroit ou un texte agrandi, plusieurs quand la place le permet. */
+.recettes__filtres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: var(--e-3);
+}
+
+.recettes__effacer { grid-column: 1 / -1; }
+
+.recettes__compte {
+  padding: 0 var(--e-1);
+  font-size: var(--t-legende);
+  color: var(--texte-secondaire);
+}
+
+.recettes__liste {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Carte : le bouton du nom couvre toute la carte (zone de toucher généreuse) ; son contour de focus aussi. */
+.recette { position: relative; }
+
+.recette__titre { font-size: var(--t-titre-carte); line-height: 1.25; }
+
+.recette__ouvrir::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-module);
+}
+
+.recette__ouvrir:focus-visible { outline: none; }
+
+.recette__ouvrir:focus-visible::after {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* « Ne plus exclure » reste au-dessus de la zone de toucher de la carte. */
+.recette__action {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+}
+
+.recettes__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}

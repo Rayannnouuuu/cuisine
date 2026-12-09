@@ -36,7 +36,7 @@ export interface Preferences {
   restes: { actif: boolean; portionsParCuisson: number; conservationMaxJours: number };
   varieteJours: number; varieteJoursFavori: number;
 }
-export interface Retour { recetteId: string; date: string; type: 'like' | 'dislike' | 'autre_chose' | 'favori' | 'retrait_favori' | 'exclusion' }
+export interface Retour { recetteId: string; date: string; type: 'like' | 'dislike' | 'autre_chose' | 'favori' | 'retrait_favori' | 'exclusion' | 'retrait_exclusion' }
 export interface ModeleGout {
   recette: Record<string, number>; ingredient: Record<string, number>; etiquette: Record<string, number>;
   favoris: string[]; exclues: string[]; ecarteesJusquAu: Record<string, string>;

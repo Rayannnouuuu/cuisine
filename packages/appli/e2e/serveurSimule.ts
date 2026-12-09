@@ -147,6 +147,12 @@ export class ServeurSimule {
       case 'POST /rest/v1/rpc/cle_publique_vapid': return envoyer({ statut: 200, corps: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM' });
       case 'GET /rest/v1/ingredient':
         return envoyer({ statut: 200, corps: this.ref.ingredients.map((i) => ({ id: i.id, nom: i.nom })) });
+      case 'GET /rest/v1/retour': {
+        // Favoris et exclusions de la bibliothèque : `type=in.(favori,…)`, dans l'ordre où ils ont été donnés.
+        const types = /^in\.\((.*)\)$/.exec(url.searchParams.get('type') ?? '')?.[1]?.split(',') ?? [];
+        const lignes = (this.etat?.retours ?? []).filter((r) => types.includes(r.type)).map((r) => ({ recette_id: r.recetteId, type: r.type }));
+        return envoyer({ statut: 200, corps: lignes });
+      }
       case 'GET /rest/v1/article_coche': {
         const liste = url.searchParams.get('liste_id')?.replace(/^eq\./, '') ?? '';
         return envoyer({ statut: 200, corps: [...(this.coches.get(liste) ?? [])].map((ingredient_id) => ({ ingredient_id })) });

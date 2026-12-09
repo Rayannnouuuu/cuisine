@@ -33,9 +33,15 @@ interface ProprietesFiche {
   repas: RepasPlanifie;
   /** Les portions de la même cuisson (§4.11), s'il y en a plusieurs. */
   lot?: LotCuisson;
-  /** Heure du repas, 'HH:MM'. */
-  heureRepas: string;
+  /** Heure du repas, 'HH:MM' (absente pour une recette de la bibliothèque). */
+  heureRepas?: string;
   surRetour: () => void;
+  /**
+   * Recette ouverte depuis la bibliothèque (§4.8) : ces actions (favori, exclusion) remplacent les pouces, et
+   * l'en-tête montre les types de repas de la recette et « Portion de base » au lieu du créneau, de l'heure et du
+   * facteur.
+   */
+  actionsBibliotheque?: ReactNode;
 }
 
 interface LigneAffichee { cle: string; nom: string; texte: string; sec: string | null }
@@ -78,7 +84,7 @@ function Tuile({ valeur, unite }: { valeur: string; unite: string }) {
  * encadré « À cuisiner » pour un plat en plusieurs portions (§4.11), étapes, temps, matériel, valeurs nutritives,
  * coût, étiquettes, source, pouces. La référence vient de `chargerReference` (cache IndexedDB, donc hors ligne aussi).
  */
-export function FicheRecette({ repas, lot, heureRepas, surRetour }: ProprietesFiche) {
+export function FicheRecette({ repas, lot, heureRepas, surRetour, actionsBibliotheque }: ProprietesFiche) {
   const [reference, setReference] = useState<ReferenceChargee | null>(null);
   const [echec, setEchec] = useState(false);
   const [occupe, setOccupe] = useState(false);
@@ -117,6 +123,10 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour }: ProprietesFi
   const nom = recette?.nom ?? (echec ? humaniser(repas.recetteId) : 'Chargement…');
   const creneau: Creneau = repas.creneau;
   const reste = repas.origine === 'reste';
+  const bibliotheque = actionsBibliotheque !== undefined;
+  const surtitre = bibliotheque
+    ? majuscule((recette?.creneaux ?? [creneau]).map((c) => NOMS_CRENEAUX[c]).join(', '))
+    : `${majuscule(NOMS_CRENEAUX[creneau])}${heureRepas ? ` · ${heure(heureRepas)}` : ''}`;
 
   const lignes = recette && reference ? lignesDe(recette.lignes, reference, repas.facteur) : [];
   const acc = repas.accompagnement;
@@ -153,10 +163,12 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour }: ProprietesFi
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
             strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <p className="fiche__surtitre">{majuscule(NOMS_CRENEAUX[creneau])} · {heure(heureRepas)}</p>
+        <p className="fiche__surtitre">{surtitre}</p>
         <h1 className="fiche__titre">{nom}</h1>
         <div className="puces">
-          <span className="puce">Portion × {nombre(repas.facteur, Number.isInteger(repas.facteur) ? 0 : 1)}</span>
+          <span className="puce">
+            {bibliotheque ? 'Portion de base' : `Portion × ${nombre(repas.facteur, Number.isInteger(repas.facteur) ? 0 : 1)}`}
+          </span>
           {reste && <span className="puce">Reste</span>}
         </div>
       </header>
@@ -208,24 +220,28 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour }: ProprietesFi
         <p className="message message--info">Cuisiné le {new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${lot.dateCuisson}T00:00:00Z`))}.</p>
       )}
 
-      <div className="messages">
-        {retour.erreur && <p className="message message--erreur" role="alert">{retour.erreur}</p>}
-        {retour.info && <p className="message message--info" role="status">{retour.info}</p>}
-      </div>
-      <div className="actions actions--cote-a-cote">
-        <button
-          type="button" className="pilule pilule--large" disabled={occupe || avis !== null} aria-pressed={avis === 'like'}
-          onClick={() => void pouce('like')}
-        >
-          <Pouce />J'aime
-        </button>
-        <button
-          type="button" className="pilule pilule--large" disabled={occupe || avis !== null} aria-pressed={avis === 'dislike'}
-          onClick={() => void pouce('dislike')}
-        >
-          <Pouce bas />Je n'aime pas
-        </button>
-      </div>
+      {bibliotheque ? actionsBibliotheque : (
+        <>
+          <div className="messages">
+            {retour.erreur && <p className="message message--erreur" role="alert">{retour.erreur}</p>}
+            {retour.info && <p className="message message--info" role="status">{retour.info}</p>}
+          </div>
+          <div className="actions actions--cote-a-cote">
+            <button
+              type="button" className="pilule pilule--large" disabled={occupe || avis !== null} aria-pressed={avis === 'like'}
+              onClick={() => void pouce('like')}
+            >
+              <Pouce />J'aime
+            </button>
+            <button
+              type="button" className="pilule pilule--large" disabled={occupe || avis !== null} aria-pressed={avis === 'dislike'}
+              onClick={() => void pouce('dislike')}
+            >
+              <Pouce bas />Je n'aime pas
+            </button>
+          </div>
+        </>
+      )}
     </main>
   );
 }

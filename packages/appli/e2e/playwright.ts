@@ -33,6 +33,7 @@ export interface Localisateur extends Cherchable {
   fill(valeur: string): Promise<void>;
   waitFor(o?: { state?: Etat; timeout?: number }): Promise<void>;
   isVisible(): Promise<boolean>;
+  isEnabled(): Promise<boolean>;
   isChecked(): Promise<boolean>;
   count(): Promise<number>;
   first(): Localisateur;
