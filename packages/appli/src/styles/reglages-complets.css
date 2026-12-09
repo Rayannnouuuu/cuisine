@@ -1,0 +1,45 @@
+/*
+ * Réglages complets (répartition, rythme, restes, variété, budget de la semaine) et en-tête du budget dans la liste
+ * de courses. Charte : packages/appli/DESIGN.md (jetons de styles.css).
+ */
+
+/* Champs côte à côte (parts des repas, portions et conservation, jours de variété) : deux colonnes quand la place le
+   permet, une seule sur 320 px ou quand le texte grossit, pour ne jamais serrer un libellé. */
+.reglages__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: var(--e-4) var(--e-3);
+  align-items: start;
+}
+
+.reglages__grille > .champ { min-width: 0; }
+
+/* Somme des parts, mise à jour pendant la saisie. */
+.repartition__total {
+  font-size: var(--t-corps);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.repartition__ecart {
+  font-weight: 500;
+  color: var(--texte-secondaire);
+}
+
+/* Liste de courses : « ≈ 58 € · budget 60 € ». */
+.budget-semaine__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--e-2);
+  font-size: var(--t-corps);
+  font-weight: 600;
+  color: var(--texte-secondaire);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-semaine__total {
+  font-size: var(--t-chiffre);
+  font-weight: 700;
+  color: var(--texte);
+}

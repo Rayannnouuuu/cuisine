@@ -26,6 +26,7 @@ export interface Recette {
 export interface Profil {
   sexe: Sexe; age: number; tailleCm: number; poidsKg: number; activite: Activite; objectif: Objectif;
   deficitPct?: number; cibleManuelleKcal?: number;
+  budgetSemaineEur?: number;
   repartition: Record<Creneau, number>; budgets: Record<Creneau, number>;
 }
 export interface Preferences {

@@ -4,10 +4,11 @@ import type { ReponsePlan } from '../api.ts';
 import { useEnLigne } from '../composants/BandeauHorsLigne.tsx';
 import { EnTete } from '../composants/EnTete.tsx';
 import {
-  SectionBudgets, SectionGouts, SectionHeures, SectionMateriel, SectionProfil, SectionTemps,
+  SectionBudgets, SectionGouts, SectionHeures, SectionMateriel, SectionProfil, SectionRepartition, SectionRestes,
+  SectionRythme, SectionTemps, SectionVariete,
 } from '../composants/SectionsReglages.tsx';
 import {
-  classerErreurs, SAISIE_DEFAUT, sansErreurs, versFormulaire, versSaisie,
+  aDesErreurs, classerErreurs, SAISIE_DEFAUT, sansErreurs, verifierFormulaire, versFormulaire, versSaisie,
 } from '../reglages.ts';
 import type { Erreurs, Formulaire, SaisieReglages } from '../reglages.ts';
 import { supabase } from '../supabase.ts';
@@ -16,6 +17,8 @@ import { SectionDonnees } from '../composants/SectionDonnees.tsx';
 import { APropos } from './APropos.tsx';
 
 type Chargement = { etat: 'chargement' } | { etat: 'erreur' } | { etat: 'pret' };
+
+const MESSAGE_A_CORRIGER = 'Certaines valeurs ne sont pas valides : corrige-les puis enregistre à nouveau.';
 
 /** Lecture du profil enregistré (RLS : seulement le sien) ; `null` tant que le premier lancement n'est pas fait. */
 async function lireReglages(): Promise<SaisieReglages | null> {
@@ -70,6 +73,14 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
 
   async function enregistrer() {
     if (occupe.current) return;
+    // Contrôles de l'écran d'abord : rien ne part tant qu'un réglage est hors de ses bornes.
+    const locales = verifierFormulaire(f);
+    if (aDesErreurs(locales)) {
+      setErreurs(locales);
+      setAutres([]);
+      setMessage({ type: 'erreur', texte: MESSAGE_A_CORRIGER });
+      return;
+    }
     occupe.current = true;
     setEnCours(true);
     setMessage(null);
@@ -86,7 +97,7 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
         const { parCle, autres: reste } = classerErreurs(e.details);
         setErreurs(parCle);
         setAutres(reste);
-        setMessage({ type: 'erreur', texte: 'Certaines valeurs ne sont pas valides : corrige-les puis enregistre à nouveau.' });
+        setMessage({ type: 'erreur', texte: MESSAGE_A_CORRIGER });
       } else if (e instanceof ErreurApi && e.code === 'hors_ligne') {
         setMessage({ type: 'erreur', texte: 'Pas de réseau : réessaie dès que la connexion revient.' });
       } else if (!(e instanceof ErreurApi && e.statut === 401)) {
@@ -148,11 +159,16 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
               <ul>{autres.map((a) => <li key={a}>{a}</li>)}</ul>
             </div>
           )}
-          <section className="module formulaire"><h2 className="module__titre">Profil</h2><SectionProfil {...proprietes} /></section>
-          <section className="module formulaire"><h2 className="module__titre">Budgets</h2><SectionBudgets {...proprietes} /></section>
+          <section className="module formulaire">
+            <h2 className="module__titre">Profil</h2><SectionProfil {...proprietes} /><SectionRythme {...proprietes} />
+          </section>
+          <section className="module formulaire"><h2 className="module__titre">Répartition entre les repas</h2><SectionRepartition {...proprietes} /></section>
+          <section className="module formulaire"><h2 className="module__titre">Budget</h2><SectionBudgets {...proprietes} /></section>
           <section className="module formulaire"><h2 className="module__titre">Goûts</h2><SectionGouts {...proprietes} /></section>
           <section className="module formulaire"><h2 className="module__titre">Temps</h2><SectionTemps {...proprietes} /></section>
           <section className="module formulaire"><h2 className="module__titre">Matériel</h2><SectionMateriel {...proprietes} /></section>
+          <section className="module formulaire"><h2 className="module__titre">Restes</h2><SectionRestes {...proprietes} /></section>
+          <section className="module formulaire"><h2 className="module__titre">Variété</h2><SectionVariete {...proprietes} /></section>
           <section className="module formulaire"><h2 className="module__titre">Heures</h2><SectionHeures {...proprietes} /></section>
           <section className="module formulaire"><h2 className="module__titre">Notifications</h2><Installation /></section>
 

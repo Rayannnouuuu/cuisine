@@ -193,7 +193,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await titre('Bienvenue').waitFor();
     expect(serveur.actions).toEqual(['assurer:409']);
     await page.getByRole('button', { name: "J'ai compris" }).click();
-    for (const etape of ['Ton profil', 'Tes budgets', 'Tes goûts', 'Ton temps', 'Ta cuisine', 'Tes heures']) {
+    for (const etape of ['Ton profil', 'Ton budget', 'Tes goûts', 'Ton temps', 'Ta cuisine', 'Tes heures']) {
       await titre(etape).waitFor();
       await page.getByRole('button', { name: 'Continuer' }).click();
     }
@@ -202,6 +202,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
 
     await titre("Aujourd'hui").waitFor();
     expect(serveur.actions).toEqual(['assurer:409', 'reglages:200']);
+    expect(serveur.etat?.profil.budgetSemaineEur, 'budget courses de la semaine par défaut').toBe(70);
     const diner = repasDuJour('diner');
     dinerAvant = nomRecette(diner.recetteId);
     await moduleRepas(dinerAvant).waitFor();
@@ -241,6 +242,11 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     expect(rayons.length).toBeGreaterThan(0);
     const listeId = serveur.etat?.listeOuverte?.id ?? '';
     expect(listeId).not.toBe('');
+    // En-tête du budget : il compare une semaine de courses au budget de la semaine, donc seulement sur 7 jours
+    // (la fenêtre par défaut du serveur une fois la Task 3 en place).
+    const plage = serveur.etat?.listeOuverte;
+    const septJours = plage ? ajouterJours(plage.du, 6) === plage.au : false;
+    expect(await page.getByRole('region', { name: 'Budget de la semaine' }).count(), 'en-tête du budget de la semaine').toBe(septJours ? 1 : 0);
 
     await cases.nth(0).check();
     await attendreQue(() => serveur.coches.get(listeId)?.size === 1, 'première coche enregistrée sur le serveur');
@@ -330,6 +336,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await page.getByRole('button', { name: 'Réglages' }).click();
     await titre('Réglages').waitFor();
     verifierMesure('réglages', await mesurer());
+    await capture('6-reglages-320-200-repartition', '.reglages__grille');
     // Mes données : les deux écrans de « Tout supprimer » (refermés sans rien supprimer), puis la page À propos.
     await page.getByRole('button', { name: 'Tout supprimer' }).click();
     await page.getByRole('dialog', { name: 'Tout supprimer ?' }).waitFor();

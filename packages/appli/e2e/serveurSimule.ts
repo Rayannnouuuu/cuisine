@@ -92,7 +92,11 @@ export class ServeurSimule {
           const ouverte = r.etat.listeOuverte;
           // La base donne un identifiant à une liste neuve.
           this.etat = ouverte && ouverte.id === null ? { ...r.etat, listeOuverte: { ...ouverte, id: `liste-e2e-${++this.listes}` } } : r.etat;
-          return { statut: 200, corps: { listeId: this.etat.listeOuverte?.id ?? null, liste: r.liste } };
+          // Contrat du serveur (plan 4, Task 3) : la réponse porte le budget courses de la semaine, null s'il n'est pas réglé.
+          return {
+            statut: 200,
+            corps: { listeId: this.etat.listeOuverte?.id ?? null, liste: r.liste, budgetSemaineEur: this.etat.profil.budgetSemaineEur ?? null },
+          };
         }
         default:
           return { statut: 400, corps: { erreur: 'requete_invalide', details: ['action inconnue'] } };

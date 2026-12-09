@@ -47,13 +47,16 @@ describe('PremierLancement', () => {
     expect(screen.getByText(/≈ 2 350 kcal/)).toBeInTheDocument();
   });
 
-  it('les valeurs par défaut sont envoyées telles quelles, budgets à 5 €', async () => {
+  it('les valeurs par défaut sont envoyées telles quelles, budget de 70 € par semaine', async () => {
     const u = userEvent.setup();
     const fini = vi.fn();
     render(<PremierLancement surTermine={fini} />);
     await u.click(bouton("J'ai compris"));
     await u.click(bouton('Continuer')); // profil
-    expect(screen.getByText(/Budget du jour/)).toHaveTextContent('20,00');
+    expect(screen.getByRole('heading', { level: 1, name: 'Ton budget' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Budget courses par semaine (€)')).toHaveValue('70');
+    expect(screen.queryByLabelText(/par repas/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Budget du jour/)).not.toBeInTheDocument();
     await jusquAuBout(u);
     await u.click(bouton("C'est parti"));
 
@@ -63,7 +66,8 @@ describe('PremierLancement', () => {
       action: 'reglages',
       profil: {
         sexe: 'homme', age: 30, tailleCm: 180, poidsKg: 80, activite: 'moderee', objectif: 'maintien',
-        budgets: { petit_dejeuner: 5, dejeuner: 5, collation: 5, diner: 5 },
+        budgetSemaineEur: 70,
+        budgets: { petit_dejeuner: 5, dejeuner: 5, collation: 5, diner: 5 }, // exigés par le serveur, inutilisés avec le budget de la semaine
         repartition: { petit_dejeuner: 25, dejeuner: 35, collation: 10, diner: 30 },
       },
       preferences: {
@@ -141,7 +145,53 @@ describe('PremierLancement', () => {
     await u.click(bouton("J'ai compris"));
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     await u.click(bouton('Continuer'));
-    expect(screen.getByRole('heading', { level: 1, name: 'Tes budgets' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ton budget' })).toHaveFocus();
+  });
+
+  it('budget de la semaine : 9 € et 1 001 € gardent sur l\'étape avec le message sous le champ ; 60 € est envoyé', async () => {
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await u.click(bouton("J'ai compris"));
+    await u.click(bouton('Continuer')); // profil
+    const budget = screen.getByLabelText('Budget courses par semaine (€)');
+    expect(budget).toHaveAttribute('inputMode', 'decimal');
+    for (const v of ['9', '1001']) {
+      await u.clear(budget);
+      await u.type(budget, v);
+      await u.click(bouton('Continuer'));
+      expect(screen.getByRole('heading', { level: 1, name: 'Ton budget' })).toBeInTheDocument();
+      const alerte = screen.getByRole('alert');
+      expect(alerte).toHaveTextContent(/entre 10 et 1\s000\s€/);
+      expect(budget.getAttribute('aria-describedby')).toBe(alerte.id);
+    }
+    await u.clear(budget);
+    await u.type(budget, '60');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await u.click(bouton('Continuer'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Tes goûts' })).toBeInTheDocument();
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+    expect(appeler.mock.calls[0]?.[0]).toMatchObject({ profil: { budgetSemaineEur: 60 } });
+  });
+
+  it('un refus du serveur sur le budget de la semaine ramène à cette étape', async () => {
+    appeler.mockRejectedValue(new ErreurApi(400, 'reglages_invalides', ['budgetSemaineEur doit être entre 10 et 1000']));
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ton budget' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Le budget courses par semaine/);
+  });
+
+  it("un refus sur un réglage absent du premier lancement (répartition) donne un message général, sans changer d'étape", async () => {
+    appeler.mockRejectedValue(new ErreurApi(400, 'reglages_invalides', ['répartition : la somme des parts vaut 95, attendu 100']));
+    const u = userEvent.setup();
+    render(<PremierLancement surTermine={vi.fn()} />);
+    await jusquAuBout(u);
+    await u.click(bouton("C'est parti"));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Une valeur n'est pas valide/);
+    expect(screen.getByRole('heading', { level: 1, name: "Sur l'écran d'accueil" })).toBeInTheDocument();
   });
 
   it("une raison sans correspondance s'affiche en liste, en tête", async () => {

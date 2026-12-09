@@ -1,19 +1,28 @@
 /**
  * Réglages : valeurs par défaut du premier lancement, passage du formulaire (texte saisi) à la saisie envoyée au
- * serveur, et classement des raisons d'un 400 `reglages_invalides` par étape et par champ. Tout est pur et testé
- * par les écrans.
+ * serveur, contrôles faits avant l'envoi et classement des raisons d'un 400 `reglages_invalides` par étape et par
+ * champ. Tout est pur et testé par les écrans.
  */
 import { besoinCalorique, CRENEAUX, MATERIELS, REPARTITION_DEFAUT, TEMPS_MAX_DEFAUT } from '@cuisine/core';
 import type { Activite, Creneau, Materiel, Objectif, Preferences, Profil, Regime, Sexe } from '@cuisine/core';
-import { kcal } from './affichage.ts';
+import { kcal, NB, nombre } from './affichage.ts';
 import type { Reglages } from './types.ts';
 
 export interface SaisieReglages { profil: Profil; preferences: Preferences; reglages: Reglages }
+
+/** Bornes des réglages, les mêmes que celles du serveur (`validerSaisie`) et du cœur. */
+export const BUDGET_SEMAINE = { min: 10, max: 1000 } as const;
+export const PART_MAX_PCT = 45;
+export const DEFICIT = { min: 5, max: 20, defaut: 15 } as const;
+export const PORTIONS = { min: 2, max: 4 } as const;
+export const CONSERVATION = { min: 1, max: 3 } as const;
 
 export const SAISIE_DEFAUT: SaisieReglages = {
   profil: {
     sexe: 'homme', age: 30, tailleCm: 180, poidsKg: 80, activite: 'moderee', objectif: 'maintien',
     repartition: { ...REPARTITION_DEFAUT },
+    budgetSemaineEur: 70,
+    // Exigés par le serveur ; tant que le budget de la semaine est là, ce sont lui et la répartition qui comptent.
     budgets: { petit_dejeuner: 5, dejeuner: 5, collation: 5, diner: 5 },
   },
   preferences: {
@@ -74,16 +83,22 @@ export const CUISINES: readonly string[] = Object.keys(LIBELLES_CUISINES);
 
 export interface Formulaire {
   sexe: Sexe; age: string; tailleCm: string; poidsKg: string; activite: Activite; objectif: Objectif; cible: string;
-  budgets: Record<Creneau, string>;
+  /** Rythme de perte en % (montré seulement si l'objectif est de perdre). */
+  deficitPct: string;
+  repartition: Record<Creneau, string>;
+  /** Budget courses de la semaine en € ; vide pour un profil d'avant ce réglage. */
+  budgetSemaine: string;
   regime: Regime; famillesExclues: string[]; ingredientsExclus: string[]; ingredientsAimes: string[];
   cuisinesPreferees: string[];
   temps: { semaine: Record<Creneau, string>; weekend: Record<Creneau, string> };
   materiel: Materiel[]; joursDejeunerEmporte: number[];
+  restesActif: boolean; portionsParCuisson: string; conservationMaxJours: string;
+  varieteJours: string; varieteJoursFavori: string;
   heureNotification: string; heuresRepas: Record<Creneau, string>; notificationsActives: boolean;
   /** Valeurs que l'écran ne montre pas : gardées telles quelles à l'enregistrement. */
   cache: {
-    repartition: Record<Creneau, number>; deficitPct?: number;
-    restes: Preferences['restes']; varieteJours: number; varieteJoursFavori: number;
+    /** Budgets par repas enregistrés : le serveur les exige, le budget de la semaine les remplace dans le calcul. */
+    budgets: Record<Creneau, number>;
     fuseau: string; horizonJours: number;
   };
 }
@@ -97,17 +112,18 @@ export function versFormulaire(s: SaisieReglages): Formulaire {
   return {
     sexe: p.sexe, age: String(p.age), tailleCm: String(p.tailleCm), poidsKg: String(p.poidsKg),
     activite: p.activite, objectif: p.objectif, cible: p.cibleManuelleKcal === undefined ? '' : String(p.cibleManuelleKcal),
-    budgets: textes(p.budgets),
+    deficitPct: String(p.deficitPct ?? DEFICIT.defaut),
+    repartition: textes(p.repartition),
+    budgetSemaine: p.budgetSemaineEur === undefined ? '' : String(p.budgetSemaineEur),
     regime: pr.regime, famillesExclues: [...pr.famillesExclues], ingredientsExclus: [...pr.ingredientsExclus],
     ingredientsAimes: [...pr.ingredientsAimes], cuisinesPreferees: [...pr.cuisinesPreferees],
     temps: { semaine: textes(pr.tempsMaxMin.semaine), weekend: textes(pr.tempsMaxMin.weekend) },
     materiel: [...pr.materiel], joursDejeunerEmporte: [...pr.joursDejeunerEmporte],
+    restesActif: pr.restes.actif, portionsParCuisson: String(pr.restes.portionsParCuisson),
+    conservationMaxJours: String(pr.restes.conservationMaxJours),
+    varieteJours: String(pr.varieteJours), varieteJoursFavori: String(pr.varieteJoursFavori),
     heureNotification: rg.heureNotification, heuresRepas: { ...rg.heuresRepas }, notificationsActives: rg.notificationsActives,
-    cache: {
-      repartition: { ...p.repartition }, ...(p.deficitPct === undefined ? {} : { deficitPct: p.deficitPct }),
-      restes: { ...pr.restes }, varieteJours: pr.varieteJours, varieteJoursFavori: pr.varieteJoursFavori,
-      fuseau: rg.fuseau, horizonJours: rg.horizonJours,
-    },
+    cache: { budgets: { ...p.budgets }, fuseau: rg.fuseau, horizonJours: rg.horizonJours },
   };
 }
 
@@ -122,17 +138,33 @@ const nombres = (r: Record<Creneau, string>): Record<Creneau, number> => ({
   collation: lireNombre(r.collation), diner: lireNombre(r.diner),
 });
 
+const dans = (n: number, min: number, max: number): boolean => Number.isFinite(n) && n >= min && n <= max;
+const entierDans = (n: number, min: number, max: number): boolean => Number.isInteger(n) && n >= min && n <= max;
+
+/**
+ * Rythme de perte envoyé : celui saisi si l'objectif est de perdre (contrôlé avant l'envoi) ; sinon le champ est
+ * caché, et sa valeur n'est gardée que si elle est valable (un texte à moitié saisi ne bloque pas l'enregistrement).
+ */
+function deficitEnvoye(f: Formulaire): number | undefined {
+  const n = lireNombre(f.deficitPct);
+  if (f.objectif === 'perte') return f.deficitPct.trim() === '' ? undefined : n;
+  return dans(n, DEFICIT.min, DEFICIT.max) ? n : undefined;
+}
+
 /**
  * Saisie envoyée au serveur. Une cible personnelle vide est omise : le serveur remplace le profil en entier, donc une
- * cible enregistrée auparavant disparaît.
+ * cible enregistrée auparavant disparaît. Les budgets par repas enregistrés repartent tels quels (le serveur les
+ * exige) ; le budget de la semaine, quand il est là, les remplace dans le calcul.
  */
 export function versSaisie(f: Formulaire): SaisieReglages {
+  const deficitPct = deficitEnvoye(f);
   const profil = {
     sexe: f.sexe, age: lireNombre(f.age), tailleCm: lireNombre(f.tailleCm), poidsKg: lireNombre(f.poidsKg),
     activite: f.activite, objectif: f.objectif,
     ...(f.cible.trim() === '' ? {} : { cibleManuelleKcal: lireNombre(f.cible) }),
-    ...(f.cache.deficitPct === undefined ? {} : { deficitPct: f.cache.deficitPct }),
-    repartition: { ...f.cache.repartition }, budgets: nombres(f.budgets),
+    ...(deficitPct === undefined ? {} : { deficitPct }),
+    ...(f.budgetSemaine.trim() === '' ? {} : { budgetSemaineEur: lireNombre(f.budgetSemaine) }),
+    repartition: nombres(f.repartition), budgets: { ...f.cache.budgets },
   } satisfies Profil;
   return {
     profil,
@@ -141,7 +173,10 @@ export function versSaisie(f: Formulaire): SaisieReglages {
       ingredientsAimes: [...f.ingredientsAimes], cuisinesPreferees: [...f.cuisinesPreferees],
       tempsMaxMin: { semaine: nombres(f.temps.semaine), weekend: nombres(f.temps.weekend) },
       materiel: [...f.materiel], joursDejeunerEmporte: [...f.joursDejeunerEmporte].sort((a, b) => a - b),
-      restes: { ...f.cache.restes }, varieteJours: f.cache.varieteJours, varieteJoursFavori: f.cache.varieteJoursFavori,
+      restes: {
+        actif: f.restesActif, portionsParCuisson: lireNombre(f.portionsParCuisson), conservationMaxJours: lireNombre(f.conservationMaxJours),
+      },
+      varieteJours: lireNombre(f.varieteJours), varieteJoursFavori: lireNombre(f.varieteJoursFavori),
     },
     reglages: {
       fuseau: f.cache.fuseau, horizonJours: f.cache.horizonJours, heureNotification: f.heureNotification,
@@ -169,44 +204,85 @@ export function besoinDuFormulaire(f: Formulaire): { calcule: number; cible: num
   }
 }
 
-export const budgetDuJour = (f: Formulaire): number =>
-  CRENEAUX.reduce((somme, c) => somme + (Number.isNaN(lireNombre(f.budgets[c])) ? 0 : lireNombre(f.budgets[c])), 0);
+/** Somme des parts saisies (une part illisible compte pour 0), arrondie pour l'affichage en direct. */
+export function totalRepartition(f: Pick<Formulaire, 'repartition'>): number {
+  const somme = CRENEAUX.reduce((s, c) => {
+    const n = lireNombre(f.repartition[c]);
+    return s + (Number.isFinite(n) ? n : 0);
+  }, 0);
+  return Math.round(somme * 1e6) / 1e6;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
-// Erreurs du serveur
+// Erreurs : contrôles de l'écran et raisons du serveur
 
-export type Etape = 'profil' | 'budgets' | 'gouts' | 'temps' | 'materiel' | 'heures';
-export const ETAPES: readonly Etape[] = ['profil', 'budgets', 'gouts', 'temps', 'materiel', 'heures'];
-/** Clé d'une erreur : un champ (`age`, `taille`, `poids`, `cible`) ou, à défaut, l'étape qui la porte. */
-export type CleErreur = 'age' | 'taille' | 'poids' | 'cible' | Etape;
+/** Sections du formulaire, dans l'ordre de l'écran Réglages (le premier lancement n'en montre qu'une partie). */
+export type Etape = 'profil' | 'rythme' | 'repartition' | 'budgets' | 'gouts' | 'temps' | 'materiel' | 'restes' | 'variete' | 'heures';
+export const ETAPES: readonly Etape[] = ['profil', 'rythme', 'repartition', 'budgets', 'gouts', 'temps', 'materiel', 'restes', 'variete', 'heures'];
+/**
+ * Clé d'une erreur : un champ (`age`, `taille`, `poids`, `cible`, `portions`, `conservation`, `varieteJours`,
+ * `varieteFavori`) ou, à défaut, l'étape qui la porte (`budgets` et `rythme` n'ont qu'un champ chacune).
+ */
+export type CleErreur = 'age' | 'taille' | 'poids' | 'cible' | 'portions' | 'conservation' | 'varieteJours' | 'varieteFavori' | Etape;
 export type Erreurs = Partial<Record<CleErreur, string[]>>;
 
 const ETAPE_DE: Record<CleErreur, Etape> = {
   age: 'profil', taille: 'profil', poids: 'profil', cible: 'profil',
-  profil: 'profil', budgets: 'budgets', gouts: 'gouts', temps: 'temps', materiel: 'materiel', heures: 'heures',
+  portions: 'restes', conservation: 'restes', varieteJours: 'variete', varieteFavori: 'variete',
+  profil: 'profil', rythme: 'rythme', repartition: 'repartition', budgets: 'budgets', gouts: 'gouts', temps: 'temps',
+  materiel: 'materiel', restes: 'restes', variete: 'variete', heures: 'heures',
 };
 export const etapeDeCle = (c: CleErreur): Etape => ETAPE_DE[c];
 
-/** Mot-clé du message du serveur → clé. L'ordre compte : `cible` avant `profil`, champs précis avant l'étape. */
+/**
+ * Mot-clé du message du serveur → clé. L'ordre compte : `cible` avant `profil`, champs précis avant l'étape. Les
+ * réglages complets sont reconnus au début du message (le serveur commence par le nom du champ), pour qu'un
+ * identifiant d'aliment cité dans un autre message ne les détourne pas. Un budget par repas (caché) n'a pas de règle :
+ * il donne le message général.
+ */
 const REGLES: readonly [RegExp, CleErreur][] = [
+  [/^budgetSemaine/i, 'budgets'],
+  [/^r[ée]partition/i, 'repartition'],
+  [/^deficit/i, 'rythme'],
+  [/^portionsParCuisson/i, 'portions'],
+  [/^conservation/i, 'conservation'],
+  [/^restes/i, 'restes'],
+  [/^varieteJoursFavori/i, 'varieteFavori'],
+  [/^varieteJours/i, 'varieteJours'],
   [/\bage\b|âge/i, 'age'],
   [/taille/i, 'taille'],
   [/poids/i, 'poids'],
   [/cible/i, 'cible'],
-  [/\bsexe\b|activit|objectif|r[ée]partition/i, 'profil'],
-  [/budget/i, 'budgets'],
+  [/\bsexe\b|activit|objectif/i, 'profil'],
   [/r[ée]gime|famille|ingr[ée]dient|cuisine/i, 'gouts'],
   [/temps/i, 'temps'],
   [/mat[ée]riel|joursdejeunerempor/i, 'materiel'],
   [/heure|fuseau|notification|horizon/i, 'heures'],
 ];
 
+/** Messages des contrôles, communs à l'écran et aux raisons du serveur. */
+export const MESSAGES = {
+  budget: `Le budget courses par semaine doit être compris entre ${BUDGET_SEMAINE.min} et ${nombre(BUDGET_SEMAINE.max)}${NB}€.`,
+  somme: `La somme doit faire 100${NB}%.`,
+  partMax: `${PART_MAX_PCT}${NB}% au plus par repas.`,
+  part: `Indique une part en${NB}% pour chaque repas (0 pour le désactiver).`,
+  rythme: `Le rythme de perte doit être compris entre ${DEFICIT.min} et ${DEFICIT.max}${NB}%.`,
+  portions: `Indique entre ${PORTIONS.min} et ${PORTIONS.max} portions par cuisson.`,
+  conservation: `Les restes se gardent de ${CONSERVATION.min} à ${CONSERVATION.max} jours.`,
+  varieteJours: 'Indique au moins 1 jour avant de revoir un plat.',
+  varieteFavori: 'Indique au moins 1 jour avant de revoir un favori.',
+} as const;
+
 const MESSAGES_ETAPE: Record<Etape, string> = {
   profil: 'Vérifie ton profil : sexe, activité et objectif.',
-  budgets: 'Indique un budget pour chaque repas.',
+  rythme: MESSAGES.rythme,
+  repartition: MESSAGES.part,
+  budgets: MESSAGES.budget,
   gouts: "Un de tes choix de goûts n'est pas valide : retire-le puis réessaie.",
   temps: 'Indique un temps maximal valide pour chaque repas.',
   materiel: 'Vérifie ton matériel et tes jours de déjeuner à emporter.',
+  restes: 'Vérifie tes réglages de restes.',
+  variete: MESSAGES.varieteJours,
   heures: 'Vérifie tes heures.',
 };
 export const MESSAGE_GENERIQUE = "Une valeur n'est pas valide. Vérifie tes réglages.";
@@ -221,12 +297,52 @@ function messageFrancais(d: string, cle: CleErreur): string {
       const mb = /\((\d+)\s*kcal\)/.exec(d);
       return mb?.[1] ? `Ta cible doit être au moins égale à ton métabolisme de base (${kcal(Number(mb[1]))}).` : 'Indique une cible en kcal, ou laisse le champ vide.';
     }
+    case 'repartition':
+      if (/somme/i.test(d)) return MESSAGES.somme;
+      return /d[ée]passe/i.test(d) ? MESSAGES.partMax : MESSAGES.part;
+    case 'portions': return MESSAGES.portions;
+    case 'conservation': return MESSAGES.conservation;
+    case 'varieteJours': return MESSAGES.varieteJours;
+    case 'varieteFavori': return MESSAGES.varieteFavori;
     case 'heures':
       if (/fuseau/i.test(d)) return 'Fuseau horaire inconnu.';
       return /heure/i.test(d) ? 'Choisis une heure valide.' : MESSAGES_ETAPE.heures;
     default: return MESSAGES_ETAPE[cle];
   }
 }
+
+/**
+ * Contrôles faits par l'écran avant tout envoi, sur les réglages que le plan 4 ajoute (budget de la semaine,
+ * répartition, rythme, restes, variété) : mêmes bornes que le serveur, message sous le champ concerné. Le profil,
+ * les goûts, les temps et les heures restent contrôlés par le serveur. `{}` : rien à redire.
+ */
+export function verifierFormulaire(f: Formulaire): Erreurs {
+  const e: Erreurs = {};
+  if (!dans(lireNombre(f.budgetSemaine), BUDGET_SEMAINE.min, BUDGET_SEMAINE.max)) e.budgets = [MESSAGES.budget];
+
+  const parts = CRENEAUX.map((c) => lireNombre(f.repartition[c]));
+  const repartition: string[] = [];
+  if (parts.some((p) => !Number.isFinite(p) || p < 0)) repartition.push(MESSAGES.part);
+  else {
+    if (parts.some((p) => p > PART_MAX_PCT)) repartition.push(MESSAGES.partMax);
+    if (Math.abs(parts.reduce((s, p) => s + p, 0) - 100) > 1e-9) repartition.push(MESSAGES.somme);
+  }
+  if (repartition.length > 0) e.repartition = repartition;
+
+  if (f.objectif === 'perte' && !dans(lireNombre(f.deficitPct), DEFICIT.min, DEFICIT.max)) e.rythme = [MESSAGES.rythme];
+  if (!entierDans(lireNombre(f.portionsParCuisson), PORTIONS.min, PORTIONS.max)) e.portions = [MESSAGES.portions];
+  if (!entierDans(lireNombre(f.conservationMaxJours), CONSERVATION.min, CONSERVATION.max)) e.conservation = [MESSAGES.conservation];
+  if (!entierDans(lireNombre(f.varieteJours), 1, Infinity)) e.varieteJours = [MESSAGES.varieteJours];
+  if (!entierDans(lireNombre(f.varieteJoursFavori), 1, Infinity)) e.varieteFavori = [MESSAGES.varieteFavori];
+  return e;
+}
+
+/** Les erreurs qui portent sur ces étapes seulement. */
+export function erreursDesEtapes(e: Erreurs, etapes: readonly Etape[]): Erreurs {
+  return Object.fromEntries((Object.entries(e) as [CleErreur, string[]][]).filter(([c]) => etapes.includes(etapeDeCle(c))));
+}
+
+export const aDesErreurs = (e: Erreurs): boolean => Object.values(e).some((l) => l !== undefined && l.length > 0);
 
 /**
  * Classe les raisons d'un 400 `reglages_invalides`. Un champ ou une étape reconnus reçoivent la raison reformulée en
@@ -258,10 +374,17 @@ export function clesModifiees(p: Partial<Formulaire>): CleErreur[] {
   if ('poidsKg' in p) cles.push('poids');
   if ('cible' in p) cles.push('cible');
   if ('sexe' in p || 'activite' in p || 'objectif' in p) cles.push('profil');
-  if ('budgets' in p) cles.push('budgets');
+  if ('objectif' in p || 'deficitPct' in p) cles.push('rythme'); // le rythme se cache ou change
+  if ('repartition' in p) cles.push('repartition');
+  if ('budgetSemaine' in p) cles.push('budgets');
   if ('regime' in p || 'famillesExclues' in p || 'ingredientsExclus' in p || 'ingredientsAimes' in p || 'cuisinesPreferees' in p) cles.push('gouts');
   if ('temps' in p) cles.push('temps');
   if ('materiel' in p || 'joursDejeunerEmporte' in p) cles.push('materiel');
+  if ('restesActif' in p) cles.push('restes');
+  if ('portionsParCuisson' in p) cles.push('portions');
+  if ('conservationMaxJours' in p) cles.push('conservation');
+  if ('varieteJours' in p) cles.push('varieteJours');
+  if ('varieteJoursFavori' in p) cles.push('varieteFavori');
   if ('heureNotification' in p || 'heuresRepas' in p || 'notificationsActives' in p) cles.push('heures');
   return cles;
 }
