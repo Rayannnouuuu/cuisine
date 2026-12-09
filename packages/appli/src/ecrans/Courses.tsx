@@ -9,6 +9,7 @@ import {
 } from '../cache.ts';
 import { useEnLigne } from '../composants/BandeauHorsLigne.tsx';
 import { EnTete } from '../composants/EnTete.tsx';
+import { FeuillePrix, usePrixCorriges } from '../composants/FeuillePrix.tsx';
 import { chargerReference } from '../reference.ts';
 import { supabase } from '../supabase.ts';
 
@@ -90,6 +91,20 @@ export function Courses({ surPlan }: Proprietes = {}) {
   const demande = useRef(0);
   const monte = useRef(true);
   const listeId = etat.nom === 'pret' ? etat.reponse.listeId : null;
+
+  // ---------------------------------------------------------------- Correction des prix (§4.2)
+  // Le prix d'un article ouvre « Je le paie plutôt… ». Un prix enregistré ou rétabli fait redemander la liste, que le
+  // serveur recalcule à chaque demande : son coût change tout de suite, les coches restent (relues avec la liste).
+  const { prix: prixCorriges, recharger: rechargerPrix } = usePrixCorriges();
+  const [prixOuvert, setPrixOuvert] = useState<string | null>(null);
+  const [prixEnregistre, setPrixEnregistre] = useState(false);
+  const finirPrix = (change: boolean) => {
+    setPrixOuvert(null);
+    if (!change) return;
+    setPrixEnregistre(true);
+    rechargerPrix();
+    setEssai((n) => n + 1);
+  };
 
   useEffect(() => {
     monte.current = true;
@@ -255,6 +270,7 @@ export function Courses({ surPlan }: Proprietes = {}) {
   const plageInvalide = !valeurs.du || !valeurs.au || valeurs.du > valeurs.au;
   const visibles = liste.lignes.filter((l) => placard || !l.placard);
   const nbPlacard = liste.lignes.filter((l) => l.placard).length;
+  const ingredientPrix = prixOuvert !== null ? ingredients.get(prixOuvert) : undefined;
 
   return (
     <main className="ecran">
@@ -264,6 +280,7 @@ export function Courses({ surPlan }: Proprietes = {}) {
           Liste enregistrée sur ton téléphone{enLigne ? '' : ' : tes coches partiront au retour du réseau'}.
         </p>
       )}
+      {prixEnregistre && <p className="message message--info" role="status">Prix enregistré : ta liste est recalculée.</p>}
       <section className="module courses__plage" aria-label="Plage de dates">
         <label className="champ courses__date">
           <span className="champ__libelle">Du</span>
@@ -285,21 +302,34 @@ export function Courses({ surPlan }: Proprietes = {}) {
           <section key={id} className="module courses__rayon" aria-labelledby={`rayon-${id}`}>
             <h2 id={`rayon-${id}`} className="courses__titre">{titre}</h2>
             <ul className="courses__lignes">
-              {lignes.map((l) => (
-                <li key={l.ingredientId} className="courses__ligne">
-                  <label className="courses__etiquette">
-                    <input type="checkbox" className="courses__case" checked={coches.has(l.ingredientId)}
-                      disabled={listeId === null} onChange={() => basculer(l)} />
-                    <span className="courses__corps">
-                      <span className="courses__texte">
-                        <span className="courses__nom">{l.nom}</span>
-                        <span className="courses__quantite secondaire">{quantiteCourses(l, ingredients.get(l.ingredientId))}</span>
+              {lignes.map((l) => {
+                // Ingrédient connu : son prix est un bouton (correction du prix), à côté de la case.
+                const corrigeable = ingredients.has(l.ingredientId);
+                return (
+                  <li key={l.ingredientId} className={corrigeable ? 'courses__ligne prix__article' : 'courses__ligne'}>
+                    <label className="courses__etiquette">
+                      <input type="checkbox" className="courses__case" checked={coches.has(l.ingredientId)}
+                        disabled={listeId === null} onChange={() => basculer(l)} />
+                      <span className="courses__corps">
+                        <span className="courses__texte">
+                          <span className="courses__nom">{l.nom}</span>
+                          <span className="courses__quantite secondaire">{quantiteCourses(l, ingredients.get(l.ingredientId))}</span>
+                        </span>
+                        {!corrigeable && <span className="courses__prix">{euros(l.coutEstimeEur)}</span>}
                       </span>
-                      <span className="courses__prix">{euros(l.coutEstimeEur)}</span>
-                    </span>
-                  </label>
-                </li>
-              ))}
+                    </label>
+                    {corrigeable && (
+                      <button
+                        type="button" className="pilule pilule--fond prix__article-bouton" aria-haspopup="dialog"
+                        aria-label={`${euros(l.coutEstimeEur)}, corriger le prix de ${l.nom}`}
+                        onClick={() => { setPrixEnregistre(false); setPrixOuvert(l.ingredientId); }}
+                      >
+                        {euros(l.coutEstimeEur)}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         );
@@ -340,6 +370,10 @@ export function Courses({ surPlan }: Proprietes = {}) {
             Courses faites
           </button>
         </>
+      )}
+
+      {ingredientPrix && (
+        <FeuillePrix ingredient={ingredientPrix} prixActuel={prixCorriges[ingredientPrix.id] ?? ingredientPrix.prix} surFini={finirPrix} />
       )}
     </main>
   );

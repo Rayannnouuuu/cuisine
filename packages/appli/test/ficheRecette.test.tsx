@@ -5,6 +5,7 @@ import type { Accompagnement, Ingredient, Nutriments, Recette, RepasPlanifie } f
 import { appelerCuisine, ErreurApi } from '../src/api.ts';
 import { FicheRecette } from '../src/ecrans/FicheRecette.tsx';
 import { lotDe } from '../src/lots.ts';
+import { chargerPrixUtilisateur, enregistrerPrix } from '../src/prix.ts';
 import { chargerReference } from '../src/reference.ts';
 import type { ReferenceChargee } from '../src/reference.ts';
 import type { JourStocke } from '../src/types.ts';
@@ -12,6 +13,10 @@ import type { JourStocke } from '../src/types.ts';
 vi.mock('../src/api.ts', async (original) => ({ ...(await original<typeof import('../src/api.ts')>()), appelerCuisine: vi.fn() }));
 vi.mock('../src/reference.ts', () => ({ chargerReference: vi.fn() }));
 vi.mock('../src/supabase.ts', () => ({ supabase: { auth: {} } }));
+vi.mock('../src/prix.ts', async (original) => ({
+  ...(await original<typeof import('../src/prix.ts')>()),
+  chargerPrixUtilisateur: vi.fn(async () => ({})), enregistrerPrix: vi.fn(async () => undefined), retablirPrix: vi.fn(async () => undefined),
+}));
 
 const appeler = vi.mocked(appelerCuisine);
 const reference = vi.mocked(chargerReference);
@@ -169,6 +174,57 @@ describe('FicheRecette', () => {
     afficher();
     expect(await screen.findByText(/pas disponibles/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retour' })).toBeInTheDocument();
+  });
+});
+
+describe('FicheRecette : correction des prix', () => {
+  beforeEach(() => {
+    vi.mocked(chargerPrixUtilisateur).mockResolvedValue({ pates: 2.2 });
+    vi.mocked(enregistrerPrix).mockClear();
+  });
+
+  it('toucher un ingrédient ouvre « Je le paie plutôt… », au prix corrigé de cet ingrédient', async () => {
+    const u = userEvent.setup();
+    afficher();
+    const liste = await screen.findByRole('list', { name: 'Ingrédients' });
+    expect(screen.getByText('Touche un ingrédient pour corriger son prix.')).toBeInTheDocument();
+    await u.click(within(liste).getByRole('button', { name: /Pâtes complètes/ }));
+    const feuille = screen.getByRole('dialog', { name: 'Je le paie plutôt…' });
+    expect(within(feuille).getByText('Pâtes complètes')).toBeInTheDocument();
+    expect(within(feuille).getByLabelText('Prix en €/kg')).toHaveValue('2,20');
+    expect(feuille).toHaveTextContent('Prix par défaut : ≈ 1,00 €/kg');
+  });
+
+  it('un ingrédient sans prix corrigé s\'ouvre au prix par défaut ; l\'accompagnement se corrige aussi', async () => {
+    const u = userEvent.setup();
+    afficher({ ...REPAS, accompagnement: { id: 'pain', ingredientId: 'pain_complet', quantite: 2, unite: 'unite', nutriments: nut(150), coutEur: 0.3, poidsG: 60 } });
+    const liste = await screen.findByRole('list', { name: 'Ingrédients' });
+    await u.click(within(liste).getByRole('button', { name: /Pain complet/ }));
+    expect(within(screen.getByRole('dialog')).getByText('Pain complet')).toBeInTheDocument();
+    expect(screen.getByLabelText('Prix en €/kg')).toHaveValue('1,00');
+  });
+
+  it('après enregistrement : la feuille se ferme et une phrase dit que les repas déjà prévus gardent leur coût', async () => {
+    const u = userEvent.setup();
+    afficher();
+    const liste = await screen.findByRole('list', { name: 'Ingrédients' });
+    await u.click(within(liste).getByRole('button', { name: /Bouillon/ }));
+    const champ = screen.getByLabelText('Prix en €/kg');
+    await u.clear(champ);
+    await u.type(champ, '4,5');
+    await u.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(enregistrerPrix).toHaveBeenCalledWith('bouillon', 4.5);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Prix enregistré. Il vaut pour tes listes de courses et tes prochains repas : les repas déjà prévus gardent leur coût estimé.',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('≈ 2,40 €')).toBeInTheDocument(); // le coût de ce repas ne change pas
+  });
+
+  it('les quantités totales de l\'encadré « À cuisiner » ne sont pas des boutons', async () => {
+    afficher({ ...REPAS, facteur: 1 }, { lot: { facteurs: [1, 1.2], poidsG: 1100 } });
+    const encadre = await screen.findByRole('region', { name: 'À cuisiner' });
+    expect(within(encadre).queryByRole('button')).toBeNull();
   });
 });
 

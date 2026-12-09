@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { NB, NOMS_CRENEAUX, euros, heure, kcal, majuscule, nombre, poidsSec, quantite } from '../affichage.ts';
 import { appelerCuisine, ErreurApi } from '../api.ts';
+import { FeuillePrix, usePrixCorriges } from '../composants/FeuillePrix.tsx';
 import { Pastilles } from '../composants/Pastilles.tsx';
 import type { LotCuisson } from '../lots.ts';
 import { chargerReference } from '../reference.ts';
@@ -44,33 +45,46 @@ interface ProprietesFiche {
   actionsBibliotheque?: ReactNode;
 }
 
-interface LigneAffichee { cle: string; nom: string; texte: string; sec: string | null }
+/** `ingredientId` : l'ingrédient connu de la référence, dont on peut corriger le prix ; null sinon. */
+interface LigneAffichee { cle: string; ingredientId: string | null; nom: string; texte: string; sec: string | null }
 
 /** Lignes d'une recette mises à l'échelle d'un facteur ; seules les lignes ajustables le suivent. */
 function lignesDe(lignes: LigneRecette[], ref: ReferenceChargee, facteur: number): LigneAffichee[] {
-  return lignes.flatMap((l, i) => {
+  return lignes.flatMap((l, i): LigneAffichee[] => {
     const ing = ref.ingredients.get(l.ingredientId);
-    if (!ing) return [{ cle: `${l.ingredientId}-${i}`, nom: humaniser(l.ingredientId), texte: '', sec: null }];
+    if (!ing) return [{ cle: `${l.ingredientId}-${i}`, ingredientId: null, nom: humaniser(l.ingredientId), texte: '', sec: null }];
     const grammes = (l.ajustable ? l.quantite * facteur : l.quantite);
     return [{
-      cle: `${l.ingredientId}-${i}`, nom: ing.nom, texte: quantite(l, ing, facteur),
+      cle: `${l.ingredientId}-${i}`, ingredientId: ing.id, nom: ing.nom, texte: quantite(l, ing, facteur),
       sec: l.unite === 'g' ? poidsSec(ing, grammes) : null,
     }];
   });
 }
 
-function ListeLignes({ nom, lignes }: { nom: string; lignes: LigneAffichee[] }) {
+/** Lignes d'ingrédients ; avec `surIngredient`, chaque ingrédient connu est un bouton (correction de son prix). */
+function ListeLignes({ nom, lignes, surIngredient }: { nom: string; lignes: LigneAffichee[]; surIngredient?: (id: string) => void }) {
   return (
     <ul className="fiche__lignes" aria-label={nom}>
-      {lignes.map((l) => (
-        <li key={l.cle} className="fiche__ligne">
-          <span className="fiche__ligne-nom">{l.nom}</span>
-          <span className="fiche__ligne-quantite">
-            {l.sec && <span className="fiche__sec">{l.sec}</span>}
-            {l.texte && <span>{l.texte}</span>}
-          </span>
-        </li>
-      ))}
+      {lignes.map((l) => {
+        const contenu = (
+          <>
+            <span className="fiche__ligne-nom">{l.nom}</span>{' '}
+            <span className="fiche__ligne-quantite">
+              {l.sec && <span className="fiche__sec">{l.sec}</span>}
+              {l.texte && <span>{l.texte}</span>}
+            </span>
+          </>
+        );
+        const id = l.ingredientId;
+        if (!surIngredient || id === null) return <li key={l.cle} className="fiche__ligne">{contenu}</li>;
+        return (
+          <li key={l.cle} className="fiche__ligne fiche__ligne--touchable">
+            <button type="button" className="prix__ingredient" aria-haspopup="dialog" onClick={() => surIngredient(id)}>
+              {contenu}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -93,6 +107,10 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour, actionsBibliot
   const [avis, setAvis] = useState<'like' | 'dislike' | null>(null);
   const enCours = useRef(false);
   const monte = useRef(true);
+  // Correction des prix (§4.2) : un ingrédient touché ouvre « Je le paie plutôt… ».
+  const { prix: prixCorriges, recharger: rechargerPrix } = usePrixCorriges();
+  const [prixOuvert, setPrixOuvert] = useState<string | null>(null);
+  const [prixEnregistre, setPrixEnregistre] = useState(false);
 
   useEffect(() => {
     monte.current = true;
@@ -133,11 +151,13 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour, actionsBibliot
   const ingAcc = acc && reference?.ingredients.get(acc.ingredientId);
   if (acc && ingAcc) {
     lignes.push({
-      cle: `acc-${acc.id}`, nom: reference?.accompagnements.get(acc.id)?.nom ?? ingAcc.nom,
+      cle: `acc-${acc.id}`, ingredientId: ingAcc.id, nom: reference?.accompagnements.get(acc.id)?.nom ?? ingAcc.nom,
       texte: quantite({ ingredientId: acc.ingredientId, quantite: acc.quantite, unite: acc.unite, ajustable: false }, ingAcc, 1),
       sec: null,
     });
   }
+
+  const ingredientPrix = prixOuvert !== null ? reference?.ingredients.get(prixOuvert) : undefined;
 
   let encadre: ReactNode = null;
   if (lot && !reste && recette && reference) {
@@ -193,7 +213,14 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour, actionsBibliot
         <>
           <section className="module" aria-labelledby="fiche-ingredients">
             <h2 className="fiche__titre-section" id="fiche-ingredients">Ingrédients</h2>
-            <ListeLignes nom="Ingrédients" lignes={lignes} />
+            <p className="champ__aide">Touche un ingrédient pour corriger son prix.</p>
+            <ListeLignes nom="Ingrédients" lignes={lignes} surIngredient={(id) => { setPrixEnregistre(false); setPrixOuvert(id); }} />
+            {prixEnregistre && (
+              <p className="message message--info" role="status">
+                Prix enregistré. Il vaut pour tes listes de courses et tes prochains repas : les repas déjà prévus gardent leur
+                coût estimé.
+              </p>
+            )}
           </section>
 
           <section className="module" aria-labelledby="fiche-etapes">
@@ -241,6 +268,18 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour, actionsBibliot
             </button>
           </div>
         </>
+      )}
+
+      {ingredientPrix && (
+        <FeuillePrix
+          ingredient={ingredientPrix} prixActuel={prixCorriges[ingredientPrix.id] ?? ingredientPrix.prix}
+          surFini={(change) => {
+            setPrixOuvert(null);
+            if (!change) return;
+            setPrixEnregistre(true);
+            rechargerPrix();
+          }}
+        />
       )}
     </main>
   );

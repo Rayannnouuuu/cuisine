@@ -9,6 +9,7 @@ import { appelerCuisine, ErreurApi } from '../src/api.ts';
 import type { ReponseCourses } from '../src/api.ts';
 import { lireFile } from '../src/cache.ts';
 import { Courses } from '../src/ecrans/Courses.tsx';
+import { chargerPrixUtilisateur, enregistrerPrix } from '../src/prix.ts';
 import { chargerReference } from '../src/reference.ts';
 import { supabase } from '../src/supabase.ts';
 
@@ -16,6 +17,10 @@ vi.mock('../src/api.ts', async (original) => ({ ...(await original<typeof import
 vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
 vi.mock('../src/reference.ts', () => ({ chargerReference: vi.fn() }));
 vi.mock('../src/supabase.ts', () => ({ supabase: { from: vi.fn() } }));
+vi.mock('../src/prix.ts', async (original) => ({
+  ...(await original<typeof import('../src/prix.ts')>()),
+  chargerPrixUtilisateur: vi.fn(async () => ({})), enregistrerPrix: vi.fn(async () => undefined), retablirPrix: vi.fn(async () => undefined),
+}));
 
 const appeler = vi.mocked(appelerCuisine);
 const from = vi.mocked(supabase.from);
@@ -314,5 +319,77 @@ describe('Courses : 320 px / 200 %', () => {
     const { container } = render(<Courses />);
     await screen.findByText('Riz basmati');
     expect(container.querySelector('[style]')).toBeNull();
+  });
+});
+
+describe('Courses : correction des prix', () => {
+  const RIZ = {
+    id: 'riz', nom: 'Riz basmati', ciqualCode: '0', prix: 2.4, unitePrix: 'kg', rayon: 'epicerie', placard: false, familles: [],
+    conditionnement: { quantite: 500, unite: 'g' }, pour100g: { kcal: 350, proteines: 8, glucides: 77, lipides: 1, sucres: 0, fibres: 1 },
+  };
+  beforeEach(() => {
+    vi.mocked(chargerReference).mockResolvedValue({ ingredients: new Map([['riz', RIZ]]), recettes: new Map(), accompagnements: new Map() } as never);
+    vi.mocked(chargerPrixUtilisateur).mockResolvedValue({ riz: 3.1 });
+    vi.mocked(enregistrerPrix).mockClear();
+  });
+
+  it('toucher le prix d\'un article ouvre « Je le paie plutôt… », au prix corrigé, dans l\'unité de l\'ingrédient', async () => {
+    const u = userEvent.setup();
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await u.click(await screen.findByRole('button', { name: /corriger le prix de Riz basmati/ }));
+    const feuille = screen.getByRole('dialog', { name: 'Je le paie plutôt…' });
+    expect(within(feuille).getByText('Riz basmati')).toBeInTheDocument();
+    await waitFor(() => expect(within(feuille).getByLabelText('Prix en €/kg')).toHaveValue('3,10'));
+    expect(feuille).toHaveTextContent('Prix par défaut : ≈ 2,40 €/kg');
+  });
+
+  it('après enregistrement : la liste est redemandée et affichée à jour, les coches restent', async () => {
+    const u = userEvent.setup();
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await u.click(screen.getByRole('checkbox', { name: /Carottes/ }));
+    await waitFor(() => expect(operations).toEqual(['+carotte']));
+    cochesServeur = ['carotte'];
+    const PLUS_CHER: ReponseCourses = {
+      ...REPONSE,
+      liste: { ...REPONSE.liste, totalEur: 43.2, lignes: REPONSE.liste.lignes.map((l) => (l.ingredientId === 'riz' ? { ...l, coutEstimeEur: 5 } : l)) },
+    };
+    const appelsCourses = () => appeler.mock.calls.filter(([a]) => a.action === 'courses').length;
+    expect(appelsCourses()).toBe(1);
+    appeler.mockImplementation((async (a: { action: string }) => (a.action === 'courses' ? PLUS_CHER : FAIT)) as never);
+
+    await u.click(await screen.findByRole('button', { name: /corriger le prix de Riz basmati/ }));
+    const champ = screen.getByLabelText('Prix en €/kg');
+    await u.clear(champ);
+    await u.type(champ, '5');
+    await u.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(enregistrerPrix).toHaveBeenCalledWith('riz', 5);
+
+    await waitFor(() => expect(appelsCourses()).toBe(2));
+    expect(appeler).toHaveBeenLastCalledWith({ action: 'courses' });
+    await waitFor(() => expect(ligneDe('Riz basmati')).toHaveTextContent(/≈\s*5,00\s*€/));
+    expect(screen.getByText(/≈\s*43,20\s*€/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Prix enregistré : ta liste est recalculée.');
+    expect(screen.getByRole('checkbox', { name: /Carottes/ })).toBeChecked();
+  });
+
+  it('fermer la feuille sans rien changer ne redemande pas la liste', async () => {
+    const u = userEvent.setup();
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await u.click(await screen.findByRole('button', { name: /corriger le prix de Riz basmati/ }));
+    await u.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(appeler.mock.calls.filter(([a]) => a.action === 'courses')).toHaveLength(1);
+  });
+
+  it('un article dont l\'ingrédient est inconnu garde son prix sans bouton', async () => {
+    render(<Courses />);
+    await screen.findByText('Riz basmati');
+    await screen.findByRole('button', { name: /corriger le prix de Riz basmati/ });
+    expect(screen.queryByRole('button', { name: /corriger le prix de Carottes/ })).toBeNull();
+    expect(ligneDe('Carottes')).toHaveTextContent(/≈\s*1,50\s*€/);
   });
 });

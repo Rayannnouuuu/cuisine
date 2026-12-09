@@ -287,6 +287,22 @@ dans `src/styles/recettes.css`, importé par l'écran.
 - La fiche d'une recette de la bibliothèque est `FicheRecette` avec `actionsBibliotheque` : types de repas en surtitre,
   « Portion de base », et « Ajouter aux favoris » / « Exclure » (ou « Ne plus exclure ») à la place des pouces.
 
+### Correction des prix — `src/styles/prix.css`
+
+« Je le paie plutôt… » (`FeuillePrix`) est une feuille : nom de l'ingrédient en sous-titre, champ « Prix en €/kg »
+(ou €/L, €/unité : l'unité de prix de l'ingrédient, `inputMode="decimal"`), « Prix par défaut : ≈ 2,40 €/kg » en aide,
+« Vaut pour tes listes de courses et tes prochains repas. », puis « Enregistrer », « Revenir au prix par défaut » (si le
+prix est corrigé) et « Annuler ». Ses classes propres sont dans `src/styles/prix.css`, importé par les composants.
+- Fiche recette : chaque ingrédient connu de la liste « Ingrédients » est un bouton (`.fiche__ligne--touchable` >
+  `.prix__ingredient`, 44 px au moins) qui garde l'allure d'une ligne ; une aide « Touche un ingrédient pour corriger son
+  prix. » le dit sous le titre. Les quantités de l'encadré « À cuisiner » ne sont pas touchables.
+- Liste de courses : la case et le nom restent dans l'étiquette (toucher la ligne coche l'article) ; le prix devient
+  une pilule `pilule pilule--fond prix__article-bouton` à droite (`.prix__article` sur la ligne), qui passe sous le nom,
+  à droite, quand la place manque.
+- Réglages › « Prix corrigés » (`SectionPrix`) : un module juste au-dessus de « Mes données » ; chaque ligne `.prix__corrige`
+  porte le nom (`.prix__nom`), « ≈ 3,20 €/kg · par défaut ≈ 2,40 €/kg » (`.prix__valeurs`) et la pilule « Revenir au prix
+  par défaut », qui passe dessous quand la place manque.
+
 ### Champs — `.champ`
 
 ```tsx
