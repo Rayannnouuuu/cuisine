@@ -5,7 +5,7 @@
 
 /* ---------------------------------------------------------------- Jetons : couleurs (clair) */
 :root {
-  color-scheme: light dark;
+  color-scheme: light; /* thème clair imposé (09/12), même quand l'iPhone est en mode sombre */
 
   --fond: #FAF7F2;
   --surface: #FFFFFF;
@@ -61,25 +61,26 @@
   --duree: 180ms;
 }
 
-/* ---------------------------------------------------------------- Jetons : couleurs (sombre, suit l'iPhone) */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fond: #13120F;
-    --surface: #1C1A16;
-    --texte: #F1ECE4;
-    --texte-secondaire: #B3AA9C;
-    --action: #9CC9A6;
-    --sur-action: #13120F;
-    --avoine: #2B2619;
-    --pistache: #222A1D;
-    --abricot: #2E2119;
-    --figue: #2A2026;
-    --puce: #3A352C;
-    --ligne: #2C2924;
-    --contour-champ: #857D71; /* 4,3 sur --surface, 4,6 sur --fond */
-    --pastille-vide: rgba(241, 236, 228, 0.2);
-    --voile: rgba(0, 0, 0, 0.5);
-  }
+/* ---------------------------------------------------------------- Jetons : couleurs (sombre, inactif)
+ * Le thème clair est imposé depuis le 09/12 : ces jetons ne s'appliquent que si la racine porte data-theme="sombre",
+ * ce que rien ne fait aujourd'hui. Ils sont gardés pour un éventuel choix de thème dans les Réglages. */
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+  --fond: #13120F;
+  --surface: #1C1A16;
+  --texte: #F1ECE4;
+  --texte-secondaire: #B3AA9C;
+  --action: #9CC9A6;
+  --sur-action: #13120F;
+  --avoine: #2B2619;
+  --pistache: #222A1D;
+  --abricot: #2E2119;
+  --figue: #2A2026;
+  --puce: #3A352C;
+  --ligne: #2C2924;
+  --contour-champ: #857D71; /* 4,3 sur --surface, 4,6 sur --fond */
+  --pastille-vide: rgba(241, 236, 228, 0.2);
+  --voile: rgba(0, 0, 0, 0.5);
 }
 
 /* Sur iPhone, la racine prend la taille de texte choisie dans Réglages › Luminosité et affichage (17 px par défaut). */

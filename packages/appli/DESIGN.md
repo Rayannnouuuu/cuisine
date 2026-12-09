@@ -26,7 +26,9 @@ Elle flotte au-dessus du contenu qui défile, et ce contour l'en détache sans o
 
 ## 2. Couleurs
 
-Le mode sombre suit le réglage de l'iPhone (`prefers-color-scheme`) : aucun interrupteur dans l'appli.
+**Thème clair imposé (09/12)** : l'appli reste claire même quand l'iPhone est en mode sombre (`color-scheme: light`,
+`theme-color` unique). Les colonnes « sombre » ci-dessous décrivent des jetons gardés mais inactifs : ils ne
+s'appliquent que sous `:root[data-theme='sombre']`, que rien ne pose aujourd'hui.
 Les valeurs du §9.1 sont exactes. Les quatre dernières lignes viennent des maquettes.
 
 | Jeton | Rôle | Clair | Sombre |
