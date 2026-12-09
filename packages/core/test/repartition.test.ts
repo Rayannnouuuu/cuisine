@@ -43,6 +43,14 @@ describe('ciblesRepas', () => {
     const sansCollation = ciblesRepas(1400, R, { desactives: ['collation'], mangeAilleurs: { dejeuner: 900 }, passes: {} });
     expect(sansCollation.cibles.collation).toBeUndefined();
   });
+  it('le plafond de la collation ne passe jamais sous son plancher', () => {
+    // base de la collation 50 kcal : plafond 1,5 × 50 = 75 < plancher 120 ; le reste du jour lui donne ≈ 143 kcal
+    const r = ciblesRepas(
+      1000, { petit_dejeuner: 25, dejeuner: 40, collation: 5, diner: 30 },
+      { desactives: ['petit_dejeuner', 'dejeuner'], mangeAilleurs: {}, passes: {} },
+    );
+    expect(r.cibles.collation).toBeGreaterThanOrEqual(120);
+  });
   it('aucun créneau', () => {
     const rien = ciblesRepas(2760, { petit_dejeuner: 0, dejeuner: 0, collation: 0, diner: 0 }, AJUSTEMENTS_VIDES);
     expect(rien.cibles).toEqual({});

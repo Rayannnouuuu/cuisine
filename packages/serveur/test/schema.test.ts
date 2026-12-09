@@ -222,6 +222,26 @@ describe('schéma', () => {
       ).rejects.toThrow(/check/)
     })
 
+    it('retour accepte retrait_exclusion', async () => {
+      await enTantQue(db, 'authenticated', A, (tx) =>
+        tx.exec(`insert into public.retour (recette_id, date, type) values ('r1', '2026-12-03', 'retrait_exclusion')`),
+      )
+      const r = await db.query<{ type: string }>(`select type from public.retour where utilisateur_id = '${A}'`)
+      expect(r.rows).toEqual([{ type: 'retrait_exclusion' }])
+    })
+
+    it('retour refuse un type inconnu (contrainte retour_type_check, seule sur la colonne)', async () => {
+      await expect(
+        db.exec(
+          `insert into public.retour (utilisateur_id, recette_id, date, type) values ('${A}', 'r1', '2026-12-03', 'retrait_like')`,
+        ),
+      ).rejects.toThrow(/retour_type_check/)
+      const r = await db.query<{ conname: string }>(
+        `select conname from pg_constraint where conrelid = 'public.retour'::regclass and contype = 'c' order by conname`,
+      )
+      expect(r.rows).toEqual([{ conname: 'retour_type_check' }])
+    })
+
     it('prix nul', async () => {
       await expect(
         db.exec(

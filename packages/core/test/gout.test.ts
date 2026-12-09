@@ -39,6 +39,15 @@ describe('construireModeleGout', () => {
   it('exclusion', () => {
     expect(construireModeleGout([r('exclusion')], recettes, ING).exclues).toContain(A.id);
   });
+  it('retrait_exclusion retire la recette des exclues', () => {
+    const exclue = construireModeleGout([r('exclusion', '2026-12-01'), r('retrait_exclusion', '2026-12-02')], recettes, ING);
+    expect(exclue.exclues).toEqual([]);
+    const reexclue = construireModeleGout(
+      [r('exclusion', '2026-12-01'), r('retrait_exclusion', '2026-12-02'), r('exclusion', '2026-12-03')], recettes, ING,
+    );
+    expect(reexclue.exclues).toEqual([A.id]);
+    expect(construireModeleGout([r('retrait_exclusion')], recettes, ING).exclues).toEqual([]);
+  });
   it('type de retour inconnu : ignoré, jamais une exclusion (M4)', () => {
     const inconnu = { ...r('like'), type: 'exclure' } as unknown as Retour;
     expect(construireModeleGout([inconnu], recettes, ING)).toEqual(GOUT_VIDE);

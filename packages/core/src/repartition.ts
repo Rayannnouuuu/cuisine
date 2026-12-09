@@ -45,8 +45,9 @@ export function ciblesRepas(cibleJourKcal: number, repartition: Record<Creneau, 
     const hors: Creneau[] = [];
     for (const c of libres) {
       const v = (reste * base[c]) / somme;
-      const max = c === 'collation' ? Math.min(plafond, COLLATION_MAX_FOIS * base[c]) : plafond;
       const min = c === 'collation' ? Math.max(0.7 * base[c], COLLATION_MIN_KCAL) : 0.7 * base[c];
+      // collation : le plafond (1,5 fois sa part) ne passe jamais sous le plancher de 120 kcal
+      const max = c === 'collation' ? Math.max(Math.min(plafond, COLLATION_MAX_FOIS * base[c]), min) : plafond;
       if (v < min) { valeurs[c] = min; hors.push(c); }
       else if (v > max) { valeurs[c] = max; hors.push(c); }
     }

@@ -68,6 +68,37 @@ describe('validerSaisie', () => {
     const s = saisieDe(base);
     expect(validerSaisie({ ...s, profil: { ...s.profil, cibleManuelleKcal: null } }, ref)).toEqual([]);
   });
+
+  it('deficitPct : absent ou de 5 à 20', () => {
+    const s = saisieDe(base);
+    const avec = (deficitPct: unknown) => validerSaisie({ ...s, profil: { ...s.profil, objectif: 'perte', deficitPct } }, ref);
+    expect(validerSaisie({ ...s, profil: { ...s.profil, objectif: 'perte' } }, ref)).toEqual([]);
+    for (const d of [5, 15, 20]) expect(avec(d), String(d)).toEqual([]);
+    for (const d of [4, 21, '15', Number.NaN]) expect(avec(d), String(d)).toEqual(['deficitPct doit être entre 5 et 20']);
+  });
+
+  it('varieteJoursFavori : entier, au moins 1', () => {
+    const s = saisieDe(base);
+    const avec = (varieteJoursFavori: unknown) => validerSaisie({ ...s, preferences: { ...s.preferences, varieteJoursFavori } }, ref);
+    for (const v of [1, 4]) expect(avec(v), String(v)).toEqual([]);
+    for (const v of [0, 1.5, '4', undefined]) expect(avec(v), String(v)).toEqual(['varieteJoursFavori doit être au moins 1']);
+  });
+
+  it('restes.actif doit être un booléen', () => {
+    const s = saisieDe(base);
+    const avec = (actif: unknown) => validerSaisie({ ...s, preferences: { ...s.preferences, restes: { ...s.preferences.restes, actif } } }, ref);
+    for (const a of [true, false]) expect(avec(a), String(a)).toEqual([]);
+    for (const a of ['oui', 1, undefined]) expect(avec(a), String(a)).toEqual(['restes.actif doit être un booléen']);
+  });
+
+  it('nouveaux contrôles : un message par problème', () => {
+    const s = saisieDe(base);
+    expect(validerSaisie({
+      ...s,
+      profil: { ...s.profil, objectif: 'perte', deficitPct: 21 },
+      preferences: { ...s.preferences, varieteJoursFavori: 0, restes: { ...s.preferences.restes, actif: 'oui' } },
+    }, ref)).toEqual(['deficitPct doit être entre 5 et 20', 'restes.actif doit être un booléen', 'varieteJoursFavori doit être au moins 1']);
+  });
 });
 
 describe('appliquerReglages', () => {
@@ -209,6 +240,17 @@ describe('enregistrerRetour', () => {
     const e = erreur(() => enregistrerRetour(assure(), ref, J0, { recetteId: 'nope', type: 'like' }, creerRng(1)));
     expect(e.code).toBe('requete_invalide');
     expect(e.details).toEqual(['recette inconnue : nope']);
+  });
+
+  it('retour retrait_exclusion accepté : enregistré, aucun jour recalculé', () => {
+    const etat = assure();
+    const id = etat.jours[1]!.plan.repas.find((m) => m.origine === 'cuisine')!.recetteId;
+    const exclu = enregistrerRetour(etat, ref, J0, { recetteId: id, type: 'exclusion' }, creerRng(4)).etat;
+    const r = enregistrerRetour(exclu, ref, J0, { recetteId: id, type: 'retrait_exclusion' }, creerRng(5));
+    expect(r.etat.retours.at(-1)).toEqual({ recetteId: id, date: J0, type: 'retrait_exclusion' });
+    expect(r.etat.jours).toEqual(exclu.jours);
+    expect(r.avertissements).toEqual([]);
+    expect(r.achatsEnPlus).toEqual([]);
   });
 
   it('retour exclusion : la recette disparaît des jours à venir', () => {
