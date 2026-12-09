@@ -255,6 +255,34 @@ describe('Courses', () => {
       expect(screen.getByRole('button', { name: 'Courses faites' })).toBeDisabled();
     });
 
+    it('réponse perdue puis nouvel essai (409 liste_absente) : « Ces courses sont déjà validées. », la liste et le plan sont relus', async () => {
+      const surPlan = vi.fn();
+      const u = userEvent.setup();
+      render(<Courses surPlan={surPlan} />);
+      await screen.findByText('Riz basmati');
+      await u.click(screen.getByRole('button', { name: 'Courses faites' }));
+      const APPROVISIONNE = { jours: [], avertissements: [], achatsEnPlus: ['lait'] };
+      const SUIVANTE: ReponseCourses = {
+        listeId: 'L2',
+        liste: { du: '2026-12-15', au: '2026-12-21', totalEur: 3, totalPortionsEur: 2, lignes: [ligne('lentilles', 'Lentilles vertes', 'epicerie')] },
+      };
+      appeler.mockImplementation((async (a: { action: string }) => {
+        if (a.action === 'courses_faites') throw new ErreurApi(409, 'liste_absente');
+        if (a.action === 'assurer') return APPROVISIONNE;
+        if (a.action === 'courses') return SUIVANTE;
+        throw new Error('inattendu');
+      }) as never);
+      await u.click(screen.getByRole('button', { name: 'Oui, courses faites' }));
+      expect(await screen.findByText('Ces courses sont déjà validées.')).toBeInTheDocument();
+      expect(screen.queryByText(/Réessaie/)).not.toBeInTheDocument();
+      expect(await screen.findByText('Lentilles vertes')).toBeInTheDocument();
+      expect(screen.queryByText('Riz basmati')).not.toBeInTheDocument();
+      await waitFor(() => expect(surPlan).toHaveBeenCalledWith(APPROVISIONNE));
+      expect(screen.getByText('Ces courses sont déjà validées.')).toBeInTheDocument();
+      expect(appelsFaites()).toBe(1);
+      expect(magasin.get('courses-liste')).toEqual(expect.objectContaining({ reponse: SUIVANTE }));
+    });
+
     it('échec du serveur : un message, le bouton redevient actif', async () => {
       const u = userEvent.setup();
       render(<Courses />);

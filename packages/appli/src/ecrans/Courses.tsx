@@ -52,7 +52,10 @@ type Etat =
   | { nom: 'pret'; reponse: ReponseCourses; ancienne: boolean };
 
 interface Proprietes {
-  /** Reçoit le plan renvoyé par « Courses faites » (jours approvisionnés), pour rafraîchir l'écran du jour. */
+  /**
+   * Reçoit le plan renvoyé par « Courses faites » (jours approvisionnés), ou relu si la liste était déjà validée,
+   * pour rafraîchir l'écran du jour.
+   */
   surPlan?: (plan: ReponsePlan) => void;
 }
 
@@ -80,6 +83,8 @@ export function Courses({ surPlan }: Proprietes = {}) {
   const [confirmation, setConfirmation] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [echec, setEchec] = useState(false);
+  /** « Courses faites » refusé car la liste est déjà validée (réponse perdue, puis nouvel essai). */
+  const [dejaValidees, setDejaValidees] = useState(false);
   const [faite, setFaite] = useState<{ du: string; au: string } | null>(null);
   const enCours = useRef(false); // drapeau synchrone : deux tapotements avant le rendu ne lancent qu'un appel
   const demande = useRef(0);
@@ -184,7 +189,22 @@ export function Courses({ surPlan }: Proprietes = {}) {
       setConfirmation(false);
       surPlan?.(plan);
     } catch (e) {
-      if (monte.current && !(e instanceof ErreurApi && e.statut === 401)) setEchec(true);
+      if (!monte.current || (e instanceof ErreurApi && e.statut === 401)) return;
+      if (e instanceof ErreurApi && e.code === 'liste_absente') {
+        // Déjà validée (la réponse du premier essai s'est perdue) : on le dit, puis la liste et le plan sont relus.
+        setConfirmation(false);
+        setDejaValidees(true);
+        await oublierCacheCourses();
+        setEssai((n) => n + 1);
+        try {
+          const plan = await appelerCuisine<ReponsePlan>({ action: 'assurer' });
+          if (monte.current) surPlan?.(plan);
+        } catch {
+          // le plan sera redemandé à la prochaine occasion (retour du réseau, de la session, au premier plan)
+        }
+        return;
+      }
+      setEchec(true);
     } finally {
       enCours.current = false;
       if (monte.current) setOccupe(false);
@@ -313,9 +333,10 @@ export function Courses({ surPlan }: Proprietes = {}) {
         </section>
       ) : (
         <>
+          {dejaValidees && <p className="message message--info" role="status">Ces courses sont déjà validées.</p>}
           {!enLigne && <p className="champ__aide">Il faut du réseau pour valider les courses.</p>}
-          <button type="button" className="pilule pilule--action pilule--large" disabled={!enLigne || listeId === null}
-            onClick={() => setConfirmation(true)}>
+          <button type="button" className="pilule pilule--action pilule--large" disabled={occupe || !enLigne || listeId === null}
+            onClick={() => { setDejaValidees(false); setConfirmation(true); }}>
             Courses faites
           </button>
         </>
