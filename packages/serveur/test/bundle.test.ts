@@ -162,7 +162,7 @@ describe('fonction sous un Deno simulé', () => {
     expect((envoi.corps as Uint8Array).byteLength).toBeGreaterThan(0);
     const ecritures = appels.find((a) => a.url.endsWith('/rpc/enregistrer_etat'))!.corps as { p_utilisateur: string; p_ecritures: { jours: unknown[] } };
     expect(ecritures.p_utilisateur).toBe(U);
-    expect(ecritures.p_ecritures.jours).toHaveLength(4);
+    expect(ecritures.p_ecritures.jours).toHaveLength(7);
     for (const a of appels.filter((x) => x.url.startsWith(URL_PROJET))) {
       expect(a.entetes.get('apikey'), a.url).toBe(SECRETE);
       expect(a.entetes.has('Authorization'), a.url).toBe(false);

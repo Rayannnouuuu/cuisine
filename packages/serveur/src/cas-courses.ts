@@ -1,6 +1,6 @@
-import { listeCourses } from '@cuisine/core';
-import type { ListeCourses } from '@cuisine/core';
-import { ErreurMetier } from './etat.ts';
+import { ajouterJours, listeCourses } from '@cuisine/core';
+import type { FenetreCourses, ListeCourses } from '@cuisine/core';
+import { AVANCE_MAX_COURSES_JOURS, ErreurMetier } from './etat.ts';
 import type { EtatUtilisateur, Reference, Resultat } from './etat.ts';
 
 function calculer(etat: EtatUtilisateur, ref: Reference, du: string, au: string): ListeCourses {
@@ -11,13 +11,25 @@ function calculer(etat: EtatUtilisateur, ref: Reference, du: string, au: string)
   );
 }
 
-/** Liste de courses (§4.6) ; la plage par défaut va du premier jour non approvisionné au dernier jour stocké. */
+/**
+ * Semaine de courses ouverte (§7) : du premier jour, à partir d'aujourd'hui, qui n'est pas approvisionné (aujourd'hui
+ * si aucun jour n'est stocké) à 6 jours plus tard. Elle commence au plus tard AVANCE_MAX_COURSES_JOURS après
+ * aujourd'hui : des courses faites deux semaines d'avance ne repoussent pas l'horizon stocké hors de la fenêtre chargée.
+ */
+export function fenetreCourses(etat: EtatUtilisateur, aujourdhui: string): FenetreCourses {
+  const appro = new Set(etat.jours.filter((j) => j.approvisionne).map((j) => j.date));
+  let du = aujourdhui;
+  for (let n = 0; n < AVANCE_MAX_COURSES_JOURS && appro.has(du); n++) du = ajouterJours(du, 1);
+  return { du, au: ajouterJours(du, 6) };
+}
+
+/** Liste de courses (§4.6) ; une borne absente est prise dans la semaine de courses ouverte (fenetreCourses). */
 export function listeDeCourses(
   etat: EtatUtilisateur, ref: Reference, aujourdhui: string, du?: string, au?: string,
 ): { etat: EtatUtilisateur; liste: ListeCourses } {
-  const futurs = etat.jours.filter((j) => j.date >= aujourdhui).map((j) => j.date).sort();
-  const debut = du ?? etat.jours.filter((j) => j.date >= aujourdhui && !j.approvisionne).map((j) => j.date).sort()[0] ?? aujourdhui;
-  const fin = au ?? futurs.at(-1) ?? aujourdhui;
+  const semaine = fenetreCourses(etat, aujourdhui);
+  const debut = du ?? semaine.du;
+  const fin = au ?? semaine.au;
   if (debut > fin) throw new ErreurMetier('requete_invalide', ['du doit précéder au']);
   const { listeFaite: _faite, ...reste } = etat;
   return { etat: { ...reste, listeOuverte: { id: etat.listeOuverte?.id ?? null, du: debut, au: fin } }, liste: calculer(etat, ref, debut, fin) };

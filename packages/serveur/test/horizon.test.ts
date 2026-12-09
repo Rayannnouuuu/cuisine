@@ -13,9 +13,9 @@ const verifier = (etat: EtatUtilisateur, jour: string): string[] => {
 };
 
 describe('assurerHorizon', () => {
-  it('sur un état vide planifie 4 jours', () => {
+  it('sur un état vide planifie la semaine de courses (7 jours)', () => {
     const r = assurerHorizon(etatVide(), referenceReelle(), J0, creerRng(1));
-    expect(r.etat.jours.map((j) => j.date)).toEqual([0, 1, 2, 3].map((n) => ajouterJours(J0, n)));
+    expect(r.etat.jours.map((j) => j.date)).toEqual([0, 1, 2, 3, 4, 5, 6].map((n) => ajouterJours(J0, n)));
     expect(verifier(r.etat, J0)).toEqual([]);
   });
 
@@ -34,19 +34,24 @@ describe('assurerHorizon', () => {
     const un = assurerHorizon(etatVide(), ref, J0, creerRng(1)).etat;
     const demain = ajouterJours(J0, 1);
     const deux = assurerHorizon(un, ref, demain, creerRng(2)).etat;
-    expect(deux.jours).toHaveLength(5);
+    expect(deux.jours).toHaveLength(8);
     const e = differences(un, deux);
-    expect(e.jours.map((j) => j.date)).toContain(ajouterJours(J0, 4));
+    expect(e.jours.map((j) => j.date)).toContain(ajouterJours(J0, 7));
     // Les jours stockés gardent leurs repas. Seule exception (mode nocturne, C2) : une cuisson qui n'avait pas de
     // place pour ses restes (jamais le lendemain, cœur ECART_MIN_RESTE_JOURS) devient une préparation, dont la
-    // portion va sur le nouveau jour.
+    // portion va sur le nouveau jour (avec la semaine de courses, plusieurs cuissons peuvent le faire).
     const sansLot = (ms: readonly RepasPlanifie[]) => ms.map((m) => (m.origine === 'cuisine' ? { ...m, preparationId: undefined } : m));
+    const nouveau = deux.jours.find((x) => x.date === ajouterJours(J0, 7))!.plan.repas;
     for (const j of un.jours.slice(1)) {
       const apres = deux.jours.find((x) => x.date === j.date)?.plan;
       if (apres === j.plan) continue;
       expect(sansLot(apres?.repas ?? []), j.date).toEqual(sansLot(j.plan.repas));
       const lots = (apres?.repas ?? []).filter((m) => m.preparationId !== undefined && !j.plan.repas.some((x) => x.preparationId === m.preparationId));
-      expect(lots.map((m) => m.origine), j.date).toEqual(['cuisine']);
+      expect(lots.length, j.date).toBeGreaterThan(0);
+      for (const m of lots) {
+        expect(m.origine, j.date).toBe('cuisine');
+        expect(nouveau.some((x) => x.origine === 'reste' && x.preparationId === m.preparationId), j.date).toBe(true);
+      }
     }
   });
 

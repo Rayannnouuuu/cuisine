@@ -18,20 +18,26 @@ const code = (f: () => unknown): string | undefined => {
 };
 
 describe('listeDeCourses', () => {
-  it('plage par défaut : premier jour non approvisionné → dernier jour', () => {
+  it('plage par défaut : semaine de courses, du premier jour non approvisionné à 6 jours plus tard', () => {
     const e0 = assure();
     const etat = { ...e0, jours: e0.jours.map((j, i) => (i === 0 ? { ...j, approvisionne: true } : j)) };
     const { etat: e, liste } = listeDeCourses(etat, ref, J0);
     expect(liste.du).toBe(ajouterJours(J0, 1));
-    expect(liste.au).toBe(ajouterJours(J0, 3));
+    expect(liste.au).toBe(ajouterJours(J0, 7));
     expect(e.listeOuverte).toEqual({ id: null, du: liste.du, au: liste.au });
     expect(liste.lignes.length).toBeGreaterThan(0);
   });
 
-  it('sans jour : aujourd\'hui', () => {
+  it('sans jour : d\'aujourd\'hui à 6 jours plus tard', () => {
     const { liste } = listeDeCourses(etatVide(), ref, J0);
-    expect([liste.du, liste.au]).toEqual([J0, J0]);
+    expect([liste.du, liste.au]).toEqual([J0, ajouterJours(J0, 6)]);
     expect(liste.lignes).toEqual([]);
+  });
+
+  it('une seule borne donnée : l\'autre vient de la semaine de courses', () => {
+    const etat = assure();
+    expect(listeDeCourses(etat, ref, J0, ajouterJours(J0, 2)).liste.au).toBe(ajouterJours(J0, 6));
+    expect(listeDeCourses(etat, ref, J0, undefined, ajouterJours(J0, 2)).liste.du).toBe(J0);
   });
 
   it('du > au refusé', () => {

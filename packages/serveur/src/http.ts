@@ -163,17 +163,21 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
   /** Charger, figer, cas d'usage, differences, enregistrer : une tentative d'une action utilisateur. */
   async function tenter(depot: Depot, a: Action): Promise<unknown> {
     const maintenant = d.maintenant();
-    const rng = creerRng(d.graine());
+    const graine = d.graine();
+    const rng = creerRng(graine);
+    const fabriqueRng = () => creerRng(graine); // essais de planifierSemaine rejoués à l'identique
     const { du, au } = fenetreChargement(dateLocale(maintenant, REGLAGES_DEFAUT.fuseau));
     const [ref, charge] = await Promise.all([depot.chargerReference(), depot.chargerEtat(du, au)]);
     const etat = charge && figerRepasPasses(charge, maintenant);
     const aujourdhui = dateLocale(maintenant, etat?.reglages.fuseau ?? REGLAGES_DEFAUT.fuseau);
 
-    if (a.action === 'reglages') return repondre(depot, charge, appliquerReglages(etat, ref, aujourdhui, a.saisie, rng), aujourdhui);
+    if (a.action === 'reglages') {
+      return repondre(depot, charge, appliquerReglages(etat, ref, aujourdhui, a.saisie, rng, fabriqueRng), aujourdhui);
+    }
     if (!etat) throw new ErreurMetier('profil_absent');
     switch (a.action) {
       case 'assurer':
-        return repondre(depot, charge, assurerHorizon(etat, ref, aujourdhui, rng), aujourdhui);
+        return repondre(depot, charge, assurerHorizon(etat, ref, aujourdhui, rng, fabriqueRng), aujourdhui);
       case 'autre_chose':
         return repondre(depot, charge, autreChose(etat, ref, aujourdhui, a.date, a.creneau, rng), aujourdhui);
       case 'regenerer':
@@ -188,7 +192,7 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
         const r = listeDeCourses(etat, ref, aujourdhui, a.du, a.au);
         const { ecritures, resultat } = await enregistrer(depot, charge, r.etat);
         const listeId = (ecritures.liste ? resultat?.listeId : null) ?? r.etat.listeOuverte?.id ?? null;
-        return { listeId, liste: r.liste };
+        return { listeId, liste: r.liste, budgetSemaineEur: etat.profil.budgetSemaineEur ?? null };
       }
     }
   }
@@ -223,7 +227,8 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
       const { fuseau } = etat.reglages;
       const aujourdhui = dateLocale(maintenant, fuseau);
       const debut = tache === 'nuit' && heureLocale(maintenant, fuseau) >= '12:00' ? ajouterJours(aujourdhui, 1) : aujourdhui;
-      const r = assurerHorizon(etat, ref, debut, creerRng(d.graine()));
+      const graine = d.graine();
+      const r = assurerHorizon(etat, ref, debut, creerRng(graine), () => creerRng(graine));
       await enregistrer(service, charge, r.etat, utilisateur);
       return r.etat;
     });

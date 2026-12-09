@@ -41,7 +41,16 @@ export class ErreurMetier extends Error {
   }
 }
 
-/** Fenêtre chargée par charger_etat : [aujourdhui − 14, aujourdhui + 8]. */
+/** La semaine de courses (fenetreCourses) commence au plus tard ce nombre de jours après aujourd'hui. */
+export const AVANCE_MAX_COURSES_JOURS = 7;
+/**
+ * Jours chargés après aujourd'hui : tout jour que assurerHorizon peut stocker, sinon il serait replanifié et écrasé.
+ * La semaine de courses finit au plus tard à aujourd'hui + AVANCE_MAX_COURSES_JOURS + 6 ; + 1 pour la tâche de nuit
+ * (horizon à partir de demain) et + 1 pour un fuseau en avance d'un jour sur Paris (fenêtre prise à la date de Paris).
+ */
+const JOURS_CHARGES_APRES = AVANCE_MAX_COURSES_JOURS + 6 + 2;
+
+/** Fenêtre chargée par charger_etat : [aujourdhui − 14, aujourdhui + 15]. */
 export function fenetreChargement(aujourdhui: string): { du: string; au: string } {
-  return { du: ajouterJours(aujourdhui, -FENETRE_HISTORIQUE_JOURS), au: ajouterJours(aujourdhui, 8) };
+  return { du: ajouterJours(aujourdhui, -FENETRE_HISTORIQUE_JOURS), au: ajouterJours(aujourdhui, JOURS_CHARGES_APRES) };
 }

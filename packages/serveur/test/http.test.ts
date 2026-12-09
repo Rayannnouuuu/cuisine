@@ -61,6 +61,7 @@ function gestionnaire(d: Partial<Dependances>): Gestionnaire {
   });
 }
 
+const SEMAINE = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
 const saisieA = () => ({ profil: structuredClone(PROFIL_A), preferences: structuredClone(PREFS_A), reglages: structuredClone(REGLAGES_DEFAUT) });
 const recettes = (jours: JourStocke[]) => jours.map((j) => [j.date, j.plan.repas.map((m) => `${m.creneau}:${m.recetteId}`)]);
 
@@ -197,14 +198,14 @@ describe('chemin utilisateur (PGlite, données réelles)', () => {
     expect(await etatEnBase(a)).toBeNull();
   });
 
-  it('réglages → 200 et 4 jours ; puis assurer → les mêmes jours ; un second assurer n\'écrit rien', async () => {
+  it('réglages → 200 et 7 jours ; puis assurer → les mêmes jours ; un second assurer n\'écrit rien', async () => {
     const { a, h, jwts } = await nouvelUtilisateur();
     const r = await appeler(h, { action: 'reglages', ...saisieA() });
     expect(r.status).toBe(200);
     attendreCors(r.entetes);
     expect(r.entetes.get('content-type')).toContain('application/json');
     const jours = r.corps.jours as JourStocke[];
-    expect(jours.map((j) => j.date)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+    expect(jours.map((j) => j.date)).toEqual(SEMAINE);
     expect(r.corps.avertissements).toBeInstanceOf(Array);
     expect(r.corps.achatsEnPlus).toBeInstanceOf(Array);
     expect(jwts).toEqual(['jwt-a']);
@@ -379,7 +380,8 @@ describe('chemin utilisateur (PGlite, données réelles)', () => {
     await appeler(h, { action: 'reglages', ...saisieA() });
     const c = await appeler(h, { action: 'courses', du: '2026-12-08', au: '2026-12-09' });
     expect(c.status).toBe(200);
-    expect(Object.keys(c.corps).sort()).toEqual(['liste', 'listeId']);
+    expect(Object.keys(c.corps).sort()).toEqual(['budgetSemaineEur', 'liste', 'listeId']);
+    expect(c.corps.budgetSemaineEur).toBeNull();
     expect(c.corps.listeId).toMatch(/^[0-9a-f-]{36}$/);
     const liste = c.corps.liste as { du: string; au: string; lignes: unknown[] };
     expect([liste.du, liste.au]).toEqual(['2026-12-08', '2026-12-09']);
@@ -391,12 +393,48 @@ describe('chemin utilisateur (PGlite, données réelles)', () => {
     const f = await appeler(h, { action: 'courses_faites' });
     expect(f.status).toBe(200);
     const etat = (await etatEnBase(a))!;
-    expect(etat.jours.map((j) => [j.date, j.approvisionne])).toEqual([
-      ['2026-12-07', false], ['2026-12-08', true], ['2026-12-09', true], ['2026-12-10', false],
-    ]);
+    expect(etat.jours.map((j) => [j.date, j.approvisionne])).toEqual(SEMAINE.map((d) => [d, d === '2026-12-08' || d === '2026-12-09']));
     expect(etat.listeOuverte).toBeNull();
     expect(etat.ingredientsAchetes.length).toBeGreaterThan(0);
     expect((await appeler(h, { action: 'courses_faites' })).corps.erreur).toBe('liste_absente');
+  });
+
+  it('courses sans dates : la semaine de courses, avec le budget de la semaine', async () => {
+    const { h } = await nouvelUtilisateur();
+    const s = saisieA();
+    await appeler(h, { action: 'reglages', ...s, profil: { ...s.profil, budgetSemaineEur: 60 } });
+    const c = await appeler(h, { action: 'courses' });
+    expect(c.status).toBe(200);
+    expect(c.corps.budgetSemaineEur).toBe(60);
+    const liste = c.corps.liste as { du: string; au: string; totalEur: number };
+    expect([liste.du, liste.au]).toEqual(['2026-12-07', '2026-12-13']);
+    expect(liste.totalEur).toBeGreaterThan(0);
+  });
+
+  it('courses faites sur la semaine → assurer planifie la suivante, relue en entier : un second assurer n\'écrit rien', async () => {
+    const { a, h } = await nouvelUtilisateur();
+    await appeler(h, { action: 'reglages', ...saisieA() });
+    await appeler(h, { action: 'courses' });
+    expect((await appeler(h, { action: 'courses_faites' })).status).toBe(200);
+    const r = await appeler(h, { action: 'assurer' });
+    expect(r.status).toBe(200);
+    const quinzaine = [...SEMAINE, '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
+    expect((r.corps.jours as JourStocke[]).map((j) => j.date)).toEqual(quinzaine);
+    const enBase = (await etatEnBase(a))!;
+    expect(enBase.jours.map((j) => [j.date, j.approvisionne])).toEqual(quinzaine.map((d) => [d, d <= '2026-12-13']));
+    const v = await version(a);
+    const r2 = await appeler(h, { action: 'assurer' });
+    expect(r2.corps.jours).toEqual(r.corps.jours);
+    expect(await version(a)).toBe(v);
+  });
+
+  it('réglages avec un budget de la semaine trop bas → plan complet et budget_semaine_depasse', async () => {
+    const { h } = await nouvelUtilisateur();
+    const s = saisieA();
+    const r = await appeler(h, { action: 'reglages', ...s, profil: { ...s.profil, budgetSemaineEur: 10 } });
+    expect(r.status).toBe(200);
+    expect((r.corps.jours as JourStocke[]).map((j) => j.date)).toEqual(SEMAINE);
+    expect((r.corps.avertissements as string[]).filter((x) => x.startsWith('budget_semaine_depasse:'))).toHaveLength(1);
   });
 
   it('courses : du après au → 400', async () => {
@@ -542,13 +580,13 @@ describe('tâches : jeton et nuit (PGlite, données réelles)', () => {
     const r = await tache('nuit');
     expect(r.status).toBe(200);
     expect(r.corps).toEqual({ traites: 1, erreurs: 0 });
-    expect(await dates()).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+    expect(await dates()).toEqual(SEMAINE);
     const cles = await vapid();
     expect(cles.map((x) => x.name)).toEqual(['vapid_privee', 'vapid_publique']);
 
     c.instant = new Date('2026-12-07T20:00:00Z'); // 21 h à Paris : horizon à partir de demain
     expect((await tache('nuit')).corps).toEqual({ traites: 1, erreurs: 0 });
-    expect(await dates()).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
+    expect(await dates()).toEqual([...SEMAINE, '2026-12-14']);
     expect(await vapid()).toEqual(cles);
   });
 
@@ -587,7 +625,7 @@ describe('tâches : matin (PGlite, données réelles)', () => {
     const r = await tache('matin');
     expect(r.status).toBe(200);
     expect(r.corps).toEqual({ traites: 1, erreurs: 0 });
-    expect(await dates()).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+    expect(await dates()).toEqual(SEMAINE);
     expect(c.envois.map((e) => e.endpoint).sort()).toEqual(['https://push.exemple.test/expire', 'https://push.exemple.test/ok']);
     const { message } = c.envois[0]!;
     expect(message.url).toBe('/?jour=2026-12-07');
