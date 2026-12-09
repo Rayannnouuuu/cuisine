@@ -1,4 +1,5 @@
 import { ajouterJours, creerRng, verifierHorizon } from '@cuisine/core';
+import type { RepasPlanifie } from '@cuisine/core';
 import { describe, expect, it } from 'vitest';
 import { assurerHorizon, figerRepasPasses, horizonEtHistorique } from '../src/cas-plan.ts';
 import { differences } from '../src/differences.ts';
@@ -35,8 +36,18 @@ describe('assurerHorizon', () => {
     const deux = assurerHorizon(un, ref, demain, creerRng(2)).etat;
     expect(deux.jours).toHaveLength(5);
     const e = differences(un, deux);
-    expect(e.jours.map((j) => j.date)).toEqual([ajouterJours(J0, 4)]);
-    for (const j of un.jours.slice(1)) expect(deux.jours.find((x) => x.date === j.date)?.plan).toBe(j.plan);
+    expect(e.jours.map((j) => j.date)).toContain(ajouterJours(J0, 4));
+    // Les jours stockés gardent leurs repas. Seule exception (mode nocturne, C2) : une cuisson qui n'avait pas de
+    // place pour ses restes (jamais le lendemain, cœur ECART_MIN_RESTE_JOURS) devient une préparation, dont la
+    // portion va sur le nouveau jour.
+    const sansLot = (ms: readonly RepasPlanifie[]) => ms.map((m) => (m.origine === 'cuisine' ? { ...m, preparationId: undefined } : m));
+    for (const j of un.jours.slice(1)) {
+      const apres = deux.jours.find((x) => x.date === j.date)?.plan;
+      if (apres === j.plan) continue;
+      expect(sansLot(apres?.repas ?? []), j.date).toEqual(sansLot(j.plan.repas));
+      const lots = (apres?.repas ?? []).filter((m) => m.preparationId !== undefined && !j.plan.repas.some((x) => x.preparationId === m.preparationId));
+      expect(lots.map((m) => m.origine), j.date).toEqual(['cuisine']);
+    }
   });
 
   it('restes entre les nuits', () => {

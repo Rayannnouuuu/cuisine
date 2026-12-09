@@ -1,6 +1,6 @@
 import { accompagnementsModifies, interditsDuJour } from './accompagnement.ts';
 import { ajouterJours } from './dates.ts';
-import { chronologique, deplacerReste, idPreparation, portionPour, reglesRestes, sansPreparation } from './horizon.ts';
+import { chronologique, deplacerReste, idPreparation, portionPour, reglesRestes, resteAutorise, sansPreparation } from './horizon.ts';
 import type { PlanHorizon } from './horizon.ts';
 import { planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
@@ -104,7 +104,8 @@ function replanifier(e: Etat, date: string, liberes: readonly Creneau[], exclues
 /**
  * La cuisson du lot `prepId` est remplacée par `nouveau`, ou n'a pas lieu (`nouveau` absent). Ses portions prévues
  * sur des jours non approvisionnés sont recuisinées avec la nouvelle recette quand elle s'y prête, que sa cuisson
- * n'est pas sur un jour approvisionné et que le créneau l'accepte (mêmes règles que l'horizon, I4) ; les autres
+ * n'est pas sur un jour approvisionné et que le créneau l'accepte (mêmes règles que l'horizon, I4, jamais le
+ * lendemain de la cuisson) ; les autres
  * créneaux de portions sont replanifiés un à un (`restes_replanifies:<n>`). Une portion non prévue (désactivée,
  * mangée ailleurs) se détache du lot. L'ancienne préparation disparaît.
  */
@@ -126,7 +127,8 @@ function reaffecter(e: Etat, prepId: string, nouveau: RepasPlanifie | undefined)
       devient.set(p, { ...sansPreparation(p), origine: 'cuisine' });
       continue;
     }
-    const accepte = r && regles && p.date <= limite && !e.appro.has(p.date) && lot.length < regles.portions - 1
+    const accepte = r && regles && nouveau && resteAutorise(nouveau.date, p.date) && p.date <= limite && !e.appro.has(p.date)
+      && lot.length < regles.portions - 1
       && !lot.some((x) => x.date === p.date);
     const q = accepte ? portionPour(e.ctx, r, p.creneau, p.date, ajustements(e, p.date), id, interditsDuJour(e.h, p)) : undefined;
     devient.set(p, q);
@@ -270,7 +272,8 @@ export function reajusterJourDansHorizon(
  * trouver une cuisson ou des portions. Codes : `preparation_en_double:<id>`, `reste_orphelin:<date>:<creneau>`,
  * `cuisson_sans_preparation:<date>:<creneau>`, `preparation_orpheline:<id>` (aucune cuisson ne la porte),
  * `cuissons_multiples:<id>`, `cuisson_incoherente:<id>` (date ou recette), `meme_jour:<id>:<date>`,
- * `portion_incoherente:<id>:<date>` (recette), `portion_hors_fenetre:<id>:<date>` (hors ]dateCuisson, dateLimite]),
+ * `portion_incoherente:<id>:<date>` (recette), `portion_hors_fenetre:<id>:<date>` (hors [dateCuisson + 2, dateLimite] :
+ * jamais le jour de la cuisson ni le lendemain, ECART_MIN_RESTE_JOURS),
  * `facteurs_incoherents:<id>` (facteurs ≠ [cuisson, …portions par ordre chronologique]), `lot_non_cuisine:<id>`
  * (cuisson mangée ailleurs ou désactivée alors qu'une portion est encore prévue, M-a).
  */
@@ -302,7 +305,7 @@ export function verifierHorizon(h: PlanHorizon, historique: readonly RepasPlanif
     const portions = liees.filter((m) => m.origine === 'reste');
     for (const m of portions) {
       if (m.recetteId !== p.recetteId) erreurs.push(`portion_incoherente:${p.id}:${m.date}`);
-      if (m.date <= p.dateCuisson || m.date > p.dateLimite) erreurs.push(`portion_hors_fenetre:${p.id}:${m.date}`);
+      if (!resteAutorise(p.dateCuisson, m.date) || m.date > p.dateLimite) erreurs.push(`portion_hors_fenetre:${p.id}:${m.date}`);
     }
     const nonCuisine = cuisson?.statut === 'mange_ailleurs' || cuisson?.statut === 'desactive';
     if (nonCuisine && portions.some((m) => m.statut === 'prevu')) erreurs.push(`lot_non_cuisine:${p.id}`);

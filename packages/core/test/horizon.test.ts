@@ -5,7 +5,7 @@ import { facteurPourCible } from '../src/nutrition.ts';
 import type { Accompagnement, Preparation, Recette, RepasPlanifie } from '../src/types.ts';
 import { ajouterJours, ecartJours, jourSemaine } from '../src/dates.ts';
 import { verifierHorizon } from '../src/edition.ts';
-import { deplacerReste, planifierHorizon, portionPour } from '../src/horizon.ts';
+import { ECART_MIN_RESTE_JOURS, deplacerReste, planifierHorizon, portionPour } from '../src/horizon.ts';
 import type { EntreeHorizon, PlanHorizon } from '../src/horizon.ts';
 import type { ContextePlan } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
@@ -86,7 +86,7 @@ describe('planifierHorizon', () => {
 });
 
 describe('planifierHorizon : mode incrémental (C2)', () => {
-  const [D1, D2, D3] = DATES.slice(1, 4) as [string, string, string];
+  const [D1, D2, D3, D4] = DATES.slice(1, 5) as [string, string, string, string];
   const X = recettesFixture().find((r) => r.id === 'plat-poulet-riz_complet-brocoli') as Recette;
   // Seul X se prête aux restes : les placements sont déterministes.
   const seuls = recettesFixture().map((r) => (r.id === X.id ? r : { ...r, portionsMax: 1 }));
@@ -102,10 +102,11 @@ describe('planifierHorizon : mode incrémental (C2)', () => {
     expect(verifierHorizon(r)).toEqual([]);
   });
 
-  it('nuit suivante : une cuisson conservée seule devient une préparation et place une portion sur le nouveau jour', () => {
-    const r = planifierHorizon(ctxX(), entree({ dates: [D1, D2], conserves: [xD1] }));
-    const portion = de(r, D2, 'dejeuner');
+  it('nuits suivantes : une cuisson conservée seule devient une préparation et place une portion au surlendemain', () => {
+    const r = planifierHorizon(ctxX(), entree({ dates: [D1, D2, D3], conserves: [xD1] }));
+    const portion = de(r, D3, 'dejeuner');
     expect(portion).toMatchObject({ origine: 'reste', recetteId: X.id, preparationId: idX });
+    expect(repas(r).filter((m) => m.date === D2 && m.preparationId === idX)).toEqual([]);
     expect(de(r, D1, 'diner')).toEqual({ ...xD1, preparationId: idX });
     expect(r.preparations).toEqual([
       { id: idX, recetteId: X.id, dateCuisson: D1, facteurs: [xD1.facteur, portion?.facteur], dateLimite: ajouterJours(D1, 3) },
@@ -125,11 +126,11 @@ describe('planifierHorizon : mode incrémental (C2)', () => {
     const prefs = { ...PREFS_TEST, restes: { ...PREFS_TEST.restes, portionsParCuisson: 3 } };
     const ctx = ctxX({ preferences: prefs });
     const cuisson = { ...xD1, preparationId: idX };
-    const p2 = construireRepas(ctx, X, 'dejeuner', D2, facteurPourCible(X, ING, 966), 'reste', idX);
+    const p2 = construireRepas(ctx, X, 'dejeuner', D3, facteurPourCible(X, ING, 966), 'reste', idX);
     const prep: Preparation = { id: idX, recetteId: X.id, dateCuisson: D1, facteurs: [cuisson.facteur, p2.facteur], dateLimite: ajouterJours(D1, 3) };
     const perimee: Preparation = { ...prep, id: 'perimee@2026-11-01', dateCuisson: '2026-11-01', dateLimite: '2026-11-04' };
-    const r = planifierHorizon(ctx, entree({ dates: [D1, D2, D3], conserves: [cuisson, p2], preparations: [prep, perimee, prep] }));
-    const p3 = de(r, D3, 'dejeuner');
+    const r = planifierHorizon(ctx, entree({ dates: [D1, D2, D3, D4], conserves: [cuisson, p2], preparations: [prep, perimee, prep] }));
+    const p3 = de(r, D4, 'dejeuner');
     expect(p3).toMatchObject({ origine: 'reste', preparationId: idX });
     expect(r.preparations).toEqual([{ ...prep, facteurs: [cuisson.facteur, p2.facteur, p3?.facteur] }]);
     expect(verifierHorizon(r)).toEqual([]);
@@ -138,15 +139,16 @@ describe('planifierHorizon : mode incrémental (C2)', () => {
   it('cuisson approvisionnée dont la portion tombe sur un jour recalculé : la portion (achetée) est replacée', () => {
     const cuisson = { ...xD1, preparationId: idX };
     const prep: Preparation = { id: idX, recetteId: X.id, dateCuisson: D1, facteurs: [cuisson.facteur, 1.4], dateLimite: ajouterJours(D1, 3) };
-    const r = planifierHorizon(ctxX(), entree({ dates: [D1, D2], conserves: [cuisson], preparations: [prep], joursApprovisionnes: new Set([D1]) }));
-    const portion = de(r, D2, 'dejeuner');
+    const dates = [D1, D2, D3];
+    const r = planifierHorizon(ctxX(), entree({ dates, conserves: [cuisson], preparations: [prep], joursApprovisionnes: new Set([D1]) }));
+    const portion = de(r, D3, 'dejeuner');
     expect(portion).toMatchObject({ origine: 'reste', recetteId: X.id, preparationId: idX });
     expect(r.preparations).toEqual([{ ...prep, facteurs: [cuisson.facteur, portion?.facteur] }]);
     expect(verifierHorizon(r)).toEqual([]);
-    // aucun créneau ne l'accepte : la préparation ne compte plus que la cuisson
-    const ajustementsParDate = { [D2]: { ...AJUSTEMENTS_VIDES, desactives: ['dejeuner' as const, 'diner' as const] } };
+    // aucun créneau ne l'accepte (le lendemain est exclu) : la préparation ne compte plus que la cuisson
+    const ajustementsParDate = { [D3]: { ...AJUSTEMENTS_VIDES, desactives: ['dejeuner' as const, 'diner' as const] } };
     const sans = planifierHorizon(ctxX(), entree({
-      dates: [D1, D2], conserves: [cuisson], preparations: [prep], joursApprovisionnes: new Set([D1]), ajustementsParDate,
+      dates, conserves: [cuisson], preparations: [prep], joursApprovisionnes: new Set([D1]), ajustementsParDate,
     }));
     expect(sans.preparations).toEqual([{ ...prep, facteurs: [cuisson.facteur] }]);
     expect(verifierHorizon(sans)).toEqual([]);
@@ -155,19 +157,19 @@ describe('planifierHorizon : mode incrémental (C2)', () => {
   it('M-c : portions achetées perdues signalées', () => {
     const cuisson = { ...xD1, preparationId: idX };
     const prep: Preparation = { id: idX, recetteId: X.id, dateCuisson: D1, facteurs: [cuisson.facteur, 1.4], dateLimite: ajouterJours(D1, 3) };
-    // aucun créneau principal le lendemain : la portion achetée ne trouve pas de place
-    const ajustementsParDate = { [D2]: { ...AJUSTEMENTS_VIDES, desactives: ['dejeuner' as const, 'diner' as const] } };
-    const base = entree({ dates: [D1, D2], conserves: [cuisson], preparations: [prep], ajustementsParDate });
+    // aucun créneau principal au surlendemain (le lendemain est exclu) : la portion achetée ne trouve pas de place
+    const ajustementsParDate = { [D3]: { ...AJUSTEMENTS_VIDES, desactives: ['dejeuner' as const, 'diner' as const] } };
+    const base = entree({ dates: [D1, D2, D3], conserves: [cuisson], preparations: [prep], ajustementsParDate });
     const perdue = [`portions_achetees_perdues:${idX}:1`];
     // lot engagé : cuisson sur un jour approvisionné, mangée, ou dans l'historique
     expect(planifierHorizon(ctxX(), { ...base, joursApprovisionnes: new Set([D1]) }).avertissements).toEqual(perdue);
     expect(planifierHorizon(ctxX(), { ...base, conserves: [{ ...cuisson, statut: 'mange' }] }).avertissements).toEqual(perdue);
-    const passee = planifierHorizon(ctxX(), { ...base, dates: [D2], historique: [cuisson], conserves: [] });
+    const passee = planifierHorizon(ctxX(), { ...base, dates: [D2, D3], historique: [cuisson], conserves: [] });
     expect(passee.avertissements).toEqual(perdue);
     // lot non engagé (cuisson prévue sur un jour à planifier) : rien n'était acheté
     expect(planifierHorizon(ctxX(), base).avertissements).toEqual([]);
     // horizon ordinaire
-    expect(planifierHorizon(ctxX(), entree({ dates: [D1, D2], conserves: [xD1] })).avertissements).toEqual([]);
+    expect(planifierHorizon(ctxX(), entree({ dates: [D1, D2, D3], conserves: [xD1] })).avertissements).toEqual([]);
   });
 
   it('un reste conservé dont la préparation est inconnue est écarté et son créneau replanifié', () => {
@@ -181,16 +183,17 @@ describe('planifierHorizon : mode incrémental (C2)', () => {
 
 describe('planifierHorizon : règles de placement', () => {
   it('place la portion sur un déjeuner emporté avant un créneau plus précoce', () => {
-    const trois = DATES.slice(0, 3);
+    // Cuisson du jour 0 : le jour 2 (surlendemain) a deux créneaux libres, mais le déjeuner emporté du jour 3 passe avant.
+    const quatre = DATES.slice(0, 4);
     const recettes = recettesFixture().map((r) => ({ ...r, transportable: true }));
-    const prefs = { ...PREFS_TEST, joursDejeunerEmporte: [jourSemaine(trois[2] as string)] };
-    const r = planifierHorizon(contexte({ recettes, preferences: prefs }), entree({ dates: trois }));
+    const prefs = { ...PREFS_TEST, joursDejeunerEmporte: [jourSemaine(quatre[3] as string)] };
+    const r = planifierHorizon(contexte({ recettes, preferences: prefs }), entree({ dates: quatre }));
     expect(verifierHorizon(r)).toEqual([]);
-    const premier = r.preparations.find((p) => p.dateCuisson === trois[0]);
+    const premier = r.preparations.find((p) => p.dateCuisson === quatre[0]);
     expect(premier).toBeDefined();
-    const m = repas(r).find((x) => x.date === trois[2] && x.creneau === 'dejeuner');
+    const m = repas(r).find((x) => x.date === quatre[3] && x.creneau === 'dejeuner');
     expect(m?.origine).toBe('reste');
-    expect(m?.preparationId).toBe(r.preparations.find((p) => p.dateCuisson === trois[0])?.id);
+    expect(m?.preparationId).toBe(premier?.id);
   });
 
   it('ne place aucune portion sur un créneau désactivé ou mangé ailleurs', () => {
@@ -219,12 +222,67 @@ describe('planifierHorizon : règles de placement', () => {
     const x = recettesFixture()[0] as Recette;
     const id = `${x.id}@2026-11-30`;
     const cuisson = construireRepas(contexte(), x, 'diner', '2026-11-30', 1, 'cuisine', id);
-    const reste = construireRepas(contexte(), x, 'dejeuner', DATES[0] as string, 1.2, 'reste', id);
+    const reste = construireRepas(contexte(), x, 'dejeuner', DATES[1] as string, 1.2, 'reste', id);
     const existante = { id, recetteId: x.id, dateCuisson: '2026-11-30', facteurs: [1, 1.2], dateLimite: '2026-12-03' };
     const r = planifierHorizon(contexte(), entree({ historique: [cuisson], conserves: [reste], preparations: [existante] }));
     expect(r.preparations).toContainEqual(existante);
     expect(repas(r)).toContainEqual(reste);
     expect(verifierHorizon(r, [cuisson])).toEqual([]);
+  });
+});
+
+describe('restes : jamais le lendemain de la cuisson', () => {
+  const X = recettesFixture().find((r) => r.id === 'plat-poulet-riz_complet-brocoli') as Recette;
+  const seuls = recettesFixture().map((r) => (r.id === X.id ? r : { ...r, portionsMax: 1 }));
+  const trois = { ...PREFS_TEST, restes: { ...PREFS_TEST.restes, portionsParCuisson: 3 } };
+  const [J10, J11, J12, J13] = ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+
+  it('ECART_MIN_RESTE_JOURS vaut 2 ; sur 14 jours, chaque portion vient au moins 2 jours après sa cuisson', () => {
+    expect(ECART_MIN_RESTE_JOURS).toBe(2);
+    const h = planifierHorizon(contexte({ preferences: trois }), entree());
+    const portions = repas(h).filter((m) => m.origine === 'reste');
+    expect(portions.length).toBeGreaterThan(0);
+    for (const m of portions) {
+      const p = h.preparations.find((x) => x.id === m.preparationId) as Preparation;
+      expect(ecartJours(p.dateCuisson, m.date), `${m.preparationId} ${m.date}`).toBeGreaterThanOrEqual(2);
+    }
+    expect(verifierHorizon(h)).toEqual([]);
+  });
+
+  it('cuisson le 10 : portions le 12 et le 13, jamais le 11', () => {
+    const ctx = contexte({ recettes: seuls, preferences: trois });
+    const cuisson = construireRepas(ctx, X, 'diner', J10, facteurPourCible(X, ING, 828), 'cuisine');
+    // cuisson conservée (mode nocturne) ou nouvelle cuisson : même règle
+    for (const conserves of [[cuisson], []]) {
+      const r = planifierHorizon(ctx, entree({ dates: [J10, J11, J12, J13], conserves }));
+      const lot = r.preparations.find((p) => p.recetteId === X.id && p.dateCuisson === J10);
+      if (conserves.length === 0 && !lot) continue; // X n'a pas été choisi le 10
+      expect(lot).toBeDefined();
+      const dates = repas(r).filter((m) => m.preparationId === lot?.id && m.origine === 'reste').map((m) => m.date);
+      expect(dates).not.toContain(J11);
+      expect(dates).toEqual([J12, J13]);
+      expect(verifierHorizon(r)).toEqual([]);
+    }
+  });
+
+  it('conservation de 1 jour (réglage ou recette) : aucun reste', () => {
+    const un = { ...PREFS_TEST, restes: { ...PREFS_TEST.restes, conservationMaxJours: 1 } };
+    const r = planifierHorizon(contexte({ preferences: un }), entree());
+    expect(r.preparations).toEqual([]);
+    expect(repas(r).some((m) => m.origine === 'reste')).toBe(false);
+    const courtes = recettesFixture().map((x) => ({ ...x, conservationJours: Math.min(x.conservationJours, 1) }));
+    const q = planifierHorizon(contexte({ recettes: courtes }), entree());
+    expect(q.preparations).toEqual([]);
+    expect(repas(q).some((m) => m.origine === 'reste')).toBe(false);
+  });
+
+  it('une préparation existante ne place pas de portion le lendemain de sa cuisson', () => {
+    const ctx = contexte({ recettes: seuls, preferences: trois });
+    const id = `${X.id}@${J10}`;
+    const cuisson = { ...construireRepas(ctx, X, 'diner', J10, facteurPourCible(X, ING, 828), 'cuisine'), preparationId: id };
+    const prep: Preparation = { id, recetteId: X.id, dateCuisson: J10, facteurs: [cuisson.facteur, 1.2, 1.2], dateLimite: J13 };
+    const r = planifierHorizon(ctx, entree({ dates: [J11, J12], historique: [cuisson], preparations: [prep] }));
+    expect(repas(r).filter((m) => m.preparationId === id).map((m) => m.date)).toEqual([J12]);
   });
 });
 
@@ -253,9 +311,9 @@ describe('portionPour : accompagnement (§4.12)', () => {
   });
 
   it('deux lots placent leurs portions le même jour : jamais deux fois le même accompagnement', () => {
-    // Cuissons conservées de D1 (poulet-riz à midi, bœuf-riz le soir) ; D2 sans petit-déjeuner : leurs portions sont
-    // courtes et, chacune seule, prendraient le pain.
-    const [D1, D2] = DATES.slice(1, 3) as [string, string];
+    // Cuissons conservées de D1 (poulet-riz à midi, bœuf-riz le soir) ; D2 (surlendemain) sans petit-déjeuner : leurs
+    // portions sont courtes et, chacune seule, prendraient le pain.
+    const [D1, , D2] = DATES.slice(1, 4) as [string, string, string];
     const fixture = (id: string): Recette => recettesFixture().find((x) => x.id === id) as Recette;
     const [A, B] = [fixture('plat-poulet-riz_complet-brocoli'), fixture('plat-boeuf-riz_complet-brocoli')];
     const ctxA = contexte({ accompagnements: CATALOGUE_ACCOMP.filter((a) => a.id !== 'skyr') });
@@ -265,8 +323,8 @@ describe('portionPour : accompagnement (§4.12)', () => {
       construireRepas(ctxA, A, 'dejeuner', D1, facteurPourCible(A, ING, cibleDe(D1, 'dejeuner')), 'cuisine'),
       construireRepas(ctxA, B, 'diner', D1, facteurPourCible(B, ING, cibleDe(D1, 'diner')), 'cuisine'),
     ];
-    const r = planifierHorizon(ctxA, entree({ dates: [D1, D2], conserves, ajustementsParDate: { [D2]: SANS_PDJ } }));
-    const jour2 = r.jours[1]?.repas ?? [];
+    const r = planifierHorizon(ctxA, entree({ dates: DATES.slice(1, 4), conserves, ajustementsParDate: { [D2]: SANS_PDJ } }));
+    const jour2 = r.jours[2]?.repas ?? [];
     expect(jour2.find((m) => m.creneau === 'dejeuner')).toMatchObject({ recetteId: A.id, origine: 'reste' });
     expect(jour2.find((m) => m.creneau === 'diner')).toMatchObject({ recetteId: B.id, origine: 'reste' });
     const ids = jour2.flatMap((m) => m.accompagnement?.id ?? []);
@@ -276,9 +334,9 @@ describe('portionPour : accompagnement (§4.12)', () => {
   });
 
   it('une nouvelle cuisson place sa portion sans reprendre l’accompagnement d’un repas déjà fixé ce jour-là', () => {
-    // Seul X (poulet-riz) peut être cuisiné le soir de D1 ; sa portion va au déjeuner de D2 (sans petit-déjeuner),
-    // dont le dîner conservé porte déjà le pain, que la portion seule prendrait.
-    const [D1, D2] = DATES.slice(1, 3) as [string, string];
+    // Seul X (poulet-riz) peut être cuisiné le soir de D1 ; sa portion va au déjeuner de D2 (surlendemain, sans
+    // petit-déjeuner), dont le dîner conservé porte déjà le pain, que la portion seule prendrait.
+    const [D1, , D2] = DATES.slice(1, 4) as [string, string, string];
     const fixture = (id: string): Recette => recettesFixture().find((x) => x.id === id) as Recette;
     const X = fixture('plat-poulet-riz_complet-brocoli');
     const Y = { ...fixture('plat-boeuf-riz_complet-brocoli'), portionsMax: 1 };
@@ -290,9 +348,9 @@ describe('portionPour : accompagnement (§4.12)', () => {
       construireRepas(ctxA, Y, 'dejeuner', D1, facteurPourCible(Y, ING, cibleDe(D1, 'dejeuner')), 'cuisine'),
       avecAccompagnement(ctxA, construireRepas(ctxA, Y, 'diner', D2, 1.5, 'cuisine'), pain, 2),
     ];
-    const r = planifierHorizon(ctxA, entree({ dates: [D1, D2], conserves, ajustementsParDate: { [D2]: SANS_PDJ } }));
+    const r = planifierHorizon(ctxA, entree({ dates: DATES.slice(1, 4), conserves, ajustementsParDate: { [D2]: SANS_PDJ } }));
     expect(r.jours[0]?.repas.find((m) => m.creneau === 'diner')).toMatchObject({ recetteId: X.id, origine: 'cuisine' });
-    const portion = r.jours[1]?.repas.find((m) => m.creneau === 'dejeuner');
+    const portion = r.jours[2]?.repas.find((m) => m.creneau === 'dejeuner');
     expect(portion).toMatchObject({ recetteId: X.id, origine: 'reste' });
     expect(portion?.accompagnement).toBeDefined();
     expect(portion?.accompagnement?.id).not.toBe('pain');
@@ -372,10 +430,10 @@ describe('deplacerReste', () => {
 
   it('retire la bonne portion quand plusieurs facteurs sont égaux', () => {
     const cuisine = m(r, D0, 'diner', 'cuisine', id0);
-    const p1 = { ...m(r, D1, 'dejeuner', 'reste', id0), facteur: cuisine.facteur + 0.1 };
-    const p2 = { ...m(r, D2, 'dejeuner', 'reste', id0), facteur: cuisine.facteur };
+    const p1 = { ...m(r, D2, 'dejeuner', 'reste', id0), facteur: cuisine.facteur + 0.1 };
+    const p2 = { ...m(r, D3, 'dejeuner', 'reste', id0), facteur: cuisine.facteur };
     const h = horizonDe([cuisine, p1, p2], prep0(D3, [cuisine.facteur, p1.facteur, p2.facteur]));
-    const res = deplacerReste(ctx, h, D2, 'dejeuner', new Set());
+    const res = deplacerReste(ctx, h, D3, 'dejeuner', new Set());
     expect(res.horizon.preparations[0]?.facteurs).toEqual([cuisine.facteur, p1.facteur]);
     expect(verifierHorizon(res.horizon)).toEqual([]);
   });
@@ -409,16 +467,16 @@ describe('deplacerReste', () => {
 
   it('portions antérieures hors horizon : leurs facteurs restent en tête et la préparation survit', () => {
     const cuisine = m(r, D0, 'diner', 'cuisine', id0);
-    const p1 = { ...m(r, D1, 'dejeuner', 'reste', id0), facteur: cuisine.facteur + 0.05 };
-    const p2 = m(r, D2, 'dejeuner', 'reste', id0);
-    const c3 = m(autre, D3, 'dejeuner', 'cuisine');
+    const p1 = { ...m(r, D2, 'dejeuner', 'reste', id0), facteur: cuisine.facteur + 0.05 };
+    const p2 = m(r, D3, 'dejeuner', 'reste', id0);
+    const c3 = m(autre, D3, 'diner', 'cuisine');
     const prep = prep0(D3, [cuisine.facteur, p1.facteur, p2.facteur]);
-    const res = deplacerReste(ctx, horizonDe([p2, c3], prep, [D2, D3]), D2, 'dejeuner', new Set());
-    const p3 = repas(res.horizon).find((x) => x.date === D3 && x.creneau === 'dejeuner') as RepasPlanifie;
+    const res = deplacerReste(ctx, horizonDe([p2, c3], prep, [D3]), D3, 'dejeuner', new Set());
+    const p3 = repas(res.horizon).find((x) => x.date === D3 && x.creneau === 'diner') as RepasPlanifie;
     expect(res.perdue).toBe(false);
     expect(res.horizon.preparations[0]?.facteurs).toEqual([cuisine.facteur, p1.facteur, p3.facteur]);
     expect(verifierHorizon(res.horizon, [cuisine, p1])).toEqual([]);
-    const perdue = deplacerReste(ctx, horizonDe([p2], prep, [D2]), D2, 'dejeuner', new Set());
+    const perdue = deplacerReste(ctx, horizonDe([p2], prep, [D3]), D3, 'dejeuner', new Set());
     expect(perdue.perdue).toBe(true);
     expect(perdue.horizon.preparations).toEqual([{ ...prep, facteurs: [cuisine.facteur, p1.facteur] }]);
     expect(verifierHorizon(perdue.horizon, [cuisine, p1])).toEqual([]);
@@ -450,6 +508,23 @@ describe('deplacerReste', () => {
     expect(portion.accompagnement?.id).not.toBe(pris);
     expect(Math.abs(portion.nutriments.kcal - 1242)).toBeLessThanOrEqual(0.1 * 1242);
     expect(verifierHorizon(res.horizon)).toEqual([]);
+  });
+
+  it('ne déplace jamais une portion au lendemain de la cuisson', () => {
+    // Portion héritée au lendemain (D1) : le dîner de D1 est encore à J+1, le déjeuner de D2 convient.
+    const cuisine = m(r, D0, 'diner', 'cuisine', id0);
+    const p1 = m(r, D1, 'dejeuner', 'reste', id0);
+    const diner1 = m(autre, D1, 'diner', 'cuisine');
+    const dejeuner2 = m(autre, D2, 'dejeuner', 'cuisine');
+    const h = horizonDe([cuisine, p1, diner1, dejeuner2], prep0(D3, [cuisine.facteur, p1.facteur]));
+    const res = deplacerReste(ctx, h, D1, 'dejeuner', new Set());
+    expect(res.perdue).toBe(false);
+    expect(repas(res.horizon).find((x) => x.date === D1 && x.creneau === 'diner')).toEqual(diner1);
+    expect(repas(res.horizon).find((x) => x.date === D2 && x.creneau === 'dejeuner')).toMatchObject({ origine: 'reste', preparationId: id0 });
+    expect(verifierHorizon(res.horizon)).toEqual([]);
+    // seul le dîner de D1 reste : la portion est perdue
+    const seul = deplacerReste(ctx, horizonDe([cuisine, p1, diner1], prep0(D3, [cuisine.facteur, p1.facteur])), D1, 'dejeuner', new Set());
+    expect(seul.perdue).toBe(true);
   });
 
   it('lève une erreur pour un repas qui n’est pas un reste', () => {

@@ -1,6 +1,6 @@
 import { accompagnementsDe, choisirAccompagnements, interditsDuJour } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
-import { ajouterJours, jourSemaine } from './dates.ts';
+import { ajouterJours, ecartJours, jourSemaine } from './dates.ts';
 import { construireRepas, planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
 import { facteurPourCible } from './nutrition.ts';
@@ -20,6 +20,8 @@ export interface EntreeHorizon {
 /** `avertissements` : ceux de planifierHorizon, qui les renvoie toujours (voir sa JSDoc). */
 export interface PlanHorizon { jours: PlanJour[]; preparations: Preparation[]; avertissements?: string[] }
 
+/** Écart minimal, en jours, entre une cuisson et ses restes : jamais le lendemain, au plus tôt le surlendemain. */
+export const ECART_MIN_RESTE_JOURS = 2;
 const TOLERANCE_PORTION = 0.1;
 const BUDGET_PORTION = 1.1;
 const rang = (c: Creneau): number => CRENEAUX.indexOf(c);
@@ -51,15 +53,19 @@ export function portionPour(
   return Math.abs(m.nutriments.kcal - cible) <= TOLERANCE_PORTION * cible && m.coutEur <= plafond ? m : undefined;
 }
 
-/** Portions par cuisson (cuisson comprise) et fenêtre de conservation de `r`, ou undefined s'il n'y a pas de restes. */
+/**
+ * Portions par cuisson (cuisson comprise) et fenêtre de conservation de `r`, ou undefined s'il n'y a pas de restes :
+ * restes désactivés, recette d'une seule portion, ou fenêtre plus courte que ECART_MIN_RESTE_JOURS.
+ */
 export function reglesRestes(ctx: ContextePlan, r: Recette): { portions: number; fenetre: number } | undefined {
   const p = ctx.preferences.restes;
-  if (!p.actif || r.portionsMax < 2) return undefined;
-  return {
-    portions: Math.min(p.portionsParCuisson, r.portionsMax),
-    fenetre: Math.min(r.conservationJours, p.conservationMaxJours),
-  };
+  const fenetre = Math.min(r.conservationJours, p.conservationMaxJours);
+  if (!p.actif || r.portionsMax < 2 || fenetre < ECART_MIN_RESTE_JOURS) return undefined;
+  return { portions: Math.min(p.portionsParCuisson, r.portionsMax), fenetre };
 }
+
+/** Vrai si une portion d'une cuisson du jour `cuisson` peut être mangée le jour `d` (au plus tôt J + 2). */
+export const resteAutorise = (cuisson: string, d: string): boolean => ecartJours(cuisson, d) >= ECART_MIN_RESTE_JOURS;
 
 /** Identifiant de préparation libre : `base`, sinon `base#2`, `base#3`… */
 export function idPreparation(base: string, pris: ReadonlySet<string>): string {
@@ -93,6 +99,8 @@ interface Lot {
  *   moins de min(portionsParCuisson, portionsMax) portions (une cuisson seule devient une préparation), ou une
  *   préparation gardée dont des portions achetées ne sont plus dans les conserves (jour recalculé).
  * - Chaque nouvelle cuisson place ses portions sur les jours suivants, déjeuners emportés d'abord.
+ * - Une portion n'est jamais placée le lendemain de sa cuisson : au plus tôt à J + ECART_MIN_RESTE_JOURS, toujours
+ *   dans la fenêtre de conservation.
  * Préparations renvoyées : celles d'entrée encore portées par une cuisson des conserves ou de l'historique, facteurs
  * recalculés sur leurs portions présentes, puis les nouvelles, aux identifiants uniques. Un reste conservé dont la
  * préparation n'est pas gardée est écarté et son créneau replanifié, sauf sur un jour approvisionné ou s'il n'est plus
@@ -196,7 +204,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
 
   /** Place une portion du lot sur `d` si la cuisson précède `d`, qu'il reste de la place et un créneau principal libre. */
   function prolonger(lot: Lot, d: string, aj: AjustementsJour): void {
-    if (lot.cuisson.date >= d || d > lot.limite || 1 + lot.portions.length >= lot.capacite) return;
+    if (!resteAutorise(lot.cuisson.date, d) || d > lot.limite || 1 + lot.portions.length >= lot.capacite) return;
     if (lot.portions.some((p) => p.date === d)) return;
     const id = lot.id ?? idPreparation(`${lot.recette.id}@${lot.cuisson.date}`, pris);
     for (const c of CRENEAUX_PRINCIPAUX) {
@@ -222,7 +230,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     const emporte = ({ d, c }: { d: string; c: Creneau }): boolean =>
       c === 'dejeuner' && ctx.preferences.joursDejeunerEmporte.includes(jourSemaine(d));
     const candidats = e.dates
-      .filter((d) => d > date && d <= limite && aPlanifier.has(d))
+      .filter((d) => resteAutorise(date, d) && d <= limite && aPlanifier.has(d))
       .flatMap((d) => CRENEAUX_PRINCIPAUX.map((c) => ({ d, c })))
       .sort((a, b) => Number(!emporte(a)) - Number(!emporte(b)) || a.d.localeCompare(b.d) || rang(a.c) - rang(b.c));
     const portions: RepasPlanifie[] = [];
@@ -244,7 +252,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
 
 /**
  * « Autre chose » sur une portion (§4.11) : la portion passe sur le prochain repas cuisiné libre (hors
- * préparation) situé après elle dans ]dateCuisson, dateLimite], sur une date non approvisionnée et sans autre
+ * préparation) situé après elle dans [dateCuisson + ECART_MIN_RESTE_JOURS, dateLimite], sur une date non approvisionnée et sans autre
  * portion de la même préparation ; ce repas est remplacé (portionPour : un accompagnement éventuel n'est pris à aucun
  * autre repas du jour cible). Sinon la portion est retirée (perdue) ; si c'était
  * la dernière et que la cuisson est dans `h`, la préparation disparaît et le repas cuisiné perd son preparationId.
@@ -268,7 +276,7 @@ export function deplacerReste(
   const absentes = Math.max(0, prep.facteurs.length - 2 - autres.filter((m) => m.origine === 'reste').length);
   const cible = tous
     .filter((m) => (m.date > date || (m.date === date && rang(m.creneau) > rang(creneau)))
-      && m.date > prep.dateCuisson && m.date <= prep.dateLimite && !joursApprovisionnes.has(m.date)
+      && resteAutorise(prep.dateCuisson, m.date) && m.date <= prep.dateLimite && !joursApprovisionnes.has(m.date)
       && CRENEAUX_PRINCIPAUX.includes(m.creneau) && m.origine === 'cuisine' && m.preparationId === undefined
       && m.statut === 'prevu' && !autres.some((x) => x.date === m.date))
     .sort(chronologique)
