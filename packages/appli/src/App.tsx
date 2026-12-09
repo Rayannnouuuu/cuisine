@@ -5,7 +5,7 @@ import { lireAffichageDuProfil, lireAffichageEnCache } from './affichageProfil.t
 import type { AffichageProfil } from './affichageProfil.ts';
 import { planGarde } from './affichage.ts';
 import { appelerCuisine, ErreurApi } from './api.ts';
-import { ecrireDernierEtat, lireDernierEtat, oublierDernierEtat, useVidageFile } from './cache.ts';
+import { ecrireDernierEtat, envoyerCoche, lireDernierEtat, oublierDernierEtat, useVidageFile, viderFileCoches } from './cache.ts';
 import type { ReponsePlan } from './api.ts';
 import { BandeauHorsLigne } from './composants/BandeauHorsLigne.tsx';
 import { Navigation } from './composants/Navigation.tsx';
@@ -77,7 +77,7 @@ export const RAFRAICHIR_APRES_MS = 15 * 60_000;
  * Après connexion : `assurer`, puis le premier lancement (409 profil_absent) ou l'écran du jour (200).
  * Le dernier plan reçu est gardé sur le téléphone (`dernierEtat`) : à l'ouverture il s'affiche aussitôt, puis `assurer`
  * le remplace. Sans réseau ou sans serveur, il reste affiché (jamais d'écran vide s'il existe) avec la date où il a été
- * gardé, et il est redemandé au retour du réseau.
+ * gardé, et il est redemandé au retour du réseau, puis dès que la session est rafraîchie.
  */
 function EspaceConnecte() {
   const [etape, setEtape] = useState<Etape>({ nom: 'chargement' });
@@ -87,8 +87,15 @@ function EspaceConnecte() {
   const monte = useRef(true);
   /** Avance à chaque plan reçu et à chaque `charger` : une réponse plus ancienne qu'un plan reçu depuis est ignorée. */
   const generation = useRef(0);
-  /** Dernier plan reçu ou dernière demande (ms) : sert au rafraîchissement au retour au premier plan. */
-  const derniereMaj = useRef(Date.now());
+  /**
+   * Dernier plan reçu du serveur (ms) ; 0 tant qu'aucun ne l'a été depuis l'ouverture (un plan gardé ne compte pas).
+   * Sert au rafraîchissement au retour au premier plan. Un essai raté ne le change pas.
+   */
+  const derniereMaj = useRef(0);
+  /** Génération du `charger` en cours ; 0 si aucun. */
+  const enVol = useRef(0);
+  /** Un événement (réseau, session) est arrivé pendant un `charger` : il sera relancé une fois s'il échoue hors ligne. */
+  const aRelancer = useRef(false);
 
   /** Un plan reçu du serveur (`assurer` ou une action) : affiché, puis gardé pour la prochaine ouverture. */
   const recevoir = useCallback((plan: ReponsePlan) => {
@@ -98,10 +105,12 @@ function EspaceConnecte() {
     void ecrireDernierEtat(plan);
   }, []);
 
-  const charger = useCallback(async () => {
+  const charger = useCallback(async (): Promise<void> => {
     const moi = ++generation.current;
-    derniereMaj.current = Date.now();
+    enVol.current = moi;
+    aRelancer.current = false;
     const courant = () => monte.current && generation.current === moi;
+    let echecHorsLigne = false;
     setEtape((e) => (e.nom === 'pret' ? e : { nom: 'chargement' }));
     // Le plan gardé s'affiche aussitôt (ouverture rapide, sans réseau comprise) ; la réponse du serveur le remplace.
     const garde = lireDernierEtat();
@@ -120,14 +129,28 @@ function EspaceConnecte() {
       }
       if (e instanceof ErreurApi && e.statut === 401) return; // SIGNED_OUT : App affiche la connexion
       const erreur = e instanceof ErreurApi ? e : new ErreurApi(0, 'inconnue');
+      echecHorsLigne = erreur.code === 'hors_ligne';
       const d = await garde;
       if (!courant()) return;
       // Un plan gardé reste affiché (celui déjà à l'écran s'il y en a un), avec une phrase qui dit d'où il vient.
       setEtape((avant) => (d
-        ? { nom: 'pret', plan: avant.nom === 'pret' ? avant.plan : d.plan, garde: { le: d.le, horsLigne: erreur.code === 'hors_ligne' } }
+        ? { nom: 'pret', plan: avant.nom === 'pret' ? avant.plan : d.plan, garde: { le: d.le, horsLigne: echecHorsLigne } }
         : { nom: 'erreur', erreur }));
+    } finally {
+      if (enVol.current === moi) {
+        enVol.current = 0;
+        // Réseau ou session revenus pendant cet essai, qui a échoué hors ligne : un seul nouvel essai.
+        if (echecHorsLigne && aRelancer.current && courant()) void charger();
+        aRelancer.current = false;
+      }
     }
   }, [recevoir]);
+
+  /** Redemande le plan ; pendant un `charger` en cours, attend son issue (jamais deux appels à la fois). */
+  const relancer = useCallback(() => {
+    if (enVol.current !== 0) aRelancer.current = true;
+    else void charger();
+  }, [charger]);
 
   useEffect(() => {
     monte.current = true;
@@ -142,21 +165,43 @@ function EspaceConnecte() {
   const aRecharger = (etape.nom === 'erreur' && etape.erreur.code === 'hors_ligne') || (etape.nom === 'pret' && etape.garde?.horsLigne === true);
   useEffect(() => {
     if (!aRecharger) return;
-    const surRetour = () => void charger();
-    window.addEventListener('online', surRetour);
-    return () => window.removeEventListener('online', surRetour);
-  }, [aRecharger, charger]);
+    window.addEventListener('online', relancer);
+    return () => window.removeEventListener('online', relancer);
+  }, [aRecharger, relancer]);
+
+  // Session rafraîchie (TOKEN_REFRESHED) ou confirmée au retour au premier plan (SIGNED_IN) : le réseau et la session
+  // sont revenus. Au retour du réseau, `charger` a pu échouer aussitôt : supabase-js garde 60 s l'échec d'un
+  // rafraîchissement, sans requête. Le plan gardé hors ligne est donc redemandé à cet événement, et la file des coches
+  // vidée. Une relance par événement, jamais de boucle ; le rappel reste synchrone et sans appel à Supabase
+  // (recommandation de la bibliothèque) : la suite part juste après.
+  const enAttente = useRef(aRecharger);
+  useEffect(() => { enAttente.current = aRecharger; }, [aRecharger]);
+  useEffect(() => {
+    let minuterie: ReturnType<typeof setTimeout> | undefined;
+    const { data } = supabase.auth.onAuthStateChange((evenement) => {
+      if (evenement !== 'TOKEN_REFRESHED' && evenement !== 'SIGNED_IN') return;
+      clearTimeout(minuterie);
+      minuterie = setTimeout(() => {
+        void viderFileCoches(envoyerCoche);
+        if (enAttente.current) relancer();
+      }, 0);
+    });
+    return () => {
+      clearTimeout(minuterie);
+      data.subscription.unsubscribe();
+    };
+  }, [relancer]);
 
   // Retour au premier plan : un plan de plus de RAFRAICHIR_APRES_MS est redemandé (le plan affiché reste en attendant).
   const pret = etape.nom === 'pret';
   useEffect(() => {
     if (!pret) return;
     const surVisibilite = () => {
-      if (document.visibilityState !== 'hidden' && Date.now() - derniereMaj.current >= RAFRAICHIR_APRES_MS) void charger();
+      if (document.visibilityState !== 'hidden' && Date.now() - derniereMaj.current >= RAFRAICHIR_APRES_MS) relancer();
     };
     document.addEventListener('visibilitychange', surVisibilite);
     return () => document.removeEventListener('visibilitychange', surVisibilite);
-  }, [pret, charger]);
+  }, [pret, relancer]);
 
   // Heures des repas, déjeuners emportés et répartition : relus à chaque nouveau plan (les réglages ont pu changer),
   // jamais avant le plan et sans le bloquer. Le cache sert tout de suite (hors ligne compris) ; la lecture du profil

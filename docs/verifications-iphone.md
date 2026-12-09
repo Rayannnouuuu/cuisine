@@ -58,6 +58,7 @@ Préparation : ouvrir l'appli avec du réseau, consulter le jour, une fiche rece
   - Les coches restent après avoir fermé puis rouvert l'appli, toujours en mode avion.
 - [ ] **Quitter le mode avion.**
   - La bannière disparaît, puis le plan se met à jour.
+  - Si l'appli était ouverte depuis plus de 30 s avec un jeton expiré (le matin), la mise à jour peut attendre jusqu'à environ 1 min 30 : le temps que la session soit rafraîchie. Elle se fait sans toucher l'écran.
   - Les coches sont envoyées : elles sont toujours là sur un autre appareil, ou après s'être déconnecté puis reconnecté.
 
 ## 4. Mode sombre

@@ -54,6 +54,7 @@ export interface Page extends Cherchable {
   screenshot(o: { path: string; fullPage?: boolean }): Promise<unknown>;
   on(evenement: 'console', f: (m: MessageConsole) => void): void;
   on(evenement: 'pageerror', f: (e: Error) => void): void;
+  on(evenement: 'request', f: (r: Requete) => void): void;
 }
 
 export interface SessionCdp {
@@ -75,7 +76,8 @@ export interface Contexte {
   setOffline(horsLigne: boolean): Promise<void>;
   grantPermissions(permissions: string[], o?: { origin?: string }): Promise<void>;
   newCDPSession(page: Page): Promise<SessionCdp>;
-  clock: { setFixedTime(t: Date): Promise<void> };
+  /** `setFixedTime` installe l'horloge de Playwright : `Date` figée, minuteries au rythme réel, que `fastForward` avance. */
+  clock: { setFixedTime(t: Date): Promise<void>; fastForward(ms: number): Promise<void> };
   close(): Promise<void>;
 }
 

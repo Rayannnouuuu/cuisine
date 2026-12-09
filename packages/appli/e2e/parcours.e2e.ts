@@ -408,6 +408,43 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await capture('8-matin-hors-ligne-jeton-expire');
   });
 
+  it('9. retour du réseau avec ce jeton expiré : dès que supabase-js rafraîchit la session, le plan est redemandé', async () => {
+    // Sans réseau, supabase-js réessaie de rafraîchir la session (30 s au plus), puis garde l'échec 60 s pour ce jeton
+    // de rafraîchissement : pendant ce temps, getSession() renvoie cet échec sans requête. L'horloge de la page est
+    // figée : on l'avance pour clore les réessais, puis pour passer ces 60 s, et `fastForward` déclenche les minuteries.
+    const tentatives: number[] = [];
+    page.on('request', (r) => { if (r.url().includes('/auth/v1/token')) tentatives.push(Date.now()); });
+    const t = (s: number) => new Date(MAINTENANT.getTime() + s * 1000);
+    try {
+      await contexte.clock.setFixedTime(t(40));
+      await contexte.clock.fastForward(30_000); // fin de la pause en cours : dernier essai, puis abandon
+      await attendreQue(() => tentatives.length > 0 && Date.now() - (tentatives.at(-1) ?? 0) > 1_000, 'fin des réessais de rafraîchissement');
+      const actions = serveur.actions.length;
+      const essais = tentatives.length;
+
+      // Retour du réseau : `online` relance le chargement, qui échoue aussitôt (échec gardé, aucune requête).
+      await horsLigne(false);
+      await page.getByText('Hors ligne', { exact: true }).waitFor({ state: 'hidden' });
+      await new Promise((r) => setTimeout(r, 500));
+      expect(tentatives.length, 'aucun rafraîchissement pendant les 60 s').toBe(essais);
+      expect(serveur.actions.length, 'aucun appel sans session valide').toBe(actions);
+      expect(await page.getByText(/Plan enregistré sur ton téléphone/).count()).toBe(1);
+
+      // Les 60 s passées, supabase-js rafraîchit la session à son tour suivant (toutes les 30 s) : TOKEN_REFRESHED.
+      await contexte.clock.setFixedTime(t(120));
+      await contexte.clock.fastForward(30_000);
+      await attendreQue(() => tentatives.length > essais, 'rafraîchissement de la session par supabase-js');
+      await attendreQue(() => serveur.actions.length > actions, 'plan redemandé après le rafraîchissement de la session');
+      expect(tentatives.length, 'un seul rafraîchissement').toBe(essais + 1);
+      expect(serveur.actions.slice(actions)).toEqual(['assurer:200']);
+      await page.getByText(/Plan enregistré sur ton téléphone/).waitFor({ state: 'hidden' });
+      await moduleRepas(dinerApres).waitFor();
+      await capture('9-retour-du-reseau');
+    } finally {
+      await horsLigne(false);
+    }
+  });
+
   it('10. aucune erreur dans la page (CSP comprise), aucune requête inattendue vers Supabase', () => {
     expect(erreursPage).toEqual([]);
     expect(serveur.anomalies).toEqual([]);

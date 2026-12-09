@@ -1,5 +1,5 @@
-import type { Session, Subscription } from '@supabase/supabase-js';
-import { act, render, screen } from '@testing-library/react';
+import type { AuthChangeEvent, Session, Subscription } from '@supabase/supabase-js';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { del, get, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,6 +47,10 @@ const PLAN_GARDE: ReponsePlan = { jours: [jour(repas('chili'))], avertissements:
 const PLAN_FRAIS: ReponsePlan = { jours: [jour(repas('soupe'))], avertissements: [], achatsEnPlus: [] };
 const ENREGISTRE_LE = new Date(2026, 11, 8, 7, 31).getTime();
 
+/** Abonnés à onAuthStateChange (App, puis l'espace connecté) : un événement est remis à chacun, comme supabase-js. */
+const abonnes = new Set<(e: AuthChangeEvent, s: Session | null) => void>();
+const emettre = (e: AuthChangeEvent): void => { for (const rappel of [...abonnes]) void rappel(e, { access_token: 'B' } as Session); };
+
 /** IndexedDB simulé : un dictionnaire en mémoire (le vrai cache.ts s'en sert). */
 let magasin: Map<string, unknown>;
 let u: ReturnType<typeof userEvent.setup>;
@@ -59,7 +63,11 @@ beforeEach(() => {
   vi.mocked(set).mockImplementation(async (k, v) => void magasin.set(String(k), structuredClone(v)));
   vi.mocked(del).mockImplementation(async (k) => void magasin.delete(String(k)));
   auth.getSession.mockResolvedValue({ data: { session: { access_token: 'A' } as Session }, error: null });
-  auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: vi.fn() } as unknown as Subscription } }));
+  abonnes.clear();
+  auth.onAuthStateChange.mockImplementation((rappel) => {
+    abonnes.add(rappel);
+    return { data: { subscription: { unsubscribe: vi.fn(() => { abonnes.delete(rappel); }) } as unknown as Subscription } };
+  });
   vi.mocked(supabase.from).mockReturnValue({
     select: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { message: 'hors ligne' } }) }),
   } as unknown as ReturnType<typeof supabase.from>);
@@ -161,6 +169,86 @@ describe('App : dernier état et hors connexion (Review Focus 1)', () => {
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(appeler).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['TOKEN_REFRESHED', 'SIGNED_IN'] as const)(
+    'retour du réseau raté (échec de rafraîchissement gardé par supabase-js), puis %s : le plan est redemandé, la phrase disparaît',
+    async (evenement) => {
+      garder(PLAN_GARDE);
+      const enLigne = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      appeler
+        .mockRejectedValueOnce(new ErreurApi(0, 'hors_ligne')) // ouverture sans réseau
+        .mockRejectedValueOnce(new ErreurApi(0, 'hors_ligne')) // retour du réseau : supabase-js renvoie l'échec gardé 60 s
+        .mockResolvedValueOnce(PLAN_FRAIS);
+      render(<App />);
+      expect(await screen.findByText(/Plan enregistré sur ton téléphone/)).toBeInTheDocument();
+      enLigne.mockReturnValue(true);
+      await act(async () => { window.dispatchEvent(new Event('online')); });
+      expect(appeler).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(/Plan enregistré sur ton téléphone/)).toBeInTheDocument();
+      act(() => emettre(evenement));
+      expect(await module(/Soupe de lentilles/)).toBeInTheDocument();
+      expect(screen.queryByText(/Plan enregistré/)).not.toBeInTheDocument();
+      expect(appeler).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it('session rafraîchie alors que le plan est à jour : rien n\'est redemandé (pas de boucle)', async () => {
+    appeler.mockResolvedValue(PLAN_GARDE);
+    render(<App />);
+    expect(await module(/Chili de boeuf/)).toBeInTheDocument();
+    act(() => { emettre('TOKEN_REFRESHED'); emettre('SIGNED_IN'); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    act(() => emettre('TOKEN_REFRESHED'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(appeler).toHaveBeenCalledTimes(1);
+  });
+
+  it('session rafraîchie pendant un chargement en cours : pas de second appel ; s\'il échoue hors ligne, une seule relance', async () => {
+    garder(PLAN_GARDE);
+    const enLigne = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    let echouer: (e: unknown) => void = () => {};
+    appeler
+      .mockRejectedValueOnce(new ErreurApi(0, 'hors_ligne'))
+      .mockImplementationOnce(() => new Promise((_, ko) => { echouer = ko; }))
+      .mockResolvedValueOnce(PLAN_FRAIS);
+    render(<App />);
+    expect(await screen.findByText(/Plan enregistré sur ton téléphone/)).toBeInTheDocument();
+    enLigne.mockReturnValue(true);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    expect(appeler).toHaveBeenCalledTimes(2);
+    act(() => { emettre('TOKEN_REFRESHED'); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(appeler).toHaveBeenCalledTimes(2); // le chargement en cours prendra la nouvelle session
+    await act(async () => { echouer(new ErreurApi(0, 'hors_ligne')); });
+    expect(await module(/Soupe de lentilles/)).toBeInTheDocument();
+    expect(appeler).toHaveBeenCalledTimes(3);
+    act(() => emettre('TOKEN_REFRESHED'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(appeler).toHaveBeenCalledTimes(3);
+  });
+
+  it('démontage : les abonnements à la session sont retirés', async () => {
+    appeler.mockResolvedValue(PLAN_GARDE);
+    const vue = render(<App />);
+    expect(await module(/Chili de boeuf/)).toBeInTheDocument();
+    expect(abonnes.size).toBeGreaterThanOrEqual(2); // App et l'espace connecté
+    vue.unmount();
+    expect(abonnes.size).toBe(0);
+  });
+
+  it('un essai raté ne repousse pas le rafraîchissement au retour au premier plan (seul un plan reçu le fait)', async () => {
+    appeler.mockResolvedValueOnce(PLAN_GARDE).mockRejectedValueOnce(new ErreurApi(0, 'hors_ligne')).mockResolvedValueOnce(PLAN_FRAIS);
+    render(<App />);
+    expect(await module(/Chili de boeuf/)).toBeInTheDocument();
+    vi.setSystemTime(new Date(2026, 11, 8, 9, 16));
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    await waitFor(() => expect(appeler).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/Plan enregistré sur ton téléphone le mardi 8 décembre à 9 h\./)).toBeInTheDocument();
+    vi.setSystemTime(new Date(2026, 11, 8, 9, 17));
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(await module(/Soupe de lentilles/)).toBeInTheDocument();
+    expect(appeler).toHaveBeenCalledTimes(3);
   });
 
   it('retour au premier plan plus de 15 min après le dernier plan (iOS rouvre l\'appli sans la relancer) : assurer est relancé', async () => {
