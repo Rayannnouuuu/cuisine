@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  AJUSTEMENTS_VIDES, GOUT_VIDE, besoinCalorique, chargerIngredients, ciblesRepas,
+  AJUSTEMENTS_VIDES, CRENEAUX_PRINCIPAUX, GOUT_VIDE, VARIETE_PETITS_JOURS, besoinCalorique, chargerIngredients, ciblesRepas,
   creerRng, ecartJours, famillesExclues, ajouterJours, grammes, listeCourses, objectifsJour,
   planifierHorizon, planifierJour, regenererJour, regenererJourDansHorizon, remplacerDansHorizon, remplacerRepas,
   validerIngredient, validerRecette, verifierHorizon,
@@ -116,12 +116,15 @@ describe.each(CAS)('profil $nom : 30 jours sur les vraies données', (c) => {
   it('critère 5 : variété sur les 14 premiers jours', () => {
     const jours = h.jours.slice(0, 14);
     const derniere = new Map<string, string>();
+    // Petit-déjeuner et collation : VARIETE_PETITS_JOURS (3 jours) ; déjeuner et dîner : varieteJours (7 jours).
+    const seuil = (m: RepasPlanifie): number => (CRENEAUX_PRINCIPAUX.includes(m.creneau)
+      ? c.preferences.varieteJours : Math.min(VARIETE_PETITS_JOURS, c.preferences.varieteJours));
     for (const j of jours) {
       if (j.relachements.includes('variete')) { for (const m of j.repas) if (m.origine === 'cuisine') derniere.set(m.recetteId, j.date); continue; }
       for (const m of j.repas) {
         if (m.origine !== 'cuisine') continue;
         const prec = derniere.get(m.recetteId);
-        if (prec !== undefined) expect(ecartJours(prec, j.date), `${m.recetteId} ${prec} → ${j.date}`).toBeGreaterThanOrEqual(7);
+        if (prec !== undefined) expect(ecartJours(prec, j.date), `${m.recetteId} ${prec} → ${j.date}`).toBeGreaterThanOrEqual(seuil(m));
         derniere.set(m.recetteId, j.date);
       }
     }
@@ -133,6 +136,15 @@ describe.each(CAS)('profil $nom : 30 jours sur les vraies données', (c) => {
       const pa = (parId.get(a.m.recetteId) as Recette).proteinePrincipale;
       const pb = (parId.get(b.m.recetteId) as Recette).proteinePrincipale;
       expect(pa === pb, `${a.m.date} ${a.m.creneau} → ${b.m.date} ${b.m.creneau} : ${pa}`).toBe(false);
+    }
+  });
+
+  it('plancher de variété : jamais le même plat cuisiné deux jours de suite, même variété relâchée', () => {
+    for (let i = 1; i < h.jours.length; i++) {
+      const hier = new Set((h.jours[i - 1]?.repas ?? []).filter((m) => m.origine === 'cuisine').map((m) => m.recetteId));
+      for (const m of h.jours[i]?.repas ?? []) {
+        if (m.origine === 'cuisine') expect(hier.has(m.recetteId), `${m.date} ${m.recetteId}`).toBe(false);
+      }
     }
   });
 

@@ -132,11 +132,14 @@ describe('planifierJour', () => {
   });
 
   it('Review Focus 4 : sans matériel, aucune_recette pour les plats, les autres créneaux restent planifiés', () => {
+    // Plats impossibles : écartés d'emblée, le petit-déjeuner et la collation sont planifiés sans relâchement. Leur
+    // donner la part des plats (1242 kcal au petit-déjeuner) les rendrait impossibles : ils gardent leurs cibles.
     const p = planifierJour(contexte({ preferences: { ...PREFS_TEST, materiel: [] } }), entree());
-    expect(p.avertissements).toContain('aucune_recette:dejeuner');
-    expect(p.avertissements).toContain('aucune_recette:diner');
     expect(p.repas.map((m) => m.creneau)).toEqual(['petit_dejeuner', 'collation']);
-    expect(p.relachements).toEqual(['variete', 'budget', 'calories']);
+    expect(p.relachements).toEqual([]);
+    expect(p.cibles).toMatchObject({ cibles: { petit_dejeuner: CIBLES.petit_dejeuner, collation: CIBLES.collation }, modifie: true });
+    const allege = Math.round(2760 - totalKcal(p));
+    expect(p.avertissements).toEqual(['aucune_recette:dejeuner', 'aucune_recette:diner', `journee_allegee:${allege}`]);
   });
 
   it('un reste imposé au déjeuner n’est pas remplacé ; seuls les 3 autres créneaux sont planifiés, la journée reste à ±5 %', () => {
@@ -269,6 +272,79 @@ describe('planifierJour', () => {
       ctx(), construireRepas(ctx(), r, 'dejeuner', DATE, facteurPourCible(r, ING, 1242), 'cuisine'), 1242, 5 * 1.25,
     ).length > 0);
     expect(courts.length).toBeGreaterThan(100);
+  });
+});
+
+describe('planifierJour : plancher de variété (jamais le même plat deux jours de suite)', () => {
+  const VEILLE = '2026-11-30';
+  const sansCollation = recettesFixture().filter((r) => !r.creneaux.includes('collation'));
+  const colA = fixe('col-a', 'collation', CIBLES.collation);
+  const colB = fixe('col-b', 'collation', CIBLES.collation);
+  const cuisine = (r: Recette, date: string): RepasPlanifie => construireRepas(contexte(), r, 'collation', date, 1, 'cuisine');
+  const collation = (p: PlanJour) => p.repas.find((m) => m.creneau === 'collation');
+
+  it('variété relâchée : la collation de la veille est écartée au profit d’une autre', () => {
+    // col-a hier, col-b avant-hier : la règle des 3 jours bloque les deux, la variété est relâchée.
+    const historique = [cuisine(colB, '2026-11-29'), cuisine(colA, VEILLE)];
+    for (let graine = 1; graine <= 5; graine++) {
+      const p = planifierJour(contexte({ recettes: [...sansCollation, colA, colB], rng: creerRng(graine) }), entree({ historique }));
+      expect(p.relachements).toContain('variete');
+      expect(collation(p)?.recetteId).toBe('col-b');
+    }
+  });
+
+  it('variété relâchée : le plat déjà fixé le lendemain est écarté aussi', () => {
+    const historique = [cuisine(colB, '2026-11-29')];
+    const lendemain = [cuisine(colA, '2026-12-02')];
+    const p = planifierJour(contexte({ recettes: [...sansCollation, colA, colB] }), entree({ historique, lendemain }));
+    expect(collation(p)?.recetteId).toBe('col-b');
+  });
+
+  it('aucune autre recette : le créneau reste vide avec aucune_recette plutôt que de répéter', () => {
+    const p = planifierJour(contexte({ recettes: [...sansCollation, colA] }), entree({ historique: [cuisine(colA, VEILLE)] }));
+    expect(collation(p)).toBeUndefined();
+    expect(p.avertissements).toContain('aucune_recette:collation');
+    expect(p.repas.map((m) => m.creneau)).toEqual(['petit_dejeuner', 'dejeuner', 'diner']);
+  });
+
+  it('un reste de la veille ne compte pas', () => {
+    const p = planifierJour(contexte({ recettes: [...sansCollation, colA] }), entree({
+      historique: [{ ...cuisine(colA, VEILLE), origine: 'reste', preparationId: 'x' }],
+    }));
+    expect(collation(p)?.recetteId).toBe('col-a');
+  });
+});
+
+describe('planifierJour : un créneau impossible ne relâche pas les autres', () => {
+  // Déjeuner et dîner grossissent (1242 / 1139 kcal) : les accompagnements les complètent.
+  const sansPdj = { ...PROFIL_TEST, budgets: { ...PROFIL_TEST.budgets, petit_dejeuner: 0 } };
+
+  it('budget du petit-déjeuner à 0 € : aucune_recette, sa part va aux autres repas, sans relâchement', () => {
+    for (let graine = 1; graine <= 5; graine++) {
+      const p = planifierJour(contexte({ profil: sansPdj, accompagnements: CATALOGUE_ACCOMP, rng: creerRng(graine) }), entree());
+      expect(p.avertissements).toEqual(['aucune_recette:petit_dejeuner']);
+      expect(p.relachements).toEqual([]);
+      expect(p.repas.map((m) => m.creneau)).toEqual(['dejeuner', 'collation', 'diner']);
+      expect(p.cibles.cibles.petit_dejeuner).toBeUndefined();
+      expect(p.cibles.modifie).toBe(false);
+      expect(Math.abs(totalKcal(p) - 2760)).toBeLessThanOrEqual(138);
+    }
+  });
+
+  it('variété respectée au déjeuner, au dîner et à la collation d’un jour à l’autre', () => {
+    const ctx = contexte({ profil: sansPdj, accompagnements: CATALOGUE_ACCOMP });
+    const veille = planifierJour(ctx, entree({ date: '2026-11-30' }));
+    const p = planifierJour(ctx, entree({ historique: veille.repas }));
+    expect(p.avertissements).toEqual(['aucune_recette:petit_dejeuner']);
+    expect(p.relachements).toEqual([]);
+    for (const m of p.repas) expect(veille.repas.map((x) => x.recetteId)).not.toContain(m.recetteId);
+  });
+
+  it('tous les créneaux impossibles : aucun repas, un avertissement par créneau, sans relâchement', () => {
+    const p = planifierJour(contexte({ profil: { ...PROFIL_TEST, budgets: budgets(0) } }), entree());
+    expect(p.repas).toEqual([]);
+    expect(p.relachements).toEqual([]);
+    expect(p.avertissements.filter((a) => a.startsWith('aucune_recette:'))).toEqual(CRENEAUX.map((c) => `aucune_recette:${c}`));
   });
 });
 

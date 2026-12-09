@@ -56,7 +56,7 @@ export function recalculerApresReglages(
   const plan = planifierHorizon(ctx, {
     dates: h.jours.map((j) => j.date), historique, ajustementsParDate: options.ajustementsParDate ?? {},
     conserves: h.jours.flatMap((j) => j.repas.filter((m) => appro.has(j.date) || m.statut !== 'prevu')),
-    preparations: h.preparations, joursApprovisionnes: appro,
+    preparations: h.preparations, joursApprovisionnes: appro, semaine: options.semaine,
   });
   let courant: PlanHorizon = {
     jours: garderJoursInchanges(h.jours, plan.jours), preparations: plan.preparations,
