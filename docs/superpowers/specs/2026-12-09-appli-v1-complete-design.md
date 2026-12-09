@@ -156,8 +156,17 @@ les restes (portions, conservation), la variété et l'horizon. Trois contrôles
 - **La liste de courses couvre 7 jours** : du premier jour pas encore approvisionné (aujourd'hui au plus tôt) à 6 jours
   plus tard. L'en-tête montre « ≈ X € · budget Y € ». Au-delà de 10 % de dépassement, une phrase explique pourquoi et
   propose d'augmenter le budget ou de cuisiner plus de portions d'un coup.
-- Le petit-déjeuner et la collation **peuvent revenir chaque jour** (comme dans la vraie vie : un même paquet de
-  flocons sert toute la semaine). La règle « pas le même plat avant N jours » vaut pour le déjeuner et le dîner.
+- **Variété (demande de l'utilisateur du 09/12 : « évite de mettre les mêmes plats plusieurs jours d'affilée, il faut
+  varier »)** :
+  - jamais le même plat deux jours d'affilée, à aucun repas, même quand la variété est relâchée ;
+  - un reste ne se mange jamais le lendemain de la cuisson : au plus tôt le surlendemain, dans la limite de
+    conservation (une recette qui se garde moins de 2 jours ne fait plus de restes) ;
+  - un même petit-déjeuner ou une même collation ne revient pas avant 3 jours ; le déjeuner et le dîner gardent la
+    règle « pas le même plat avant N jours » (7 par défaut) ;
+  - un repas impossible à remplir (par exemple un budget de 0 €) ne coupe plus la variété des autres repas du jour :
+    il est signalé et sa part de calories va aux autres repas. C'est ce qui avait répété le dhal et la collation.
+  - Coût mesuré sur le profil de l'utilisateur : ≈ 71 à 75 € la semaine au lieu de ≈ 65 € sans ces règles, et
+    ≈ 100 € avec le planificateur d'avant.
 
 ### Ce que fait le planificateur (cœur)
 - **Budgets des repas déduits** du budget de la semaine : budget du jour = budget de la semaine ÷ 7 × 0,75, réparti
