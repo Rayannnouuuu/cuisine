@@ -97,7 +97,7 @@ interface Mesure {
   libellesCoupes: string[];
 }
 
-/** Débordement horizontal, cibles de moins de 44 px et libellés d'onglet coupés, sur l'écran affiché. */
+/** Débordement horizontal, cibles de moins de 44 px et libellés d'onglet coupés ou sur deux lignes, sur l'écran affiché. */
 const mesurer = (): Promise<Mesure> => page.evaluate(() => {
   const racine = document.documentElement;
   const visible = (e: Element): boolean => {
@@ -114,7 +114,8 @@ const mesurer = (): Promise<Mesure> => page.evaluate(() => {
     .filter((e) => e.getBoundingClientRect().height < 44 - 0.5)
     .map((e) => `« ${nom(e)} » ${e.getBoundingClientRect().height.toFixed(1)} px`);
   const libellesCoupes = [...document.querySelectorAll('.barre__libelle')]
-    .filter((e) => e.scrollWidth > e.clientWidth + 0.5 || e.scrollHeight > e.clientHeight + 0.5)
+    .filter((e) => e.scrollWidth > e.clientWidth + 0.5 || e.scrollHeight > e.clientHeight + 0.5
+      || e.getBoundingClientRect().height > Number.parseFloat(getComputedStyle(e).lineHeight) * 1.5)
     .map((e) => `« ${nom(e)} » ${e.scrollWidth} > ${e.clientWidth}`);
   return { largeurDefilee: racine.scrollWidth, largeurVisible: racine.clientWidth, debordants, boutonsTropPetits, libellesCoupes };
 });
@@ -123,7 +124,7 @@ function verifierMesure(ecran: string, m: Mesure): void {
   expect(m.largeurDefilee, `${ecran} : défilement horizontal (${m.debordants.join(' ; ')})`).toBeLessThanOrEqual(m.largeurVisible);
   expect(m.debordants, `${ecran} : éléments au-delà du bord`).toEqual([]);
   expect(m.boutonsTropPetits, `${ecran} : cibles de moins de 44 px`).toEqual([]);
-  expect(m.libellesCoupes, `${ecran} : libellés d'onglet coupés`).toEqual([]);
+  expect(m.libellesCoupes, `${ecran} : libellés d'onglet coupés ou sur deux lignes`).toEqual([]);
 }
 
 beforeAll(async () => {
@@ -345,6 +346,20 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await capture('6-a-propos-320-200');
     await page.getByRole('button', { name: 'Retour' }).click();
     await titre('Réglages').waitFor();
+
+    await page.getByRole('button', { name: 'Recettes', exact: true }).click();
+    await titre('Recettes').waitFor();
+    await page.getByRole('list', { name: 'Recettes' }).getByRole('article').first().waitFor();
+    verifierMesure('recettes', await mesurer());
+    await page.getByRole('button', { name: 'Filtres' }).click();
+    await page.getByRole('combobox', { name: 'Type de repas' }).waitFor();
+    verifierMesure('recettes, filtres ouverts', await mesurer());
+    await capture('6-recettes-320-200');
+    await page.getByRole('list', { name: 'Recettes' }).getByRole('heading', { level: 2 }).first().getByRole('button').click();
+    await page.getByRole('button', { name: 'Ajouter aux favoris' }).waitFor();
+    verifierMesure('fiche de la bibliothèque', await mesurer());
+    await page.getByRole('button', { name: 'Retour' }).click();
+    await titre('Recettes').waitFor();
     await page.getByRole('button', { name: "Aujourd'hui" }).click();
     await titre("Aujourd'hui").waitFor();
   });
@@ -460,7 +475,55 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     }
   });
 
-  it('10. aucune erreur dans la page (CSP comprise), aucune requête inattendue vers Supabase', () => {
+  it('10. recettes : chercher sans accents, ajouter aux favoris, exclure (le dîner change), puis « Ne plus exclure »', async () => {
+    const sansAccents = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLocaleUpperCase('fr-FR');
+    const retours = () => (serveur.etat?.retours ?? []).map((r) => `${r.type}:${r.recetteId}`);
+    const id = repasDuJour('diner').recetteId;
+    const nom = nomRecette(id);
+    await page.getByRole('button', { name: 'Recettes', exact: true }).click();
+    await titre('Recettes').waitFor();
+    await page.getByRole('searchbox', { name: 'Chercher une recette' }).fill(sansAccents(nom.split(/[ ,]+/).slice(0, 2).join(' ')));
+    const liste = page.getByRole('list', { name: 'Recettes' });
+    await liste.getByRole('button', { name: nom, exact: true }).click();
+    await titre(nom).waitFor();
+    await page.getByText('Portion de base').waitFor();
+
+    await page.getByRole('button', { name: 'Ajouter aux favoris' }).click();
+    await page.getByRole('button', { name: 'Retirer des favoris' }).waitFor();
+    expect(retours().at(-1)).toBe(`favori:${id}`);
+
+    await page.getByRole('button', { name: 'Exclure', exact: true }).click();
+    const feuille = page.getByRole('dialog', { name: 'Exclure cette recette ?' });
+    await feuille.getByRole('button', { name: 'Exclure', exact: true }).click();
+    await titre('Recettes').waitFor();
+    await page.getByText(`« ${nom} » ne sera plus proposée.`, { exact: false }).waitFor();
+    expect(retours().slice(-2)).toEqual([`favori:${id}`, `exclusion:${id}`]);
+    expect(await liste.getByRole('button', { name: nom, exact: true }).count()).toBe(0);
+    await capture('10-recettes-exclusion');
+
+    // L'exclusion recalcule les jours à venir : le dîner du jour n'est plus cette recette.
+    await page.getByRole('button', { name: "Aujourd'hui" }).click();
+    await titre("Aujourd'hui").waitFor();
+    const nouveau = nomRecette(repasDuJour('diner').recetteId);
+    expect(nouveau).not.toBe(nom);
+    await moduleRepas(nouveau).waitFor();
+    expect(await moduleRepas(nom).count()).toBe(0);
+
+    // Relue depuis `retour` à la réouverture de l'onglet : elle est dans « Exclues », d'où elle revient.
+    await page.getByRole('button', { name: 'Recettes', exact: true }).click();
+    await page.getByRole('button', { name: 'Exclues' }).click();
+    await liste.getByRole('button', { name: nom, exact: true }).waitFor();
+    await page.getByRole('button', { name: `Ne plus exclure ${nom}` }).click();
+    await page.getByText('Elle pourra revenir dans tes prochains repas.', { exact: false }).waitFor();
+    expect(retours().at(-1)).toBe(`retrait_exclusion:${id}`);
+    expect(await liste.getByRole('button', { name: nom, exact: true }).count()).toBe(0);
+    // Le retrait ne recalcule aucun jour : le dîner du jour reste celui choisi après l'exclusion.
+    expect(nomRecette(repasDuJour('diner').recetteId)).toBe(nouveau);
+    await page.getByRole('button', { name: "Aujourd'hui" }).click();
+    await titre("Aujourd'hui").waitFor();
+  });
+
+  it('11. aucune erreur dans la page (CSP comprise), aucune requête inattendue vers Supabase', () => {
     expect(erreursPage).toEqual([]);
     expect(serveur.anomalies).toEqual([]);
   });

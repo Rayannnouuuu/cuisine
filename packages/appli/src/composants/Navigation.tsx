@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { IconeAujourdhui, IconeCourses, IconeReglages } from './Icones.tsx';
+import { IconeAujourdhui, IconeCourses, IconeRecettes, IconeReglages } from './Icones.tsx';
 
-export type Onglet = 'aujourdhui' | 'courses' | 'reglages';
+export type Onglet = 'aujourdhui' | 'recettes' | 'courses' | 'reglages';
 
 const ONGLETS: readonly { id: Onglet; libelle: string; icone: ReactNode }[] = [
   { id: 'aujourdhui', libelle: "Aujourd'hui", icone: <IconeAujourdhui /> },
+  { id: 'recettes', libelle: 'Recettes', icone: <IconeRecettes /> },
   { id: 'courses', libelle: 'Courses', icone: <IconeCourses /> },
   { id: 'reglages', libelle: 'Réglages', icone: <IconeReglages /> },
 ];

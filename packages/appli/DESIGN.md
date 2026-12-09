@@ -92,7 +92,7 @@ et suivent la taille choisie par l'utilisateur :
 | `--t-detail` | 14 px | 600 | « 966 kcal · ≈ 2,60 € » du grand module, messages |
 | `--t-legende` | 13 px | 500 à 600 | Date du jour, chiffres d'un petit module, aides |
 | `--t-etiquette` | 12 px | 600 | Créneau et heure, puces, libellé de satiété, surtitre (700, capitales, +0,1 em) |
-| `--t-micro` | 11 px | 400 à 700 | Unités du résumé, libellés de la barre (plafonnés à 15 px et à 4,2 vw) |
+| `--t-micro` | 11 px | 400 à 700 | Unités du résumé, libellés de la barre (plafonnés à 15 px et à 3,2 vw) |
 | `--t-champ` | 16 px | 400 | Champs de saisie, jamais sous 16 px (sinon Safari zoome au focus) |
 
 Les titres sont en casse de phrase (« Liste de courses »), jamais en capitales, sauf le surtitre.
@@ -263,12 +263,29 @@ sa quantité (`.courses__texte`) et le prix (`.courses__prix`). Le prix passe so
 
 ### Barre de navigation — `Navigation`
 
-Barre flottante en bas, 64 px de haut au moins, rayon 32, padding 8, surface et contour `--ligne`. Trois onglets :
-« Aujourd'hui » (cercles concentriques), « Courses » (sac), « Réglages » (curseurs). Onglet : icône de 20 px au-dessus
-d'un libellé de 11 px ; actif : fond `--pistache`, texte `--texte`, 700, `aria-current="page"`. Inactif : transparent,
-texte secondaire, 600. La barre est absente du premier lancement et de la connexion.
-Un libellé n'est jamais coupé : sa taille est plafonnée à 15 px et à 4,2 vw (« Aujourd'hui » tient sur une ligne
-jusqu'à 320 px de large, à toute taille de texte) ; sur un écran plus étroit encore, il passe à la ligne.
+Barre flottante en bas, 64 px de haut au moins, rayon 32, padding 8, surface et contour `--ligne`. Quatre onglets :
+« Aujourd'hui » (cercles concentriques), « Recettes » (livre ouvert), « Courses » (sac), « Réglages » (curseurs).
+Onglet : icône de 20 px au-dessus d'un libellé de 11 px ; actif : fond `--pistache`, texte `--texte`, 700,
+`aria-current="page"`. Inactif : transparent, texte secondaire, 600. La barre est absente du premier lancement et de la
+connexion.
+Un libellé n'est jamais coupé : sa taille est plafonnée à 15 px et à 3,2 vw (« Aujourd'hui », 5,6 em en gras, tient
+sur une ligne dès 302 px de large, à toute taille de texte ; le parcours e2e le vérifie à 320 px et 200 %) ; sur un
+écran plus étroit encore, il passe à la ligne.
+
+### Bibliothèque de recettes — `src/styles/recettes.css`
+
+L'onglet « Recettes » réutilise les modules, puces, pastilles, pilules et champs ci-dessus ; ses classes propres sont
+dans `src/styles/recettes.css`, importé par l'écran.
+- Vues « Toutes », « Favoris », « Exclues » : `.recettes__vue` (pilules qui passent à la ligne, `aria-pressed`, la vue
+  choisie en `--pistache` et 700, comme les jours de l'horizon).
+- Recherche et filtres dans un module surface (`.recettes__outils`) : champ `type="search"`, puis une pilule
+  « Filtres » (`aria-expanded`, « Filtres · 2 » quand deux filtres sont posés) qui ouvre trois listes déroulantes
+  (`.recettes__filtres`, une colonne quand la place manque).
+- Carte de recette : `module recette couleur-<premier créneau>`, types de repas en `.module__creneau`, nom en 17 px dont
+  le bouton (`.recette__ouvrir`) couvre toute la carte, puce « Favori », chiffres `≈ kcal · ≈ € · min` et satiété. Dans
+  « Exclues », la pilule « Ne plus exclure » (`.recette__action`) reste au-dessus de la zone de toucher.
+- La fiche d'une recette de la bibliothèque est `FicheRecette` avec `actionsBibliotheque` : types de repas en surtitre,
+  « Portion de base », et « Ajouter aux favoris » / « Exclure » (ou « Ne plus exclure ») à la place des pouces.
 
 ### Champs — `.champ`
 
@@ -299,7 +316,8 @@ dès qu'un plan est en cache, il s'affiche à la place de l'attente.
 
 Dessinées en SVG : `viewBox` 24, trait `currentColor` de 1,8 à 2,2, extrémités arrondies, `aria-hidden`. Tailles :
 20 px dans la barre, 16 à 17 px dans les pilules, 19 à 20 px dans les boutons ronds. Existantes : `IconeAujourdhui`,
-`IconeCourses`, `IconeReglages`, `IconeAutreChose`, `IconeCoche`, `IconeRetour`, `IconeHorsLigne`. Les pouces
+`IconeRecettes`, `IconeCourses`, `IconeReglages`, `IconeAutreChose`, `IconeCoche`, `IconeRetour`, `IconeHorsLigne`,
+`IconeFavori` (cœur, plein quand la recette est en favori). Les pouces
 « J'aime » et « Je n'aime pas » sont dessinés de la même façon : jamais d'emoji.
 
 ## 7. Accessibilité

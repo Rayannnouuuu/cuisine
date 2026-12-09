@@ -15,6 +15,7 @@ import { Connexion } from './ecrans/Connexion.tsx';
 import { Courses } from './ecrans/Courses.tsx';
 import { FicheRecette } from './ecrans/FicheRecette.tsx';
 import { PremierLancement } from './ecrans/PremierLancement.tsx';
+import { Recettes } from './ecrans/Recettes.tsx';
 import { Reglages } from './ecrans/Reglages.tsx';
 import { HEURES_REPAS } from './horloge.ts';
 import { lotDe } from './lots.ts';
@@ -274,6 +275,7 @@ function EspaceConnecte() {
               heureRepas={heuresRepas[repasOuvert.creneau]} surRetour={fermerRecette}
             />
           )}
+          {onglet === 'recettes' && <Recettes surPlan={majPlan} />}
           {onglet === 'courses' && <Courses surPlan={majPlan} />}
           {onglet === 'reglages' && <Reglages surPlan={majPlan} />}
           <Navigation actif={onglet} surChoix={choisirOnglet} />

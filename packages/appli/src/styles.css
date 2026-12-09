@@ -511,7 +511,7 @@ svg { flex: none; }
   min-height: var(--hauteur-barre);
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--e-1);
   padding: var(--e-2);
   border: 1px solid var(--ligne);
@@ -533,8 +533,9 @@ svg { flex: none; }
   background: transparent;
   color: var(--texte-secondaire);
   /* Les libellés d'onglet grossissent avec le texte, jusqu'à 15 px, et jamais plus que la largeur d'un onglet ne le
-   * permet : 4,2 vw garde « Aujourd'hui » sur une ligne jusqu'à 320 px de large (13,4 px de texte). */
-  font-size: min(var(--t-micro), 15px, 4.2vw);
+   * permet : avec quatre onglets, 3,2 vw garde « Aujourd'hui » (5,6 em en gras) sur une ligne dès 302 px de large
+   * (10,2 px de texte à 320 px ; 11 px est la taille par défaut). */
+  font-size: min(var(--t-micro), 15px, 3.2vw);
   font-weight: 600;
 }
 

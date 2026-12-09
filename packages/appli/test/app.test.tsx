@@ -1,6 +1,6 @@
 import { AuthRetryableFetchError } from '@supabase/supabase-js';
 import type { AuthChangeEvent, Session, Subscription } from '@supabase/supabase-js';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appelerCuisine, ErreurApi } from '../src/api.ts';
@@ -64,6 +64,19 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Courses' })).toHaveAttribute('aria-current', 'page');
     await u.click(screen.getByRole('button', { name: 'Réglages' }));
     expect(await titre('Réglages')).toBeInTheDocument();
+  });
+
+  it('la barre a quatre onglets, dans l\'ordre : Aujourd\'hui, Recettes, Courses, Réglages', async () => {
+    const u = userEvent.setup();
+    render(<App />);
+    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    const barre = screen.getByRole('navigation', { name: 'Navigation principale' });
+    expect(within(barre).getAllByRole('button').map((b) => b.textContent)).toEqual(["Aujourd'hui", 'Recettes', 'Courses', 'Réglages']);
+    await u.click(within(barre).getByRole('button', { name: 'Recettes' }));
+    expect(await titre('Recettes')).toBeInTheDocument();
+    expect(within(barre).getByRole('button', { name: 'Recettes' })).toHaveAttribute('aria-current', 'page');
+    await u.click(within(barre).getByRole('button', { name: "Aujourd'hui" }));
+    expect(await titre("Aujourd'hui")).toBeInTheDocument();
   });
 
   it('assurer répond 409 profil_absent : le premier lancement, sans barre de navigation', async () => {
