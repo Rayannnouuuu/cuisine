@@ -233,6 +233,38 @@ describe('planifierSemaine', () => {
     expect(verifierHorizon(h)).toEqual([]);
   });
 
+  it('budget trop bas pour un créneau : hausse des budgets, et le plan aux repas complets l’emporte même plus cher', () => {
+    // déjeuner à 0,70 € (plafond 0,88 €) : aucun déjeuner au premier passage (le moins cher coûte 1,17 €), la liste
+    // tient pourtant le budget de la semaine ; × 2 au second, les déjeuners reviennent.
+    const profil = { ...PROFIL_TEST, budgets: { ...PROFIL_TEST.budgets, dejeuner: 0.7 }, budgetSemaineEur: 1000 };
+    const premier = planifierHorizon(contexte({ profil, rng: creerRng(5) }), entree());
+    const manquants = (h: PlanHorizon) => h.jours.flatMap((j) => j.avertissements).filter((a) => a.startsWith('aucune_recette'));
+    expect(manquants(premier)).toEqual(DATES.map(() => 'aucune_recette:dejeuner'));
+    const f = compteur(5);
+    const ctx = contexte({ profil, fabriqueRng: f.fabrique });
+    const h = planifierSemaine(ctx, entree());
+    expect(f.appels).toBe(1);
+    expect(manquants(h)).toEqual([]);
+    expect(nbRepas(h)).toBe(nbRepas(premier) + 7);
+    expect(totalSemaine(ctx, h, SEMAINE)).toBeGreaterThan(totalSemaine(ctx, premier, SEMAINE));
+    expect(h.avertissements ?? []).toEqual([]);
+  });
+
+  it('manque structurel (budget à 0 €, aucune recette autorisée) : aucune replanification inutile', () => {
+    const sansCollation = recettesFixture().filter((r) => !r.creneaux.includes('collation'));
+    const cas: [Partial<ContextePlan>, string][] = [
+      [{ profil: { ...PROFIL_TEST, budgets: { ...PROFIL_TEST.budgets, petit_dejeuner: 0 }, budgetSemaineEur: 1000 } }, 'aucune_recette:petit_dejeuner'],
+      [{ profil: { ...PROFIL_TEST, budgetSemaineEur: 1000 }, recettes: sansCollation }, 'aucune_recette:collation'],
+    ];
+    for (const [o, manque] of cas) {
+      const f = compteur(5);
+      const h = planifierSemaine(contexte({ ...o, fabriqueRng: f.fabrique }), entree());
+      expect(f.appels, manque).toBe(0);
+      expect(h.jours.every((j) => j.avertissements.includes(manque)), manque).toBe(true);
+      expect(h.avertissements ?? []).toEqual([]);
+    }
+  });
+
   it('un seul passage quand la fenêtre n’est pas planifiée d’un bloc (date stockée, approvisionnée ou absente)', () => {
     const profil = { ...PROFIL_TEST, budgetSemaineEur: 20 };
     const stocke = construireRepas(contexte({ profil }), fixture('plat-lentilles-pates-courgette'), 'diner', ajouterJours(DU, 3), 1, 'cuisine');

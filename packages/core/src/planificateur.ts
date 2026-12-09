@@ -1,6 +1,5 @@
 import { PENALITE_ACCOMPAGNEMENT, accompagnementsDe, choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
-import { ajouterJours } from './dates.ts';
 import { scoreGout } from './gout.ts';
 import { evaluerRecette, facteurPourCible } from './nutrition.ts';
 import { estAutorisee } from './regles.ts';
@@ -11,7 +10,7 @@ import type {
   Accompagnement, AjustementsJour, CiblesJour, Creneau, Ingredient, ModeleGout, PlanJour, Preferences, Profil, Recette,
   Relachement, RepasPlanifie,
 } from './types.ts';
-import { violeVariete } from './variete.ts';
+import { memePlatJourVoisin, violeVariete } from './variete.ts';
 
 export interface ContextePlan {
   profil: Profil; preferences: Preferences; recettes: readonly Recette[];
@@ -45,11 +44,13 @@ interface Niveau {
 }
 
 const TOLERANCE_JOUR_RELACHEE = 0.1;
+/** Plafond de budget d'un repas au niveau relâché (`budget`) : budget du créneau × BUDGET_RELACHE. */
+export const BUDGET_RELACHE = 1.25;
 const NIVEAUX: readonly [Niveau, ...Niveau[]] = [
   { relachements: [], variete: true, budget: 1.1, toleranceRepas: 0.1, toleranceJour: 0.05 },
   { relachements: ['variete'], variete: false, budget: 1.1, toleranceRepas: 0.1, toleranceJour: 0.05 },
-  { relachements: ['variete', 'budget'], variete: false, budget: 1.25, toleranceRepas: 0.1, toleranceJour: 0.05 },
-  { relachements: ['variete', 'budget', 'calories'], variete: false, budget: 1.25, toleranceRepas: 0.2, toleranceJour: TOLERANCE_JOUR_RELACHEE },
+  { relachements: ['variete', 'budget'], variete: false, budget: BUDGET_RELACHE, toleranceRepas: 0.1, toleranceJour: 0.05 },
+  { relachements: ['variete', 'budget', 'calories'], variete: false, budget: BUDGET_RELACHE, toleranceRepas: 0.2, toleranceJour: TOLERANCE_JOUR_RELACHEE },
 ];
 /** Plafonds des variantes avec accompagnement : budget de chaque niveau (× 1,1 puis × 1,25), filtré ensuite par `valide`. */
 const PLAFONDS_VARIANTES: readonly number[] = [...new Set(NIVEAUX.map((n) => n.budget))];
@@ -140,18 +141,16 @@ function suivantFixe(p: Planif, c: Creneau): RepasPlanifie | undefined {
 }
 
 /**
- * Plancher de variété, jamais relâché : vrai si `r` a été cuisiné la veille (historique) ou l'est déjà le lendemain
- * (`lendemain`, `futurs`), à n'importe quel créneau ; les restes ne comptent pas.
+ * Plancher de variété, jamais relâché (invariant des jours consécutifs) : vrai si `r` figure parmi les repas actifs
+ * de la veille (historique) ou du lendemain (`lendemain`, `futurs`), cuisson ou reste, à n'importe quel créneau.
  */
 function repeteVeilleOuLendemain(p: Planif, r: Recette): boolean {
-  const voisins = new Set([ajouterJours(p.e.date, -1), ajouterJours(p.e.date, 1)]);
-  return [...p.e.historique, ...(p.e.lendemain ?? []), ...(p.e.futurs ?? [])]
-    .some((m) => m.origine === 'cuisine' && m.recetteId === r.id && voisins.has(m.date));
+  return memePlatJourVoisin(r.id, p.e.date, [...p.e.historique, ...(p.e.lendemain ?? []), ...(p.e.futurs ?? [])]);
 }
 
 /**
  * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais deux cuissons de la même
- * recette le même jour (R7), jamais le plat cuisiné la veille ou le lendemain (plancher de variété), jamais
+ * recette le même jour (R7), jamais un plat de la veille ou du lendemain (plancher de variété), jamais
  * l'accompagnement d'un autre repas actif du jour (§4.12) — ces trois règles valent même variété relâchée — et, si
  * la variété est active, aucun repas nouvellement cuisiné du jour ne viole la variété (historique, imposés, choix du
  * jour et `futurs` comptent), ni vers l'avant : pas la même protéine principale que le repas principal suivant

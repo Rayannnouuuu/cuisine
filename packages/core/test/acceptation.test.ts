@@ -3,9 +3,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  AJUSTEMENTS_VIDES, CRENEAUX_PRINCIPAUX, GOUT_VIDE, VARIETE_PETITS_JOURS, besoinCalorique, chargerIngredients, ciblesRepas,
+  AJUSTEMENTS_VIDES, CRENEAUX_PRINCIPAUX, GOUT_VIDE, VARIETE_PETITS_JOURS, avecBudgetsDeduits, besoinCalorique, chargerIngredients, ciblesRepas,
   creerRng, ecartJours, famillesExclues, ajouterJours, grammes, listeCourses, objectifsJour,
-  planifierHorizon, planifierJour, regenererJour, regenererJourDansHorizon, remplacerDansHorizon, remplacerRepas,
+  planifierHorizon, planifierJour, planifierSemaine, regenererJour, regenererJourDansHorizon, remplacerDansHorizon, remplacerRepas,
   validerIngredient, validerRecette, verifierHorizon,
 } from '../src/index.ts';
 import { PREFS_A, PREFS_B, PROFIL_A, PROFIL_B } from '../../../scripts/profils.ts';
@@ -44,6 +44,13 @@ const planifier = (
   const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate, conserves: [], preparations: [] });
   return { ctx, h };
 };
+
+/** Recettes présentes (repas actifs, cuisson ou reste, tout créneau) deux jours de suite : `recette@date` du second. */
+const consecutifs = (h: PlanHorizon): string[] => h.jours.slice(1).flatMap((j, i) => {
+  const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
+  const hier = new Set((h.jours[i]?.repas ?? []).filter(actif).map((m) => m.recetteId));
+  return j.repas.filter((m) => actif(m) && hier.has(m.recetteId)).map((m) => `${m.recetteId}@${j.date}`);
+});
 
 /** Critère 2 : calories du jour à ±5 %, ou ±10 % avec relâchement calories. */
 function verifierCritere2(c: Cas, h: PlanHorizon): void {
@@ -139,13 +146,8 @@ describe.each(CAS)('profil $nom : 30 jours sur les vraies données', (c) => {
     }
   });
 
-  it('plancher de variété : jamais le même plat cuisiné deux jours de suite, même variété relâchée', () => {
-    for (let i = 1; i < h.jours.length; i++) {
-      const hier = new Set((h.jours[i - 1]?.repas ?? []).filter((m) => m.origine === 'cuisine').map((m) => m.recetteId));
-      for (const m of h.jours[i]?.repas ?? []) {
-        if (m.origine === 'cuisine') expect(hier.has(m.recetteId), `${m.date} ${m.recetteId}`).toBe(false);
-      }
-    }
+  it('invariant : jamais la même recette deux jours de suite, cuisson ou reste, même variété relâchée', () => {
+    expect(consecutifs(h)).toEqual([]);
   });
 
   it('critère 6 : satiété', () => {
@@ -276,9 +278,11 @@ describe.each(CAS)('profil $nom : critères 2 et 3 avec le catalogue d’accompa
 
 const PREFS_A3: Preferences = { ...PREFS_A, restes: { actif: true, portionsParCuisson: 3, conservationMaxJours: 3 } };
 
+// Conservation de 3 jours au plus : une cuisson du jour J ne garde qu'une portion (J + 2 ou J + 3), même à 3 portions par
+// cuisson, car deux portions à J + 2 et J + 3 se suivraient (invariant des jours consécutifs).
 describe.each([
   { titre: '2 portions par cuisson', prefs: PREFS_A, minLiees: 2 },
-  { titre: '3 portions par cuisson', prefs: PREFS_A3, minLiees: 3 },
+  { titre: '3 portions par cuisson', prefs: PREFS_A3, minLiees: 2 },
 ])('critère 13 : restes sur les vraies données (profil A, $titre)', ({ prefs, minLiees }) => {
   let h: PlanHorizon;
   let tous: RepasPlanifie[];
@@ -289,8 +293,9 @@ describe.each([
   const cibleCreneau = (cr: 'dejeuner' | 'diner'): number =>
     ciblesRepas(besoinCalorique(PROFIL_A).cible, PROFIL_A.repartition, AJUSTEMENTS_VIDES).cibles[cr] ?? 0;
 
-  it('produit des restes', () => {
+  it('produit des restes, jamais la même recette deux jours de suite', () => {
     expect(verifierHorizon(h)).toEqual([]);
+    expect(consecutifs(h)).toEqual([]);
     expect(h.preparations.length).toBeGreaterThan(0);
     expect(tous.some((m) => m.origine === 'reste')).toBe(true);
   });
@@ -330,6 +335,28 @@ describe.each([
     const gFixe = grammes(fixe, ingredients.get(fixe.ingredientId) as Ingredient);
     expect(obtenu(fixe.ingredientId)).toBeCloseTo(gFixe * p.facteurs.length, 6);
     expect(liees.length).toBeGreaterThanOrEqual(minLiees);
+  });
+});
+
+describe('invariant des jours consécutifs sur la vraie référence : planifierSemaine, 7 jours (profil A)', () => {
+  const DU = '2026-12-14';
+  const semaine = { du: DU, au: ajouterJours(DU, 6) };
+  const cas = [50, 60, 70, 100].flatMap((budgetSemaineEur) => [2, 3].map((portionsParCuisson) => ({ budgetSemaineEur, portionsParCuisson })));
+
+  it.each(cas)('budget $budgetSemaineEur €, $portionsParCuisson portions par cuisson, graines 1 à 5', ({ budgetSemaineEur, portionsParCuisson }) => {
+    for (let graine = 1; graine <= 5; graine++) {
+      const ctx: ContextePlan = {
+        profil: avecBudgetsDeduits({ ...PROFIL_A, budgetSemaineEur }),
+        preferences: { ...PREFS_A, restes: { actif: true, portionsParCuisson, conservationMaxJours: 3 } },
+        recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, accompagnements,
+        rng: creerRng(graine), fabriqueRng: () => creerRng(graine),
+      };
+      const dates = Array.from({ length: 7 }, (_, i) => ajouterJours(DU, i));
+      const h = planifierSemaine(ctx, { dates, historique: [], ajustementsParDate: {}, conserves: [], preparations: [], semaine });
+      expect(h.jours, `graine ${graine}`).toHaveLength(7);
+      expect(consecutifs(h), `graine ${graine}`).toEqual([]);
+      expect(verifierHorizon(h), `graine ${graine}`).toEqual([]);
+    }
   });
 });
 

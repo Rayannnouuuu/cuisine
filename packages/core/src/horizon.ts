@@ -9,6 +9,7 @@ import { estAutorisee } from './regles.ts';
 import { ciblesRepas } from './repartition.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, CRENEAUX_PRINCIPAUX } from './types.ts';
 import type { FenetreCourses } from './semaine.ts';
+import { memePlatJourVoisin } from './variete.ts';
 import type { AjustementsJour, Creneau, PlanJour, Preparation, Recette, RepasPlanifie } from './types.ts';
 
 export interface EntreeHorizon {
@@ -104,6 +105,9 @@ interface Lot {
  * - Chaque nouvelle cuisson place ses portions sur les jours suivants, déjeuners emportés d'abord.
  * - Une portion n'est jamais placée le lendemain de sa cuisson : au plus tôt à J + ECART_MIN_RESTE_JOURS, toujours
  *   dans la fenêtre de conservation.
+ * - Invariant des jours consécutifs : une portion ne va pas sur un jour d dont la veille, le jour même ou le
+ *   lendemain porte déjà la recette (repas actif connu : historique, jours planifiés, conservés, portions placées) ;
+ *   deux portions d'une cuisson ne se suivent donc jamais. Une portion sans place n'est pas créée (lot plus petit).
  * Préparations renvoyées : celles d'entrée encore portées par une cuisson des conserves ou de l'historique, facteurs
  * recalculés sur leurs portions présentes, puis les nouvelles, aux identifiants uniques. Un reste conservé dont la
  * préparation n'est pas gardée est écarté et son créneau replanifié, sauf sur un jour approvisionné ou s'il n'est plus
@@ -193,6 +197,11 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     avertissements,
   };
 
+  /** Vrai si la recette est déjà là (repas actif connu) la veille, le jour même ou le lendemain de `d`. */
+  function touche(recetteId: string, d: string): boolean {
+    return memePlatJourVoisin(recetteId, d, [...vus, ...conserves, ...[...places.values()].flat()], true);
+  }
+
   /** Bonus du panier de la semaine pour un jour de la fenêtre : repas connus des autres jours de la fenêtre. */
   function bonusSemaine(date: string): { bonus?: (r: Recette) => number } {
     const s = e.semaine;
@@ -219,7 +228,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
   /** Place une portion du lot sur `d` si la cuisson précède `d`, qu'il reste de la place et un créneau principal libre. */
   function prolonger(lot: Lot, d: string, aj: AjustementsJour): void {
     if (!resteAutorise(lot.cuisson.date, d) || d > lot.limite || 1 + lot.portions.length >= lot.capacite) return;
-    if (lot.portions.some((p) => p.date === d)) return;
+    if (lot.portions.some((p) => p.date === d) || touche(lot.recette.id, d)) return;
     const id = lot.id ?? idPreparation(`${lot.recette.id}@${lot.cuisson.date}`, pris);
     for (const c of CRENEAUX_PRINCIPAUX) {
       if (fixes(d).some((x) => x.creneau === c)) continue;
@@ -250,7 +259,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     const portions: RepasPlanifie[] = [];
     for (const { d, c } of candidats) {
       if (portions.length >= regles.portions - 1) break;
-      if (portions.some((p) => p.date === d) || fixes(d).some((x) => x.creneau === c)) continue;
+      if (fixes(d).some((x) => x.creneau === c) || touche(r.id, d)) continue;
       const p = portionPour(ctx, r, c, d, e.ajustementsParDate[d], id, accompagnementsDe(fixes(d)));
       if (!p) continue;
       portions.push(p);
@@ -267,7 +276,9 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
 /**
  * « Autre chose » sur une portion (§4.11) : la portion passe sur le prochain repas cuisiné libre (hors
  * préparation) situé après elle dans [dateCuisson + ECART_MIN_RESTE_JOURS, dateLimite], sur une date non approvisionnée et sans autre
- * portion de la même préparation ; ce repas est remplacé (portionPour : un accompagnement éventuel n'est pris à aucun
+ * portion de la même préparation, dont ni la veille, ni le jour même, ni le lendemain ne porte déjà la recette (repas
+ * actifs de `h` et de `historique`, hors la portion déplacée et le repas remplacé : jours consécutifs) ; ce repas est
+ * remplacé (portionPour : un accompagnement éventuel n'est pris à aucun
  * autre repas du jour cible). Sinon la portion est retirée (perdue) ; si c'était
  * la dernière et que la cuisson est dans `h`, la préparation disparaît et le repas cuisiné perd son preparationId.
  * Si la cuisson n'est pas dans `h` (elle est dans l'historique, NB-1), la préparation reste et chaque repas garde son
@@ -277,7 +288,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
  */
 export function deplacerReste(
   ctx: ContextePlan, h: PlanHorizon, date: string, creneau: Creneau, joursApprovisionnes: ReadonlySet<string>,
-  ajustementsParDate: Readonly<Record<string, AjustementsJour>> = {},
+  ajustementsParDate: Readonly<Record<string, AjustementsJour>> = {}, historique: readonly RepasPlanifie[] = [],
 ): { horizon: PlanHorizon; perdue: boolean } {
   const tous = h.jours.flatMap((j) => j.repas);
   const portion = tous.find((m) => m.date === date && m.creneau === creneau);
@@ -292,7 +303,8 @@ export function deplacerReste(
     .filter((m) => (m.date > date || (m.date === date && rang(m.creneau) > rang(creneau)))
       && resteAutorise(prep.dateCuisson, m.date) && m.date <= prep.dateLimite && !joursApprovisionnes.has(m.date)
       && CRENEAUX_PRINCIPAUX.includes(m.creneau) && m.origine === 'cuisine' && m.preparationId === undefined
-      && m.statut === 'prevu' && !autres.some((x) => x.date === m.date))
+      && m.statut === 'prevu' && !autres.some((x) => x.date === m.date)
+      && !memePlatJourVoisin(r.id, m.date, [...historique, ...tous].filter((x) => x !== portion && x !== m), true))
     .sort(chronologique)
     .map((m) => ({
       m, p: portionPour(ctx, r, m.creneau, m.date, ajustementsParDate[m.date], prep.id, interditsDuJour(h, m, [m, portion])),

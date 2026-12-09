@@ -8,6 +8,7 @@ import type { ContextePlan } from './planificateur.ts';
 import { achatsEnPlus, bonusAchetes, reajusterJour, unionRelachements } from './remplacement.ts';
 import type { FenetreCourses } from './semaine.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, CRENEAUX_PRINCIPAUX } from './types.ts';
+import { memePlatJourVoisin } from './variete.ts';
 import type { AjustementsJour, Creneau, PlanJour, Preparation, Recette, RepasPlanifie, StatutRepas } from './types.ts';
 
 /*
@@ -117,7 +118,8 @@ function replanifier(e: Etat, date: string, liberes: readonly Creneau[], exclues
  * La cuisson du lot `prepId` est remplacée par `nouveau`, ou n'a pas lieu (`nouveau` absent). Ses portions prévues
  * sur des jours non approvisionnés sont recuisinées avec la nouvelle recette quand elle s'y prête, que sa cuisson
  * n'est pas sur un jour approvisionné et que le créneau l'accepte (mêmes règles que l'horizon, I4, jamais le
- * lendemain de la cuisson) ; les autres
+ * lendemain de la cuisson, jamais à côté de la nouvelle recette : ni la veille, ni le jour même, ni le lendemain
+ * n'en portent déjà un repas actif, autres portions recuisinées comprises) ; les autres
  * créneaux de portions sont replanifiés un à un (`restes_replanifies:<n>`). Une portion non prévue (désactivée,
  * mangée ailleurs) se détache du lot. L'ancienne préparation disparaît.
  */
@@ -141,7 +143,7 @@ function reaffecter(e: Etat, prepId: string, nouveau: RepasPlanifie | undefined)
     }
     const accepte = r && regles && nouveau && resteAutorise(nouveau.date, p.date) && p.date <= limite && !e.appro.has(p.date)
       && lot.length < regles.portions - 1
-      && !lot.some((x) => x.date === p.date);
+      && !memePlatJourVoisin(r.id, p.date, [...tousLesRepas(e.h, e.historique).filter((x) => x !== p), ...lot], true);
     const q = accepte ? portionPour(e.ctx, r, p.creneau, p.date, ajustements(e, p.date), id, interditsDuJour(e.h, p)) : undefined;
     devient.set(p, q);
     if (q) lot.push(q);
@@ -180,7 +182,7 @@ export function remplacerDansHorizon(
   if (actuel && actuel.statut !== 'prevu') return inchange(h, [`repas_non_modifiable:${creneau}`]);
   const e = demarrer(ctx, h, historique, options);
   if (actuel?.origine === 'reste' && h.preparations.some((p) => p.id === actuel.preparationId)) {
-    const { horizon, perdue } = deplacerReste(ctx, h, date, creneau, e.appro, options.ajustementsParDate);
+    const { horizon, perdue } = deplacerReste(ctx, h, date, creneau, e.appro, options.ajustementsParDate, e.historique);
     e.h = horizon;
     if (perdue) e.avertissements.push(`reste_perdu:${date}:${creneau}`);
   }
@@ -287,7 +289,10 @@ export function reajusterJourDansHorizon(
  * `portion_incoherente:<id>:<date>` (recette), `portion_hors_fenetre:<id>:<date>` (hors [dateCuisson + 2, dateLimite] :
  * jamais le jour de la cuisson ni le lendemain, ECART_MIN_RESTE_JOURS),
  * `facteurs_incoherents:<id>` (facteurs ≠ [cuisson, …portions par ordre chronologique]), `lot_non_cuisine:<id>`
- * (cuisson mangée ailleurs ou désactivée alors qu'une portion est encore prévue, M-a).
+ * (cuisson mangée ailleurs ou désactivée alors qu'une portion est encore prévue, M-a),
+ * `meme_plat_jours_consecutifs:<recetteId>:<date>` (la recette figure parmi les repas actifs de `date` et de la veille,
+ * cuisson ou reste, tout créneau, et l'un des deux est encore prévu dans `h` : deux repas figés — historique, mangés —
+ * ne sont pas signalés ; un repas mangé ailleurs ou désactivé ne compte pas).
  */
 export function verifierHorizon(h: PlanHorizon, historique: readonly RepasPlanifie[] = []): string[] {
   const erreurs: string[] = [];
@@ -326,7 +331,16 @@ export function verifierHorizon(h: PlanHorizon, historique: readonly RepasPlanif
       erreurs.push(`facteurs_incoherents:${p.id}`);
     }
   }
-  return erreurs;
+  const actifs = tous.filter((m) => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive');
+  const prevus = new Set(h.jours.flatMap((j) => j.repas).filter((m) => m.statut === 'prevu'));
+  const consecutifs = new Set<string>();
+  for (const m of actifs) {
+    const veille = actifs.filter((x) => x.recetteId === m.recetteId && x.date === ajouterJours(m.date, -1));
+    if (veille.length > 0 && (prevus.has(m) || veille.some((x) => prevus.has(x)))) {
+      consecutifs.add(`meme_plat_jours_consecutifs:${m.recetteId}:${m.date}`);
+    }
+  }
+  return [...erreurs, ...consecutifs];
 }
 
 /** Sérialisation canonique (clés triées, propriétés undefined omises) : deux valeurs égales donnent la même chaîne. */

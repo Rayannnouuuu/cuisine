@@ -8,6 +8,18 @@ const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.
 export const VARIETE_PETITS_JOURS = 3;
 
 /**
+ * Invariant des jours consécutifs : vrai si `recetteId` figure parmi les repas actifs de `repas` la veille ou le
+ * lendemain de `date` (et `date` même si `jourMeme`), cuisson ou reste, à n'importe quel créneau. Un repas mangé
+ * ailleurs ou désactivé ne compte pas (rien n'a été cuisiné).
+ */
+export function memePlatJourVoisin(
+  recetteId: string, date: string, repas: readonly RepasPlanifie[], jourMeme = false,
+): boolean {
+  const jours = [ajouterJours(date, -1), ajouterJours(date, 1), ...(jourMeme ? [date] : [])];
+  return repas.some((m) => m.recetteId === recetteId && actif(m) && jours.includes(m.date));
+}
+
+/**
  * Vrai si planifier `r` au créneau `c` du jour `date` enfreint une règle de variété (§5.5).
  *
  * Contrat : évalue uniquement des candidats de NOUVELLE cuisson. Les portions de restes
@@ -19,7 +31,8 @@ export const VARIETE_PETITS_JOURS = 3;
  *
  * Règle 1 (même plat trop proche) : `varieteJours`, ou `varieteJoursFavori` pour un favori, au déjeuner et au dîner ;
  * au petit-déjeuner et à la collation, min(VARIETE_PETITS_JOURS, ce seuil) : un même paquet de flocons sert la
- * semaine, mais pas le même plat plusieurs jours d'affilée.
+ * semaine, mais pas le même plat plusieurs jours d'affilée. Seuls comptent les repas cuisinés actifs (un repas mangé
+ * ailleurs ou désactivé n'a pas été cuisiné).
  *
  * `deja` ne regarde qu'en arrière (repas datés après `date` ignorés). `futurs` porte les repas déjà
  * planifiés STRICTEMENT après `date` : la règle 1 vaut aussi vers l'avant (même plat cuisiné moins de
@@ -38,9 +51,9 @@ export function violeVariete(
   // 1. même plat trop proche, avant ou après (les restes d'une même cuisson sont exemptés)
   const normal = g.favoris.includes(r.id) ? p.varieteJoursFavori : p.varieteJours;
   const seuil = CRENEAUX_PRINCIPAUX.includes(c) ? normal : Math.min(VARIETE_PETITS_JOURS, normal);
-  if (deja.some((m) => m.recetteId === r.id && m.origine === 'cuisine'
+  if (deja.some((m) => m.recetteId === r.id && m.origine === 'cuisine' && actif(m)
     && m.date <= date && ecartJours(m.date, date) < seuil)) return true;
-  if (futurs.some((m) => m.recetteId === r.id && m.origine === 'cuisine'
+  if (futurs.some((m) => m.recetteId === r.id && m.origine === 'cuisine' && actif(m)
     && m.date > date && ecartJours(date, m.date) < seuil)) return true;
 
   // 2. recette écartée temporairement

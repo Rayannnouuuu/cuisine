@@ -31,11 +31,12 @@ const horizonV = (ms: RepasPlanifie[], preparations: Preparation[]): PlanHorizon
 describe('verifierHorizon', () => {
   const P = 'bowl-poulet@2026-12-01';
   const prep = (o: Partial<Preparation> = {}): Preparation => ({
-    id: P, recetteId: 'bowl-poulet', dateCuisson: '2026-12-01', facteurs: [1.2, 1.1, 0.9], dateLimite: '2026-12-04', ...o,
+    id: P, recetteId: 'bowl-poulet', dateCuisson: '2026-12-01', facteurs: [1.2, 1.1, 0.9], dateLimite: '2026-12-05', ...o,
   });
+  // portions le 03 et le 05 : jamais deux jours de suite (invariant des jours consécutifs)
   const cuisson = repasV('2026-12-01', 'diner', { facteur: 1.2, preparationId: P });
   const p1 = repasV('2026-12-03', 'dejeuner', { facteur: 1.1, preparationId: P, origine: 'reste' });
-  const p2 = repasV('2026-12-04', 'diner', { facteur: 0.9, preparationId: P, origine: 'reste' });
+  const p2 = repasV('2026-12-05', 'diner', { facteur: 0.9, preparationId: P, origine: 'reste' });
 
   it('horizon cohérent : aucune erreur', () => {
     expect(verifierHorizon(horizonV([cuisson, p1, p2, repasV('2026-12-03', 'diner')], [prep()]))).toEqual([]);
@@ -71,14 +72,36 @@ describe('verifierHorizon', () => {
     const memeJour = repasV('2026-12-03', 'diner', { facteur: 1, preparationId: P, origine: 'reste' });
     expect(verifierHorizon(horizonV([cuisson, p1, memeJour, p2], [prep({ facteurs: [1.2, 1.1, 1, 0.9] })])))
       .toEqual([`meme_jour:${P}:2026-12-03`]);
-    const tard = { ...p2, date: '2026-12-05' };
+    const tard = { ...p2, date: '2026-12-06' };
     const jourCuisson = { ...p1, date: '2026-12-01', creneau: 'dejeuner' as const };
     expect(verifierHorizon(horizonV([jourCuisson, cuisson, tard], [prep()]))).toEqual([
-      `meme_jour:${P}:2026-12-01`, `portion_hors_fenetre:${P}:2026-12-01`, `portion_hors_fenetre:${P}:2026-12-05`,
+      `meme_jour:${P}:2026-12-01`, `portion_hors_fenetre:${P}:2026-12-01`, `portion_hors_fenetre:${P}:2026-12-06`,
     ]);
-    // jamais le lendemain de la cuisson (ECART_MIN_RESTE_JOURS)
+    // jamais le lendemain de la cuisson (ECART_MIN_RESTE_JOURS), qui est aussi le même plat deux jours de suite
     const lendemain = { ...p1, date: '2026-12-02' };
-    expect(verifierHorizon(horizonV([cuisson, lendemain, p2], [prep()]))).toEqual([`portion_hors_fenetre:${P}:2026-12-02`]);
+    expect(verifierHorizon(horizonV([cuisson, lendemain, p2], [prep()]))).toEqual([
+      `portion_hors_fenetre:${P}:2026-12-02`, 'meme_plat_jours_consecutifs:bowl-poulet:2026-12-02',
+    ]);
+  });
+
+  it('même recette deux jours de suite parmi les repas actifs, cuisson ou reste, tout créneau', () => {
+    const a = repasV('2026-12-10', 'collation', { recetteId: 'pates-beurre' });
+    const b = repasV('2026-12-11', 'dejeuner', { recetteId: 'pates-beurre' });
+    const c = repasV('2026-12-12', 'diner', { recetteId: 'pates-beurre' });
+    expect(verifierHorizon(horizonV([a, b, c], []))).toEqual([
+      'meme_plat_jours_consecutifs:pates-beurre:2026-12-11', 'meme_plat_jours_consecutifs:pates-beurre:2026-12-12',
+    ]);
+    // portions d'une même cuisson qui se suivent
+    const p3 = { ...p2, date: '2026-12-04', facteur: 0.9 };
+    expect(verifierHorizon(horizonV([cuisson, p1, p3], [prep({ dateLimite: '2026-12-04' })])))
+      .toEqual(['meme_plat_jours_consecutifs:bowl-poulet:2026-12-04']);
+    // un repas mangé ailleurs ou désactivé ne compte pas ; deux repas figés (historique, mangé) non plus
+    for (const statut of ['mange_ailleurs', 'desactive'] as const) {
+      expect(verifierHorizon(horizonV([a, { ...b, statut }], [])), statut).toEqual([]);
+    }
+    expect(verifierHorizon(horizonV([{ ...b, statut: 'mange' }], []), [a])).toEqual([]);
+    // un repas prévu à côté d'un repas figé est signalé
+    expect(verifierHorizon(horizonV([b], []), [a])).toEqual(['meme_plat_jours_consecutifs:pates-beurre:2026-12-11']);
   });
 
   it('recette ou date de cuisson incohérente avec la préparation', () => {
@@ -223,6 +246,22 @@ describe('remplacerDansHorizon', () => {
     expect(verifierHorizon(r.horizon)).toEqual([]);
   });
 
+  it('reste : jamais déplacé à côté du même plat (veille, jour même ou lendemain) ; un repas non actif ne compte pas', () => {
+    // X aussi au goûter de vendredi : le dîner de jeudi le précède, vendredi le porte déjà ⇒ la portion est perdue
+    const xD3 = construireRepas(ctxE(), X, 'collation', D3, 1, 'cuisine');
+    const avec = (m: RepasPlanifie): PlanHorizon => ({
+      ...H, jours: H.jours.map((j) => (j.date === D3 ? { ...j, repas: [...j.repas.filter((x) => x.creneau !== 'collation'), m] } : j)),
+    });
+    const r = remplacerDansHorizon(ctxE(), avec(xD3), D2, 'dejeuner', []);
+    expect(r.avertissements).toEqual([`reste_perdu:${D2}:dejeuner`]);
+    expect(tous(r.horizon).filter((m) => m.recetteId === X.id).map((m) => m.date)).toEqual([D0, D3]);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+    // mangé ailleurs, il ne compte pas : la portion passe au dîner de jeudi comme d'habitude
+    const q = remplacerDansHorizon(ctxE(), avec({ ...xD3, statut: 'mange_ailleurs' }), D2, 'dejeuner', []);
+    expect(de(q.horizon, D2, 'diner')).toMatchObject({ recetteId: X.id, origine: 'reste', preparationId: ID_X });
+    expect(verifierHorizon(q.horizon)).toEqual([]);
+  });
+
   it('NB-1 : reste perdu dont la cuisson est dans l’historique', () => {
     // la veille (historique) : X cuit le soir, lot de 2 portions ; l'horizon commence le lendemain, dont le déjeuner
     // est l'unique portion. Les courses de l'horizon sont faites : la portion ne peut aller nulle part.
@@ -282,6 +321,43 @@ describe('remplacerDansHorizon', () => {
     expect(verifierHorizon(a.horizon)).toEqual([]);
     expect(remplacerDansHorizon(ctxE(), H, D0, 'diner', [])).toEqual(a);
     expect(() => remplacerDansHorizon(ctxE(), H, '2026-12-25', 'diner', [])).toThrow(/2026-12-25/);
+  });
+});
+
+describe('reaffecter : la portion suit la nouvelle cuisson seulement si les règles des restes le permettent', () => {
+  const avecJour = (h: PlanHorizon, d: string, c: Creneau, m: RepasPlanifie): PlanHorizon => ({
+    ...h, jours: h.jours.map((j) => (j.date === d ? { ...j, repas: j.repas.map((x) => (x.creneau === c ? m : x)) } : j)),
+  });
+
+  it('J+2 : une portion héritée le lendemain de la cuisson n’est pas recuisinée, son créneau est replanifié', () => {
+    // horizon hérité (avant la règle J+2) : la portion de X est mercredi midi, le lendemain de la cuisson
+    const portion = de(H, D2, 'dejeuner') as RepasPlanifie;
+    const midiD1 = de(H, D1, 'dejeuner') as RepasPlanifie;
+    const herite = avecJour(avecJour(H, D1, 'dejeuner', { ...portion, date: D1 }), D2, 'dejeuner', { ...midiD1, date: D2 });
+    expect(verifierHorizon(herite)).toContain(`portion_hors_fenetre:${ID_X}:${D1}`);
+    const r = remplacerDansHorizon(AVEC_Z(), herite, D0, 'diner', []);
+    expect(de(r.horizon, D0, 'diner')).toMatchObject({ recetteId: Z.id, origine: 'cuisine' });
+    expect(de(r.horizon, D1, 'dejeuner')).toMatchObject({ origine: 'cuisine' });
+    expect([X.id, Z.id]).not.toContain(de(r.horizon, D1, 'dejeuner')?.recetteId);
+    expect(r.avertissements).toEqual(['restes_replanifies:1']);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+  });
+
+  it('jours consécutifs : une portion qui toucherait la nouvelle recette n’est pas recuisinée', () => {
+    // Z déjà au dîner de vendredi : la portion de jeudi midi ne devient pas Z (jeudi puis vendredi)
+    const ctx = { ...AVEC_Z(), preferences: { ...PREFS_TEST, varieteJours: 1 } };
+    const zD3 = construireRepas(ctx, Z, 'diner', D3, facteurPourCible(Z, ING, 828), 'cuisine');
+    const r = remplacerDansHorizon(ctx, avecJour(H, D3, 'diner', zD3), D0, 'diner', []);
+    expect(de(r.horizon, D0, 'diner')).toMatchObject({ recetteId: Z.id, origine: 'cuisine' });
+    expect(de(r.horizon, D0, 'diner')?.preparationId).toBeUndefined();
+    expect(de(r.horizon, D2, 'dejeuner')).toMatchObject({ origine: 'cuisine' });
+    expect([X.id, Z.id]).not.toContain(de(r.horizon, D2, 'dejeuner')?.recetteId);
+    expect(r.horizon.preparations).toEqual([]);
+    expect(r.avertissements).toEqual(['restes_replanifies:1']);
+    expect(verifierHorizon(r.horizon)).toEqual([]);
+    // sans Z vendredi, la portion devient bien Z (témoin)
+    const t = remplacerDansHorizon(ctx, H, D0, 'diner', []);
+    expect(de(t.horizon, D2, 'dejeuner')).toMatchObject({ recetteId: Z.id, origine: 'reste' });
   });
 });
 
