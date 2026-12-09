@@ -73,6 +73,8 @@ export interface ProprietesFeuilleActions {
   surAutreChose: () => void;
   surStatut: (statut: 'mange' | 'mange_ailleurs' | 'desactive' | 'prevu', kcal?: number | null) => void;
   surRetour: (type: 'like' | 'dislike') => void;
+  /** Avis déjà envoyé sur cette recette : les pouces restent désactivés (le serveur ajouterait un second avis). */
+  avis: 'like' | 'dislike' | null;
   /** Absent : le bouton « Voir la recette » n'est pas proposé. */
   surRecette?: () => void;
   surFermer: () => void;
@@ -145,10 +147,12 @@ export function FeuilleActions(p: ProprietesFeuilleActions) {
         </button>
       )}
       <div className="actions actions--cote-a-cote">
-        <button type="button" className="pilule pilule--fond" disabled={serveur} onClick={() => p.surRetour('like')}>
+        <button type="button" className="pilule pilule--fond" disabled={serveur || p.avis !== null} aria-pressed={p.avis === 'like'}
+          onClick={() => p.surRetour('like')}>
           <Pouce />J'aime
         </button>
-        <button type="button" className="pilule pilule--fond" disabled={serveur} onClick={() => p.surRetour('dislike')}>
+        <button type="button" className="pilule pilule--fond" disabled={serveur || p.avis !== null} aria-pressed={p.avis === 'dislike'}
+          onClick={() => p.surRetour('dislike')}>
           <Pouce bas />Je n'aime pas
         </button>
       </div>

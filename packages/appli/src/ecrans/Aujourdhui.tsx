@@ -144,6 +144,8 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
   const [ouverte, setOuverte] = useState<Ouverte | null>(null);
   const [messages, setMessages] = useState<Messages>(AUCUN);
   const [occupe, setOccupe] = useState(false);
+  /** Avis envoyés depuis la feuille, par recette : ses pouces restent désactivés (le serveur ne dédoublonne pas). */
+  const [avis, setAvis] = useState<Readonly<Record<string, 'like' | 'dislike'>>>({});
   const enCours = useRef(false);
 
   useEffect(() => {
@@ -173,8 +175,9 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
   const jour = plan.jours.find((j) => j.date === choisi) ?? plan.jours.find((j) => j.date === aujourdhui) ?? plan.jours[0];
   const estAujourdhui = jour === undefined || jour.date === aujourdhui;
 
-  const agir = useCallback(async (a: ActionCuisine, options: { fermer?: boolean; info?: string } = {}) => {
-    if (enCours.current) return;
+  /** Lance une action ; vrai si le serveur l'a acceptée. */
+  const agir = useCallback(async (a: ActionCuisine, options: { fermer?: boolean; info?: string } = {}): Promise<boolean> => {
+    if (enCours.current) return false;
     enCours.current = true;
     setOccupe(true);
     setMessages(AUCUN);
@@ -183,6 +186,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
       surPlan(r);
       setMessages({ info: options.info, avertissements: r.avertissements, achats: r.achatsEnPlus });
       if (options.fermer ?? true) setOuverte(null);
+      return true;
     } catch (e) {
       let erreur = texteErreur(e);
       if (e instanceof ErreurApi && e.code === 'repas_absent') {
@@ -191,6 +195,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
       }
       setMessages({ ...AUCUN, erreur });
       if (e instanceof ErreurApi && e.code === 'repas_absent') setOuverte(null);
+      return false;
     } finally {
       enCours.current = false;
       setOccupe(false);
@@ -253,7 +258,9 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
             ? { action: 'statut', date: r.date, creneau: r.creneau, statut, kcal: k ?? null }
             : { action: 'statut', date: r.date, creneau: r.creneau, statut },
         )}
-        surRetour={(type) => void agir({ action: 'retour', recetteId: r.recetteId, type }, { fermer: false, info: 'Merci, c\'est noté.' })}
+        avis={avis[r.recetteId] ?? null}
+        surRetour={(type) => void agir({ action: 'retour', recetteId: r.recetteId, type }, { fermer: false, info: 'Merci, c\'est noté.' })
+          .then((ok) => { if (ok) setAvis((av) => ({ ...av, [r.recetteId]: type })); })}
         surRecette={ouvrirRecette && (() => { fermer(); ouvrirRecette(r.date, r.creneau); })}
         surFermer={fermer}
       />

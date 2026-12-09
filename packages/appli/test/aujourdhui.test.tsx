@@ -268,8 +268,49 @@ describe('Aujourdhui : actions', () => {
     const feuille = await ouvrir(u, 'Chili');
     await u.click(within(feuille).getByRole('button', { name: "J'aime" }));
     expect(appeler).toHaveBeenLastCalledWith({ action: 'retour', recetteId: 'chili', type: 'like' });
-    await u.click(await within(screen.getByRole('dialog')).findByRole('button', { name: "Je n'aime pas" }));
-    expect(appeler).toHaveBeenLastCalledWith({ action: 'retour', recetteId: 'chili', type: 'dislike' });
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }));
+    const autre = await ouvrir(u, 'Bolognaise');
+    await u.click(within(autre).getByRole('button', { name: "Je n'aime pas" }));
+    expect(appeler).toHaveBeenLastCalledWith({ action: 'retour', recetteId: 'bolo', type: 'dislike' });
+  });
+
+  it('pouces : un avis envoyé l\'est une fois ; les pouces restent désactivés, celui choisi est enfoncé', async () => {
+    render(<Hote plan={PLAN} />);
+    await screen.findByText('Chili de boeuf');
+    const feuille = await ouvrir(u, 'Chili');
+    const jaime = within(feuille).getByRole('button', { name: "J'aime" });
+    expect(jaime).toHaveAttribute('aria-pressed', 'false');
+    await u.click(jaime);
+    expect(await within(screen.getByRole('dialog')).findByText("Merci, c'est noté.")).toBeInTheDocument();
+    const pouce = (nom: string) => within(screen.getByRole('dialog')).getByRole('button', { name: nom });
+    expect(pouce("J'aime")).toBeDisabled();
+    expect(pouce("Je n'aime pas")).toBeDisabled();
+    expect(pouce("J'aime")).toHaveAttribute('aria-pressed', 'true');
+    expect(pouce("Je n'aime pas")).toHaveAttribute('aria-pressed', 'false');
+    await u.click(pouce("J'aime"));
+    await u.click(pouce("Je n'aime pas"));
+    // Feuille refermée puis rouverte sur la même recette : l'avis est toujours là, rien ne repart.
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler' }));
+    await ouvrir(u, 'Chili');
+    expect(pouce("J'aime")).toBeDisabled();
+    expect(pouce("J'aime")).toHaveAttribute('aria-pressed', 'true');
+    expect(appeler.mock.calls.filter(([a]) => a.action === 'retour')).toHaveLength(1);
+  });
+
+  it('pouces : un envoi raté laisse les pouces actifs, pour réessayer', async () => {
+    appeler.mockRejectedValueOnce(new ErreurApi(500, 'erreur_interne'));
+    render(<Hote plan={PLAN} />);
+    await screen.findByText('Chili de boeuf');
+    const feuille = await ouvrir(u, 'Chili');
+    await u.click(within(feuille).getByRole('button', { name: "J'aime" }));
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument();
+    const jaime = within(screen.getByRole('dialog')).getByRole('button', { name: "J'aime" });
+    expect(jaime).toBeEnabled();
+    expect(jaime).toHaveAttribute('aria-pressed', 'false');
+    await u.click(jaime);
+    expect(appeler.mock.calls.filter(([a]) => a.action === 'retour')).toHaveLength(2);
+    expect(await within(screen.getByRole('dialog')).findByText("Merci, c'est noté.")).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: "J'aime" })).toBeDisabled();
   });
 
   it('« Voir la recette » appelle ouvrirRecette avec la date et le créneau', async () => {
