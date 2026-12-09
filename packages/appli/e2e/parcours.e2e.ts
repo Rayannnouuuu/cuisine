@@ -530,6 +530,62 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await titre("Aujourd'hui").waitFor();
   });
 
+  it('10 bis. prix : corriger le prix d\'un article recalcule la liste (coches gardées), Réglages › Prix corrigés le rétablit', async () => {
+    const prixDe = (id: string): number | undefined => serveur.etat?.prixUtilisateur[id];
+    const appelsCourses = () => serveur.actions.filter((a) => a === 'courses:200').length;
+    await page.getByRole('button', { name: 'Courses' }).click();
+    await titre('Courses').waitFor();
+    await page.getByRole('button', { name: /corriger le prix de/ }).first().waitFor();
+    const nom = await page.locator('.prix__article .courses__nom').first().textContent() ?? '';
+    const ing = serveur.ref.ingredients.find((i) => i.nom === nom);
+    if (!ing) throw new Error(`ingrédient introuvable : ${nom}`);
+    const bouton = page.getByRole('button', { name: `corriger le prix de ${nom}`, exact: false }).first();
+    const avant = await bouton.textContent();
+    const cochees = await page.getByRole('checkbox', { checked: true }).count();
+    expect(cochees, 'des coches posées au cas 4').toBeGreaterThan(0);
+    const appels = appelsCourses();
+
+    await bouton.click();
+    const feuille = page.getByRole('dialog', { name: 'Je le paie plutôt…' });
+    await feuille.getByText('Vaut pour tes listes de courses et tes prochains repas.').waitFor();
+    const nouveau = Math.min(999.99, Math.round(ing.prix * 300) / 100);
+    await feuille.getByLabel(/^Prix en €/).fill(nouveau.toFixed(2).replace('.', ','));
+    await feuille.getByRole('button', { name: 'Enregistrer' }).click();
+    await attendreQue(() => prixDe(ing.id) === nouveau, 'prix corrigé enregistré dans prix_utilisateur');
+    await page.getByText('Prix enregistré : ta liste est recalculée.').waitFor();
+    await attendreQue(() => appelsCourses() > appels, 'liste redemandée après la correction');
+    await attendreQue(async () => (await bouton.textContent()) !== avant, 'coût de l\'article recalculé');
+    expect(await page.getByRole('checkbox', { checked: true }).count(), 'coches gardées').toBe(cochees);
+    await capture('10bis-courses-prix-corrige');
+
+    // Texte à 200 % sur 320 px : la feuille, la liste et la section des Réglages restent lisibles.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    try {
+      verifierMesure('courses avec prix touchables', await mesurer());
+      await bouton.click();
+      await feuille.getByRole('button', { name: 'Revenir au prix par défaut' }).waitFor();
+      verifierMesure('feuille « Je le paie plutôt… »', await mesurer());
+      await capture('10bis-feuille-prix-320-200');
+      await feuille.getByRole('button', { name: 'Annuler' }).click();
+
+      await page.getByRole('button', { name: 'Réglages' }).click();
+      const section = page.getByRole('region', { name: 'Prix corrigés' });
+      await section.getByText(nom, { exact: true }).waitFor();
+      await section.getByText(/par défaut ≈/).waitFor();
+      verifierMesure('réglages, prix corrigés', await mesurer());
+      await capture('10bis-prix-corriges-320-200', '.prix__liste');
+      await section.getByRole('button', { name: `Revenir au prix par défaut : ${nom}` }).click();
+      await page.getByText(`Prix par défaut rétabli pour ${nom}.`).waitFor();
+      expect(prixDe(ing.id)).toBeUndefined();
+      await section.getByText(/Aucun prix corrigé/).waitFor();
+    } finally {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.reload(); // retire la police à 200 %
+    }
+    await titre("Aujourd'hui").waitFor();
+  });
+
   it('11. aucune erreur dans la page (CSP comprise), aucune requête inattendue vers Supabase', () => {
     expect(erreursPage).toEqual([]);
     expect(serveur.anomalies).toEqual([]);

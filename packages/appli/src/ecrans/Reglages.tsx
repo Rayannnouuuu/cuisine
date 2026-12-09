@@ -14,6 +14,7 @@ import type { Erreurs, Formulaire, SaisieReglages } from '../reglages.ts';
 import { supabase } from '../supabase.ts';
 import { Installation } from './Installation.tsx';
 import { SectionDonnees } from '../composants/SectionDonnees.tsx';
+import { SectionPrix } from '../composants/SectionPrix.tsx';
 import { APropos } from './APropos.tsx';
 
 type Chargement = { etat: 'chargement' } | { etat: 'erreur' } | { etat: 'pret' };
@@ -183,6 +184,9 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
           </div>
         </form>
       )}
+
+      {/* Prix corrigés (§4.2) : hors du formulaire, juste au-dessus de Mes données. */}
+      <SectionPrix />
 
       {/* Bas de page, après toutes les sections de réglages : Mes données, À propos, puis la déconnexion. */}
       <SectionDonnees />

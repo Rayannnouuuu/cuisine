@@ -170,6 +170,31 @@ export class ServeurSimule {
         }
         return envoyer({ statut: 201 });
       }
+      case 'GET /rest/v1/prix_utilisateur': {
+        const prix = this.etat?.prixUtilisateur ?? {};
+        return envoyer({ statut: 200, corps: Object.entries(prix).map(([ingredient_id, p]) => ({ ingredient_id, prix: p })) });
+      }
+      case 'POST /rest/v1/prix_utilisateur': {
+        // Correction d'un prix : un upsert sur la clé primaire (utilisateur_id, ingredient_id), prix > 0 (contrainte check).
+        if (url.searchParams.get('on_conflict') !== 'utilisateur_id,ingredient_id' || !/resolution=merge-duplicates/.test(entetes.prefer ?? '')) {
+          this.anomalies.push(`${cle} : upsert sur (utilisateur_id, ingredient_id) attendu`);
+        }
+        const lignes = [corps()].flat() as { ingredient_id: string; prix: unknown }[];
+        if (!this.etat || lignes.some((l) => typeof l.prix !== 'number' || l.prix <= 0)) {
+          return envoyer({ statut: 400, corps: { code: '23514', message: 'prix refusé par la contrainte check' } });
+        }
+        const nouveaux = Object.fromEntries(lignes.map((l) => [l.ingredient_id, l.prix as number]));
+        this.etat = { ...this.etat, prixUtilisateur: { ...this.etat.prixUtilisateur, ...nouveaux } };
+        return envoyer({ statut: 201 });
+      }
+      case 'DELETE /rest/v1/prix_utilisateur': {
+        const ingredient = url.searchParams.get('ingredient_id')?.replace(/^eq\./, '') ?? '';
+        if (this.etat) {
+          const { [ingredient]: _retire, ...reste } = this.etat.prixUtilisateur;
+          this.etat = { ...this.etat, prixUtilisateur: reste };
+        }
+        return envoyer({ statut: 204 });
+      }
       case 'DELETE /rest/v1/article_coche': {
         const liste = url.searchParams.get('liste_id')?.replace(/^eq\./, '') ?? '';
         const ingredient = url.searchParams.get('ingredient_id')?.replace(/^eq\./, '') ?? '';

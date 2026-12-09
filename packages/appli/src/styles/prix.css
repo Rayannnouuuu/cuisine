@@ -1,0 +1,87 @@
+/*
+ * Correction des prix : feuille « Je le paie plutôt… », ingrédients touchables de la fiche recette, prix touchable
+ * d'un article de la liste de courses, section « Prix corrigés » des Réglages. Charte « Potager »
+ * (packages/appli/DESIGN.md) : ni ombre, ni filet, ni dégradé ; cibles de 44 px ; couleurs par jetons.
+ */
+
+/* ---------------------------------------------------------------- Feuille « Je le paie plutôt… » */
+.prix__formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+/* ---------------------------------------------------------------- Fiche recette : un ingrédient est un bouton */
+.fiche__ligne--touchable { padding: 0; }
+
+/* Même allure qu'une ligne d'ingrédient (nom à gauche, quantité à droite), sur toute la largeur, 44 px au moins. */
+.prix__ingredient {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: var(--cible);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-3);
+  padding: 9px 0;
+  border: 0;
+  border-radius: var(--r-champ);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------- Liste de courses : le prix d'un article est un bouton */
+/* La case et le nom d'un côté, le prix de l'autre ; quand la place manque, le prix passe dessous, à droite. */
+.prix__article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--e-3);
+}
+
+.prix__article > .courses__etiquette {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+
+.prix__article-bouton {
+  margin-left: auto;
+  padding: var(--e-2) var(--e-3);
+  font-size: var(--t-detail);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Réglages › Prix corrigés */
+.prix__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+/* Le nom et les prix, puis « Revenir au prix par défaut », qui passe dessous quand la place manque. */
+.prix__corrige {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-3);
+}
+
+.prix__texte {
+  flex: 1 1 10em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.prix__nom { font-weight: 600; }
+
+.prix__valeurs {
+  font-size: var(--t-legende);
+  font-variant-numeric: tabular-nums;
+}
+
+.prix__retablir { margin-left: auto; }
