@@ -4,9 +4,11 @@ import { ajouterJours, ecartJours, jourSemaine } from './dates.ts';
 import { construireRepas, planifierJour } from './planificateur.ts';
 import type { ContextePlan } from './planificateur.ts';
 import { facteurPourCible } from './nutrition.ts';
+import { bonusPanier } from './panier.ts';
 import { estAutorisee } from './regles.ts';
 import { ciblesRepas } from './repartition.ts';
 import { AJUSTEMENTS_VIDES, CRENEAUX, CRENEAUX_PRINCIPAUX } from './types.ts';
+import type { FenetreCourses } from './semaine.ts';
 import type { AjustementsJour, Creneau, PlanJour, Preparation, Recette, RepasPlanifie } from './types.ts';
 
 export interface EntreeHorizon {
@@ -16,6 +18,7 @@ export interface EntreeHorizon {
   conserves: readonly RepasPlanifie[];                         // repas déjà planifiés à garder (voir planifierHorizon)
   preparations: readonly Preparation[];                        // préparations existantes (cuisson dans conserves ou historique)
   joursApprovisionnes?: ReadonlySet<string>;                   // courses faites : jours figés en entier
+  semaine?: FenetreCourses;                                    // semaine de courses : panier de la semaine (bonusPanier)
 }
 /** `avertissements` : ceux de planifierHorizon, qui les renvoie toujours (voir sa JSDoc). */
 export interface PlanHorizon { jours: PlanJour[]; preparations: Preparation[]; avertissements?: string[] }
@@ -108,6 +111,8 @@ interface Lot {
  * reaffecter (I-1).
  * Avertissements (M-c) : `portions_achetees_perdues:<id>:<n>` quand une préparation gardée d'un lot engagé (cuisson
  * sur un jour approvisionné, mangée ou dans l'historique : ses portions sont achetées) perd n portions faute de place.
+ * Semaine de courses (`semaine`) : chaque jour planifié de la fenêtre favorise les ingrédients déjà dans le panier
+ * (bonusPanier sur les repas connus des autres jours de la fenêtre : conservés, déjà planifiés ou portions placées).
  */
 export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHorizon {
   const recettes = new Map(ctx.recettes.map((r) => [r.id, r]));
@@ -151,7 +156,7 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     } else {
       const plan = planifierJour(ctx, {
         date, ajustements: aj, historique: [...vus], imposes, lendemain: fixes(ajouterJours(date, 1)),
-        futurs: conserves.filter((m) => m.date > date),
+        futurs: conserves.filter((m) => m.date > date), ...bonusSemaine(date),
       });
       jour = { ...plan, repas: plan.repas.map((m) => (imposes.includes(m) ? m : planifierRestes(m, date))) };
     }
@@ -187,6 +192,15 @@ export function planifierHorizon(ctx: ContextePlan, e: EntreeHorizon): PlanHoriz
     preparations: [...recalculees, ...nouvelles],
     avertissements,
   };
+
+  /** Bonus du panier de la semaine pour un jour de la fenêtre : repas connus des autres jours de la fenêtre. */
+  function bonusSemaine(date: string): { bonus?: (r: Recette) => number } {
+    const s = e.semaine;
+    if (!s || date < s.du || date > s.au) return {};
+    const connusSemaine = [...vus, ...conserves, ...[...places.values()].flat()]
+      .filter((m) => m.date >= s.du && m.date <= s.au && m.date !== date);
+    return { bonus: bonusPanier(ctx, connusSemaine) };
+  }
 
   function lotDe(m: RepasPlanifie): Lot[] {
     const r = recettes.get(m.recetteId);

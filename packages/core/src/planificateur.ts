@@ -19,6 +19,11 @@ export interface ContextePlan {
   gout: ModeleGout; rng: () => number;
   /** Catalogue d'accompagnements (§4.12) ; absent, la fonction est désactivée. */
   accompagnements?: readonly Accompagnement[];
+  /**
+   * Nouveau générateur, de même graine que `rng`, pour chaque replanification de planifierSemaine (rejeu à
+   * l'identique) ; absent, `rng` sert à toutes.
+   */
+  fabriqueRng?: () => () => number;
 }
 
 export interface EntreeJour {
