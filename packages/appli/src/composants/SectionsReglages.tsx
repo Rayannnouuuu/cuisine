@@ -6,14 +6,16 @@ import { CRENEAUX, FAMILLES, MATERIELS } from '@cuisine/core';
 import type { Activite, Creneau, Materiel, Objectif, Regime, Sexe } from '@cuisine/core';
 import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { euros, kcal, NOMS_CRENEAUX } from '../affichage.ts';
+import { kcal, NB, nombre, NOMS_CRENEAUX } from '../affichage.ts';
 import { chargerIngredients } from '../ingredients.ts';
 import type { IngredientCourt } from '../ingredients.ts';
 import {
-  besoinDuFormulaire, budgetDuJour, CUISINES, JOURS_SEMAINE, LIBELLES_ACTIVITE, LIBELLES_CUISINES, LIBELLES_FAMILLES,
-  LIBELLES_MATERIEL, LIBELLES_OBJECTIF, LIBELLES_REGIME, LIBELLES_SEXE,
+  besoinDuFormulaire, BUDGET_SEMAINE, CONSERVATION, CUISINES, DEFICIT, JOURS_SEMAINE, LIBELLES_ACTIVITE, LIBELLES_CUISINES,
+  LIBELLES_FAMILLES, LIBELLES_MATERIEL, LIBELLES_OBJECTIF, LIBELLES_REGIME, LIBELLES_SEXE, lireNombre, PART_MAX_PCT,
+  PORTIONS, totalRepartition,
 } from '../reglages.ts';
 import type { CleErreur, Erreurs, Formulaire } from '../reglages.ts';
+import '../styles/reglages-complets.css';
 
 export interface ProprietesSection {
   f: Formulaire;
@@ -48,24 +50,36 @@ function Champ(
   );
 }
 
+/**
+ * Champ numérique. `cle` : ses propres erreurs, affichées dessous. `section` : une erreur commune à plusieurs champs
+ * (la répartition), affichée ailleurs, à laquelle le champ est relié quand il n'a pas d'erreur propre.
+ */
 function Nombre(
-  { id, libelle, valeur, surChangement, aide, cle, erreurs, pas }: {
-    id: string; libelle: string; valeur: string; surChangement: (v: string) => void; aide?: string; cle?: CleErreur;
-    erreurs?: Erreurs; pas?: boolean;
+  { id, libelle, valeur, surChangement, aide, cle, erreurs, pas, section }: {
+    id: string; libelle: string; valeur: string; surChangement: (v: string) => void; aide?: string | undefined; cle?: CleErreur;
+    erreurs?: Erreurs; pas?: boolean; section?: { id: string; messages: string[] | undefined };
   },
 ) {
   const messages = cle ? erreurs?.[cle] : undefined;
   const idMsg = cle ? idErreur(id, cle) : undefined;
+  const propres = messages !== undefined && messages.length > 0;
+  const commune = section?.messages !== undefined && section.messages.length > 0;
   return (
     <Champ id={id} libelle={libelle} {...(aide ? { aide } : {})} erreur={idMsg ? <Erreur id={idMsg} messages={messages} /> : null}>
       <input
         id={id} className="champ__saisie" inputMode={pas ? 'numeric' : 'decimal'} autoComplete="off" value={valeur}
-        aria-invalid={messages && messages.length > 0 ? true : undefined}
-        aria-describedby={messages && messages.length > 0 ? idMsg : undefined}
+        aria-invalid={propres || commune ? true : undefined}
+        aria-describedby={propres ? idMsg : commune ? section.id : undefined}
         onChange={(ev) => surChangement(ev.target.value)}
       />
     </Champ>
   );
+}
+
+/** « 25 % », « 12,5 % » : un pourcentage saisi, sans décimale inutile. */
+function pourcentage(n: number): string {
+  const decimales = Number.isInteger(n) ? 0 : Number.isInteger(n * 10) ? 1 : 2;
+  return `${nombre(n, decimales)}${NB}%`;
 }
 
 function Choix<T extends string>(
@@ -140,18 +154,64 @@ export function SectionProfil({ f, maj, erreurs }: ProprietesSection) {
   );
 }
 
+/** Rythme de perte : seulement quand l'objectif est de perdre du poids. */
+export function SectionRythme({ f, maj, erreurs }: ProprietesSection) {
+  const base = useId();
+  if (f.objectif !== 'perte') return null;
+  return (
+    <div className="formulaire">
+      <Nombre
+        id={`${base}-rythme`} libelle="Rythme de perte (%)" pas valeur={f.deficitPct} cle="rythme" erreurs={erreurs}
+        aide={`Ce que tu manges en moins que ta dépense estimée : de ${DEFICIT.min} à ${DEFICIT.max}${NB}%, ${DEFICIT.defaut}${NB}% par défaut. Sans effet si tu fixes ta propre cible.`}
+        surChangement={(deficitPct) => maj({ deficitPct })}
+      />
+    </div>
+  );
+}
+
+/** Part de chaque repas dans les calories du jour, avec la somme en direct. */
+export function SectionRepartition({ f, maj, erreurs }: ProprietesSection) {
+  const base = useId();
+  const idMessages = idErreur(base, 'repartition');
+  const total = totalRepartition(f);
+  const ecart = Math.round((100 - total) * 1e6) / 1e6;
+  return (
+    <div className="formulaire">
+      <p className="champ__aide">
+        La part de chaque repas dans tes calories du jour, {PART_MAX_PCT}{NB}% au plus pour un repas. Une part à 0{NB}% le
+        retire de tes journées.
+      </p>
+      <div className="reglages__grille">
+        {CRENEAUX.map((c) => (
+          <Nombre
+            key={c} id={`${base}-${c}`} libelle={`${nomCreneau(c)} (%)`} pas valeur={f.repartition[c]}
+            aide={lireNombre(f.repartition[c]) === 0 ? 'Désactivé : ce repas ne sera plus proposé.' : undefined}
+            section={{ id: idMessages, messages: erreurs.repartition }}
+            surChangement={(v) => maj({ repartition: { ...f.repartition, [c]: v } })}
+          />
+        ))}
+      </div>
+      <p className="repartition__total" aria-live="polite">
+        {`Total : ${pourcentage(total)}`}
+        {ecart !== 0 && (
+          <span className="repartition__ecart">{ecart > 0 ? ` · il manque ${pourcentage(ecart)}` : ` · ${pourcentage(-ecart)} de trop`}</span>
+        )}
+      </p>
+      <Erreur id={idMessages} messages={erreurs.repartition} />
+    </div>
+  );
+}
+
+/** Budget courses de la semaine : il remplace les budgets par repas (le planificateur en déduit ceux des repas). */
 export function SectionBudgets({ f, maj, erreurs }: ProprietesSection) {
   const base = useId();
   return (
     <div className="formulaire">
-      {CRENEAUX.map((c) => (
-        <Nombre
-          key={c} id={`${base}-${c}`} libelle={`${nomCreneau(c)} (€ par repas)`} valeur={f.budgets[c]}
-          surChangement={(v) => maj({ budgets: { ...f.budgets, [c]: v } })}
-        />
-      ))}
-      <p className="message message--info">Budget du jour : <strong>{euros(budgetDuJour(f))}</strong></p>
-      <Erreur id={idErreur(base, 'budgets')} messages={erreurs.budgets} />
+      <Nombre
+        id={`${base}-semaine`} libelle="Budget courses par semaine (€)" valeur={f.budgetSemaine} cle="budgets" erreurs={erreurs}
+        aide={`Ce que tu comptes payer en caisse pour 7 jours de repas, sans les produits du placard (épices, huile…). De ${BUDGET_SEMAINE.min} à ${nombre(BUDGET_SEMAINE.max)}${NB}€.`}
+        surChangement={(budgetSemaine) => maj({ budgetSemaine })}
+      />
     </div>
   );
 }
@@ -282,6 +342,49 @@ export function SectionMateriel({ f, maj, erreurs }: ProprietesSection) {
         surChangement={(joursDejeunerEmporte) => maj({ joursDejeunerEmporte })}
       />
       <Erreur id={idErreur(base, 'materiel')} messages={erreurs.materiel} />
+    </div>
+  );
+}
+
+/** Restes : cuisiner plusieurs portions d'un coup, combien, et combien de jours elles se gardent. */
+export function SectionRestes({ f, maj, erreurs }: ProprietesSection) {
+  const base = useId();
+  return (
+    <div className="formulaire">
+      <label className={f.restesActif ? 'case case--cochee' : 'case'}>
+        <input type="checkbox" checked={f.restesActif} onChange={() => maj({ restesActif: !f.restesActif })} />
+        <span>Cuisiner plusieurs portions et manger les restes</span>
+      </label>
+      <Nombre
+        id={`${base}-portions`} libelle="Portions par cuisson" pas valeur={f.portionsParCuisson} cle="portions" erreurs={erreurs}
+        aide={`De ${PORTIONS.min} à ${PORTIONS.max} : tu cuisines une fois, tu manges plusieurs fois.`}
+        surChangement={(portionsParCuisson) => maj({ portionsParCuisson })}
+      />
+      <Nombre
+        id={`${base}-conservation`} libelle="Conservation des restes (jours)" pas valeur={f.conservationMaxJours} cle="conservation"
+        erreurs={erreurs} aide={`De ${CONSERVATION.min} à ${CONSERVATION.max} jours au réfrigérateur.`}
+        surChangement={(conservationMaxJours) => maj({ conservationMaxJours })}
+      />
+      <Erreur id={idErreur(base, 'restes')} messages={erreurs.restes} />
+    </div>
+  );
+}
+
+/** Variété : combien de jours avant de revoir un même plat, et un favori. */
+export function SectionVariete({ f, maj, erreurs }: ProprietesSection) {
+  const base = useId();
+  return (
+    <div className="formulaire">
+      <Nombre
+        id={`${base}-plat`} libelle="Jours avant de revoir un plat" pas valeur={f.varieteJours} cle="varieteJours" erreurs={erreurs}
+        aide="Au moins 1 jour."
+        surChangement={(varieteJours) => maj({ varieteJours })}
+      />
+      <Nombre
+        id={`${base}-favori`} libelle="Jours avant de revoir un favori" pas valeur={f.varieteJoursFavori} cle="varieteFavori"
+        erreurs={erreurs} aide="Au moins 1 jour : un favori peut revenir plus souvent que les autres plats."
+        surChangement={(varieteJoursFavori) => maj({ varieteJoursFavori })}
+      />
     </div>
   );
 }

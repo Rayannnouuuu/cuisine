@@ -17,7 +17,14 @@ export type ActionCuisine =
   | { action: 'courses'; du?: string; au?: string } | { action: 'courses_faites' };
 
 export interface ReponsePlan { jours: JourStocke[]; avertissements: string[]; achatsEnPlus: string[] }
-export interface ReponseCourses { listeId: string | null; liste: ListeCourses }
+export interface ReponseCourses {
+  listeId: string | null; liste: ListeCourses;
+  /**
+   * Budget courses de la semaine du profil, `null` s'il n'est pas réglé. Absent d'une réponse d'un serveur d'avant ce
+   * réglage, ou d'une liste gardée sur le téléphone avant lui.
+   */
+  budgetSemaineEur?: number | null;
+}
 
 /**
  * Échec d'une action. `statut` : le statut HTTP, ou 0 sans réseau. `code` : celui du serveur (`profil_absent`,

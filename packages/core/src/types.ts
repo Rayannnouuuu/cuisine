@@ -26,6 +26,7 @@ export interface Recette {
 export interface Profil {
   sexe: Sexe; age: number; tailleCm: number; poidsKg: number; activite: Activite; objectif: Objectif;
   deficitPct?: number; cibleManuelleKcal?: number;
+  budgetSemaineEur?: number;
   repartition: Record<Creneau, number>; budgets: Record<Creneau, number>;
   /** Budget des courses de la semaine (§7) ; présent, les budgets des repas en sont déduits (budgetsRepas). */
   budgetSemaineEur?: number;

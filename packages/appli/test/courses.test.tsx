@@ -218,6 +218,77 @@ describe('Courses', () => {
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   });
 
+  describe('budget de la semaine', () => {
+    const avecBudget = (totalEur: number, budgetSemaineEur: number | null, plage = { du: '2026-12-08', au: '2026-12-14' }) => {
+      const reponse: ReponseCourses = { ...REPONSE, budgetSemaineEur, liste: { ...REPONSE.liste, ...plage, totalEur } };
+      appeler.mockImplementation((async () => reponse) as never);
+    };
+    const budgetSemaine = () => screen.getByRole('region', { name: 'Budget de la semaine' });
+    const PHRASE = "Cette semaine dépasse ton budget : les paquets entiers coûtent plus que les portions. Tu peux augmenter le budget ou cuisiner 3 portions d'un coup (Réglages › Restes).";
+
+    it('en-tête « ≈ 58 € · budget 60 € », sans phrase de dépassement', async () => {
+      avecBudget(58.4, 60);
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(budgetSemaine()).toHaveTextContent('≈ 58 € · budget 60 €');
+      expect(screen.queryByText(/dépasse ton budget/)).not.toBeInTheDocument();
+    });
+
+    it('70 € pour 60 € (plus de 10 %) : la phrase explique et propose', async () => {
+      avecBudget(70, 60);
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(budgetSemaine()).toHaveTextContent('≈ 70 € · budget 60 €');
+      expect(screen.getByText(PHRASE)).toBeInTheDocument();
+    });
+
+    it("10 % pile au-dessus du budget : pas encore de phrase", async () => {
+      avecBudget(66, 60);
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(budgetSemaine()).toHaveTextContent('≈ 66 € · budget 60 €');
+      expect(screen.queryByText(/dépasse ton budget/)).not.toBeInTheDocument();
+    });
+
+    it('un budget avec des centimes garde ses centimes', async () => {
+      avecBudget(41.2, 62.5);
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(budgetSemaine()).toHaveTextContent('≈ 41 € · budget 62,50 €');
+    });
+
+    it("sans budget de la semaine (null, ou réponse d'avant) : pas d'en-tête de budget", async () => {
+      avecBudget(70, null);
+      const premier = render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(screen.queryByText(/budget/i)).not.toBeInTheDocument();
+      premier.unmount();
+      appeler.mockImplementation((async () => REPONSE) as never); // sans le champ
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(screen.queryByText(/budget/i)).not.toBeInTheDocument();
+    });
+
+    it("une plage choisie qui ne fait pas 7 jours : pas de comparaison au budget de la semaine", async () => {
+      avecBudget(30, 60, { du: '2026-12-08', au: '2026-12-10' });
+      render(<Courses />);
+      await screen.findByText('Riz basmati');
+      expect(screen.queryByText(/budget/i)).not.toBeInTheDocument();
+    });
+
+    it('la liste gardée sur le téléphone garde son budget', async () => {
+      avecBudget(70, 60);
+      const premier = render(<Courses />);
+      await screen.findByText('Riz basmati');
+      premier.unmount();
+      appeler.mockRejectedValue(new ErreurApi(0, 'hors_ligne'));
+      from.mockImplementation((() => { throw new Error('hors ligne'); }) as never);
+      render(<Courses />);
+      await screen.findByText(/enregistrée sur ton téléphone/i);
+      expect(budgetSemaine()).toHaveTextContent('≈ 70 € · budget 60 €');
+    });
+  });
+
   describe('Courses faites', () => {
     it('confirmation, puis un seul appel même en double tapotement, puis le message', async () => {
       const u = userEvent.setup();

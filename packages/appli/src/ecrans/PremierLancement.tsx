@@ -6,18 +6,22 @@ import {
   SectionBudgets, SectionGouts, SectionHeures, SectionMateriel, SectionProfil, SectionTemps,
 } from '../composants/SectionsReglages.tsx';
 import {
-  classerErreurs, premiereEtapeEnErreur, SAISIE_DEFAUT, sansErreurs, sansGouts, versFormulaire, versSaisie,
+  aDesErreurs, classerErreurs, erreursDesEtapes, MESSAGE_GENERIQUE, premiereEtapeEnErreur, SAISIE_DEFAUT, sansErreurs,
+  sansGouts, verifierFormulaire, versFormulaire, versSaisie,
 } from '../reglages.ts';
-import type { Erreurs, Formulaire } from '../reglages.ts';
+import type { Erreurs, Etape, Formulaire } from '../reglages.ts';
 import { Installation } from './Installation.tsx';
 
 type Pas = 'avertissement' | 'profil' | 'budgets' | 'gouts' | 'temps' | 'materiel' | 'heures' | 'installation';
 const PAS: readonly Pas[] = ['avertissement', 'profil', 'budgets', 'gouts', 'temps', 'materiel', 'heures', 'installation'];
+/** Sections du formulaire que le premier lancement montre ; les autres (répartition, restes…) gardent leurs défauts. */
+const ETAPES_MONTREES: readonly Etape[] = ['profil', 'budgets', 'gouts', 'temps', 'materiel', 'heures'];
+const estEtapeMontree = (p: Pas): p is Pas & Etape => (ETAPES_MONTREES as readonly string[]).includes(p);
 
 const TITRES: Record<Pas, { titre: string; chapeau?: string }> = {
   avertissement: { titre: 'Bienvenue' },
   profil: { titre: 'Ton profil', chapeau: 'Ces chiffres servent à calculer tes calories. Tu pourras tout modifier dans Réglages.' },
-  budgets: { titre: 'Tes budgets', chapeau: 'Le prix maximal visé pour chaque repas.' },
+  budgets: { titre: 'Ton budget', chapeau: 'Ce que tu comptes dépenser en courses chaque semaine. Les repas sont choisis pour tenir dedans.' },
   gouts: { titre: 'Tes goûts', chapeau: 'Facultatif : tu peux passer cette étape et y revenir plus tard.' },
   temps: { titre: 'Ton temps', chapeau: 'Le temps de préparation et de cuisson maximal pour un repas.' },
   materiel: { titre: 'Ta cuisine', chapeau: 'Coche ce que tu as sous la main, et les jours où tu emportes ton déjeuner.' },
@@ -59,8 +63,29 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
   }, [pas]);
   const aller = (p: Pas): void => { setPas(p); document.documentElement.scrollTop = 0; };
 
+  /** « Continuer » : les contrôles de l'écran sur l'étape affichée (le budget de la semaine) gardent sur l'étape. */
+  function continuer() {
+    if (estEtapeMontree(pas)) {
+      const locales = erreursDesEtapes(verifierFormulaire(f), [pas]);
+      if (aDesErreurs(locales)) {
+        setErreurs((avant) => ({ ...avant, ...locales }));
+        return;
+      }
+    }
+    aller(PAS[index + 1] ?? 'installation');
+  }
+
   async function envoyer() {
     if (occupe.current) return;
+    const locales = erreursDesEtapes(verifierFormulaire(f), ETAPES_MONTREES);
+    const etapeLocale = premiereEtapeEnErreur(locales);
+    if (etapeLocale) {
+      setErreurs(locales);
+      setAutres([]);
+      setMessage(null);
+      aller(etapeLocale as Pas);
+      return;
+    }
     occupe.current = true;
     setEnCours(true);
     setMessage(null);
@@ -71,11 +96,15 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
       surTermine(plan);
     } catch (e) {
       if (e instanceof ErreurApi && e.code === 'reglages_invalides') {
-        const { parCle, autres: reste } = classerErreurs(e.details);
+        const classees = classerErreurs(e.details);
+        // Une raison sur un réglage que le premier lancement ne montre pas ne peut pas se corriger ici : message général.
+        const parCle = erreursDesEtapes(classees.parCle, ETAPES_MONTREES);
+        const cachees = Object.keys(parCle).length < Object.keys(classees.parCle).length;
+        const reste = cachees && !classees.autres.includes(MESSAGE_GENERIQUE) ? [...classees.autres, MESSAGE_GENERIQUE] : classees.autres;
         setErreurs(parCle);
         setAutres(reste);
         const etape = premiereEtapeEnErreur(parCle);
-        if (etape) aller(etape);
+        if (etape) aller(etape as Pas);
         else if (reste.length === 0) setMessage('Certaines valeurs ne sont pas valides. Vérifie les étapes.');
       } else if (e instanceof ErreurApi && e.code === 'hors_ligne') {
         setMessage('Pas de réseau : réessaie dès que la connexion revient.');
@@ -130,7 +159,7 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
           <button type="button" className="pilule pilule--action pilule--large" onClick={() => aller('profil')}>J'ai compris</button>
         )}
         {pas !== 'avertissement' && !dernier && (
-          <button type="button" className="pilule pilule--action pilule--large" onClick={() => aller(PAS[index + 1] ?? 'installation')}>
+          <button type="button" className="pilule pilule--action pilule--large" onClick={continuer}>
             Continuer
           </button>
         )}

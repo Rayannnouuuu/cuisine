@@ -8,6 +8,7 @@ import {
   oublierCacheCourses, useVidageFile, viderFileCoches,
 } from '../cache.ts';
 import { useEnLigne } from '../composants/BandeauHorsLigne.tsx';
+import { BudgetSemaine } from '../composants/BudgetSemaine.tsx';
 import { EnTete } from '../composants/EnTete.tsx';
 import { chargerReference } from '../reference.ts';
 import { supabase } from '../supabase.ts';
@@ -259,6 +260,7 @@ export function Courses({ surPlan }: Proprietes = {}) {
   return (
     <main className="ecran">
       <EnTete titre="Courses" dessus={`Du ${jourLong(liste.du)} au ${jourLong(liste.au)}`} />
+      <BudgetSemaine liste={liste} budgetSemaineEur={etat.reponse.budgetSemaineEur} />
       {etat.ancienne && (
         <p className="message message--info" role="status">
           Liste enregistrée sur ton téléphone{enLigne ? '' : ' : tes coches partiront au retour du réseau'}.
