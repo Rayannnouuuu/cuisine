@@ -14,8 +14,24 @@ export interface MessageDuMatin { titre: string; corps: string; url: string }
 export const MESSAGE_PAR_DEFAUT: Readonly<MessageDuMatin> = { titre: 'Cuisine', corps: 'Ton plan du jour est prêt.', url: '/' };
 const ICONE = '/icone-192.png';
 
-/** Une adresse de l'appli elle-même (« /… »), jamais une autre origine ni un schéma (`//hote`, `/\hote`, `javascript:`). */
-const adresseInterne = (x: unknown): x is string => typeof x === 'string' && /^\/(?![/\\])/.test(x);
+/** Origine fictive : sert à lire une adresse relative dans le service worker avant de connaître la vraie. */
+const ORIGINE_LECTURE = 'https://appli.invalid';
+
+/**
+ * L'adresse `x`, lue comme le navigateur la lira, si elle reste sur `origine` ; undefined sinon. Le texte brut ne
+ * suffit pas : le parseur d'URL retire tabulations et retours à la ligne (`/\t/hote` devient `//hote`) et lit `\`
+ * comme `/`. Seule l'origine de l'URL lue fait donc foi. Il faut de plus une adresse du site (« /… ») : ni `jour=…`,
+ * ni `javascript:`.
+ */
+function dansOrigine(x: unknown, origine: string): URL | undefined {
+  if (typeof x !== 'string' || !x.startsWith('/')) return undefined;
+  try {
+    const u = new URL(x, origine);
+    return u.origin === origine ? u : undefined;
+  } catch {
+    return undefined;
+  }
+}
 const texte = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '';
 
 /** Lit la charge utile du push ; ce qui manque ou n'a pas la bonne forme prend la valeur par défaut. */
@@ -27,10 +43,11 @@ export function lireMessagePush(brut: string | null | undefined): MessageDuMatin
   } catch {
     // pas du JSON : le message par défaut
   }
+  const u = dansOrigine(o.url, ORIGINE_LECTURE);
   return {
     titre: texte(o.titre) ? o.titre : MESSAGE_PAR_DEFAUT.titre,
     corps: texte(o.corps) ? o.corps : MESSAGE_PAR_DEFAUT.corps,
-    url: adresseInterne(o.url) ? o.url : MESSAGE_PAR_DEFAUT.url,
+    url: u ? `${u.pathname}${u.search}${u.hash}` : MESSAGE_PAR_DEFAUT.url,
   };
 }
 
@@ -62,10 +79,10 @@ export interface ClientsSw {
 }
 export interface EvenementClic { notification: { data: unknown; close(): void }; waitUntil(p: Promise<unknown>): void }
 
-/** Adresse absolue à ouvrir : celle de la notification si elle est interne à l'appli, sinon l'accueil. */
+/** Adresse absolue à ouvrir : celle de la notification si elle reste sur l'origine de l'appli, sinon l'accueil. */
 function adresseAOuvrir(data: unknown, origine: string): string {
   const url = typeof data === 'object' && data !== null ? (data as { url?: unknown }).url : undefined;
-  return new URL(adresseInterne(url) ? url : '/', origine).href;
+  return (dansOrigine(url, origine) ?? new URL('/', origine)).href;
 }
 
 /**

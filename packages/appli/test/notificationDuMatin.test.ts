@@ -5,6 +5,15 @@ import {
 import type { ClientsSw, FenetreSw } from '../src/notificationDuMatin.ts';
 
 const ORIGINE = 'https://cuisine-gamma.vercel.app';
+/**
+ * Adresses qui sortent de l'appli. Le parseur d'URL retire tabulations et retours à la ligne (`/\t/evil.example` devient
+ * `//evil.example`) et lit `\` comme `/` : un filtre sur le texte brut ne suffit pas.
+ */
+const ETRANGERES = [
+  '/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '\t//evil.example', '/\t\\evil.example',
+  '//evil.example', 'https://evil.example', 'https://evil.example/?jour=2026-12-09', '/\\evil.example', '\\\\evil.example',
+  'javascript:alert(1)', 'jour=2026-12-09',
+];
 // Ce qu'envoie le serveur (packages/serveur/src/http.ts, tâche du matin) : { ...resumeDuJour(), url: `/?jour=${date}` }.
 const ENVOYE = { titre: "Aujourd'hui : ≈ 2 650 kcal · ≈ 9,80 €", corps: 'Petit-déjeuner : Porridge\nDîner : Dahl', url: '/?jour=2026-12-09' };
 
@@ -27,6 +36,18 @@ describe('lireMessagePush', () => {
   it('une adresse hors de l\'appli est remplacée par l\'accueil', () => {
     for (const url of ['https://exemple.org/piege', '//exemple.org', '/\\exemple.org', 'javascript:alert(1)', 'jour=2026-12-09', 3]) {
       expect(lireMessagePush(JSON.stringify({ ...ENVOYE, url })).url, String(url)).toBe('/');
+    }
+  });
+
+  it('tabulation, retour à la ligne ou barre oblique inverse ne font pas sortir de l\'appli', () => {
+    for (const url of ETRANGERES) {
+      expect(lireMessagePush(JSON.stringify({ ...ENVOYE, url })).url, JSON.stringify(url)).toBe('/');
+    }
+  });
+
+  it('une adresse de l\'appli est gardée, avec sa requête', () => {
+    for (const url of ['/', '/?jour=2026-12-09', '/courses']) {
+      expect(lireMessagePush(JSON.stringify({ ...ENVOYE, url })).url, url).toBe(url);
     }
   });
 });
@@ -122,6 +143,14 @@ describe('surClicNotification', () => {
       const journal: string[] = [];
       await cliquer(clients([], journal), data);
       expect(journal, JSON.stringify(data)).toEqual([`openWindow:${ORIGINE}/`]);
+    }
+  });
+
+  it('tabulation, retour à la ligne ou barre oblique inverse dans l\'adresse : l\'accueil de l\'appli, jamais un autre site', async () => {
+    for (const url of ETRANGERES) {
+      const journal: string[] = [];
+      await cliquer(clients([fenetre(journal, 'A')], journal), { url });
+      expect(journal, JSON.stringify(url)).toEqual(['focus:A', `navigate:A:${ORIGINE}/`]);
     }
   });
 });
