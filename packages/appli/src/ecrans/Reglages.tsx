@@ -12,6 +12,8 @@ import {
 import type { Erreurs, Formulaire, SaisieReglages } from '../reglages.ts';
 import { supabase } from '../supabase.ts';
 import { Installation } from './Installation.tsx';
+import { SectionDonnees } from '../composants/SectionDonnees.tsx';
+import { APropos } from './APropos.tsx';
 
 type Chargement = { etat: 'chargement' } | { etat: 'erreur' } | { etat: 'pret' };
 
@@ -38,6 +40,9 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
   const occupe = useRef(false);
   const monte = useRef(true);
   const enLigne = useEnLigne();
+  const [aPropos, setAPropos] = useState(false);
+  const boutonAPropos = useRef<HTMLButtonElement>(null);
+  const retourAPropos = useRef(false);
 
   const charger = useCallback(async () => {
     setChargement({ etat: 'chargement' });
@@ -100,6 +105,25 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
     if (monte.current) setDeconnexion(false);
   }
 
+  // ---------------------------------------------------------------- Mes données et À propos (bas de page)
+  const ouvrirAPropos = useCallback(() => {
+    document.documentElement.scrollTop = 0; // la page s'ouvre en haut
+    setAPropos(true);
+  }, []);
+  const fermerAPropos = useCallback(() => {
+    retourAPropos.current = true;
+    setAPropos(false);
+  }, []);
+  useEffect(() => {
+    if (aPropos || !retourAPropos.current) return;
+    retourAPropos.current = false;
+    boutonAPropos.current?.focus(); // et le fait défiler jusqu'au bouton
+  }, [aPropos]);
+
+  // Page « À propos » : elle remplace l'écran ; au retour, les saisies sont gardées (état de Reglages) et le focus
+  // revient sur le bouton qui l'a ouverte.
+  if (aPropos) return <APropos surRetour={fermerAPropos} />;
+
   const proprietes = { f, maj, erreurs };
   return (
     <main className="ecran">
@@ -143,6 +167,10 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
           </div>
         </form>
       )}
+
+      {/* Bas de page, après toutes les sections de réglages : Mes données, À propos, puis la déconnexion. */}
+      <SectionDonnees />
+      <button ref={boutonAPropos} type="button" className="pilule pilule--large" onClick={ouvrirAPropos}>À propos</button>
 
       <button type="button" className="pilule pilule--large" disabled={deconnexion} onClick={() => void deconnecter()}>
         Se déconnecter

@@ -53,6 +53,19 @@ export function mettreEnFileCoche(listeId: string, ingredientId: string, coche: 
   });
 }
 
+/**
+ * Vide la file (« Tout supprimer », données du compte effacées) : sous le verrou, pour qu'un vidage en cours ne la
+ * réécrive pas avec ce qu'il avait lu avant. Ne lève jamais.
+ */
+export const oublierFileCoches = (): Promise<void> =>
+  exclusif(async () => {
+    try {
+      await del(CLE_FILE);
+    } catch {
+      // IndexedDB indisponible : rien à effacer
+    }
+  });
+
 /** Retire une opération envoyée. `false` si IndexedDB refuse d'écrire : le vidage s'arrête alors (sinon il renverrait
  * la même opération en boucle) ; elle repartira au prochain vidage, l'envoi est idempotent (upsert, delete). */
 const retirer = (id: number): Promise<boolean> =>

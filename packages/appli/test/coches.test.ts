@@ -1,6 +1,6 @@
 import { del, get, set } from 'idb-keyval';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { lireFile, mettreEnFileCoche, viderFileCoches } from '../src/cache.ts';
+import { lireFile, mettreEnFileCoche, oublierFileCoches, viderFileCoches } from '../src/cache.ts';
 import type { OperationCoche } from '../src/cache.ts';
 
 vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
@@ -84,9 +84,29 @@ describe('file des coches', () => {
     expect(n).toBe(1);
   });
 
+  it('oublier la file pendant un vidage (« Tout supprimer ») : la suite n\'est pas envoyée, la file reste vide', async () => {
+    await mettreEnFileCoche('L1', 'a', true);
+    await mettreEnFileCoche('L1', 'b', true);
+    const envoyees: string[] = [];
+    let liberer: () => void = () => {};
+    const vidage = viderFileCoches(async (o) => {
+      envoyees.push(resume(o));
+      if (envoyees.length === 1) await new Promise<void>((ok) => { liberer = ok; });
+    });
+    await vi.waitFor(() => expect(envoyees).toEqual(['+a']));
+    await oublierFileCoches();
+    liberer();
+    await vidage;
+    expect(envoyees).toEqual(['+a']);
+    expect(await lireFile()).toEqual([]);
+    expect(magasin.has('coches-file') ? magasin.get('coches-file') : []).toEqual([]);
+  });
+
   it('IndexedDB indisponible : pas de plantage', async () => {
     vi.mocked(get).mockRejectedValue(new Error('SecurityError'));
     expect(await lireFile()).toEqual([]);
     expect(await viderFileCoches(async () => undefined)).toBe(0);
+    vi.mocked(del).mockRejectedValue(new Error('SecurityError'));
+    await expect(oublierFileCoches()).resolves.toBeUndefined();
   });
 });

@@ -1,0 +1,34 @@
+/*
+ * Réglages › Mes données, et page « À propos ». Charte : packages/appli/DESIGN.md (jetons de styles.css).
+ */
+
+/* ---------------------------------------------------------------- Page « À propos » */
+.a-propos__retour {
+  align-self: flex-start;
+  margin-top: var(--e-3);
+}
+
+.a-propos .en-tete { padding-top: 0; }
+
+/* Chaque bloc garde l'écart d'un module ; les paragraphes d'une même rubrique se suivent de plus près. */
+.a-propos__bloc { gap: var(--e-3); }
+
+/* Titre du bloc un cran au-dessus des rubriques qu'il contient. */
+.a-propos__bloc > .module__titre {
+  font-size: var(--t-titre-carte);
+  line-height: 1.25;
+}
+
+.a-propos__rubrique {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+
+.a-propos__sous-titre {
+  font-size: var(--t-corps);
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.a-propos__bloc cite { font-style: italic; }
