@@ -11,7 +11,9 @@ export interface Saisie { profil: Profil; preferences: Preferences; reglages: Re
 
 const REGIMES = ['aucun', 'vegetarien', 'vegan', 'pescetarien', 'sans_porc'];
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const TYPES_RETOUR: readonly Retour['type'][] = ['like', 'dislike', 'autre_chose', 'favori', 'retrait_favori', 'exclusion'];
+const TYPES_RETOUR: readonly Retour['type'][] = [
+  'like', 'dislike', 'autre_chose', 'favori', 'retrait_favori', 'exclusion', 'retrait_exclusion',
+];
 
 let fuseaux: Set<string> | undefined;
 /** Nom IANA connu, ou exactement 'UTC' (un décalage comme '+01:00' serait lu par Postgres comme un fuseau POSIX inversé). */
@@ -48,9 +50,11 @@ function validerPreferences(p: Record<string, unknown>, ref: Reference, e: strin
   if (!Array.isArray(p.materiel)) e.push('matériel invalide');
   else for (const m of p.materiel) if (!MATERIELS.includes(m)) e.push(`matériel inconnu : ${String(m)}`);
   const restes = objet(p.restes) ? p.restes : {};
+  if (typeof restes.actif !== 'boolean') e.push('restes.actif doit être un booléen');
   if (!entierDans(restes.portionsParCuisson, 2, 4)) e.push('portionsParCuisson doit être entre 2 et 4');
   if (!entierDans(restes.conservationMaxJours, 1, 3)) e.push('conservationMaxJours doit être entre 1 et 3');
   if (!nombre(p.varieteJours) || p.varieteJours < 1) e.push('varieteJours doit être au moins 1');
+  if (!entierDans(p.varieteJoursFavori, 1, Infinity)) e.push('varieteJoursFavori doit être au moins 1');
   const temps = objet(p.tempsMaxMin) ? p.tempsMaxMin : {};
   for (const saison of ['semaine', 'weekend']) {
     const t = objet(temps[saison]) ? temps[saison] as Record<string, unknown> : {};
@@ -84,6 +88,9 @@ export function validerSaisie(s: unknown, ref: Reference): string[] {
   if (!r.ok) e.push(`répartition : ${r.raison}`);
   const budgets: Record<string, unknown> = objet(profil.budgets) ? profil.budgets : {};
   for (const c of CRENEAUX) if (!nombre(budgets[c]) || (budgets[c] as number) < 0) e.push(`budget ${c} : valeur négative ou absente`);
+  // deficitPct absent : 15 % par défaut (cœur) ; présent, refusé hors de 5 à 20 plutôt que borné en silence
+  const deficit = profil.deficitPct as unknown;
+  if (deficit !== undefined && !(nombre(deficit) && deficit >= 5 && deficit <= 20)) e.push('deficitPct doit être entre 5 et 20');
   const manuelle = profil.cibleManuelleKcal as number | null | undefined; // null : pas de cible (voir sansCibleNulle)
   if (manuelle !== undefined && manuelle !== null && [profil.age, profil.tailleCm, profil.poidsKg].every(nombre)) {
     const c = validerCibleManuelle(manuelle, metabolismeBase(profil));
@@ -140,7 +147,10 @@ export function appliquerReglages(
   return { etat: suite.etat, avertissements: [...r.avertissements, ...suite.avertissements], achatsEnPlus: r.achatsEnPlus };
 }
 
-/** Retour de goût (§4.3) : ajouté à la date du jour ; une exclusion recalcule les jours à venir. */
+/**
+ * Retour de goût (§4.3) : ajouté à la date du jour ; une exclusion recalcule les jours à venir. Un retrait
+ * d'exclusion ne recalcule rien : la recette redevient possible pour les prochains calculs.
+ */
 export function enregistrerRetour(
   etat: EtatUtilisateur, ref: Reference, aujourdhui: string, r: { recetteId: string; type: Retour['type'] }, rng: () => number,
 ): Resultat {

@@ -60,6 +60,9 @@ export function construireModeleGout(
       case 'exclusion':
         if (!g.exclues.includes(id)) g.exclues.push(id);
         break;
+      case 'retrait_exclusion':
+        g.exclues = g.exclues.filter((x) => x !== id);
+        break;
       default: {
         // Type inconnu (donnée corrompue, énumération qui dérive) : ignoré, jamais une exclusion (M4).
         const _inconnu: never = type;

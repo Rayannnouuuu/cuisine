@@ -325,6 +325,18 @@ describe('chemin utilisateur (PGlite, données réelles)', () => {
     expect(r.corps).toEqual({ erreur: 'requete_invalide', details: ['recette inconnue : recette-inexistante'] });
   });
 
+  it('retour retrait_exclusion accepté : 200 et enregistré en base après l\'exclusion', async () => {
+    const { a, h } = await nouvelUtilisateur();
+    await appeler(h, { action: 'reglages', ...saisieA() });
+    const recetteId = recetteDe((await etatEnBase(a))!, J0, 'diner')!;
+    expect((await appeler(h, { action: 'retour', recetteId, type: 'exclusion' })).status).toBe(200);
+    const r = await appeler(h, { action: 'retour', recetteId, type: 'retrait_exclusion' });
+    expect(r.status).toBe(200);
+    expect((await etatEnBase(a))!.retours).toEqual([
+      { recetteId, date: J0, type: 'exclusion' }, { recetteId, date: J0, type: 'retrait_exclusion' },
+    ]);
+  });
+
   it('I-3 : liste d\'exclusion invalide → 400 reglages_invalides avec un message dédié, rien n\'est enregistré', async () => {
     const { a, h } = await nouvelUtilisateur();
     const s = saisieA();

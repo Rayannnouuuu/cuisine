@@ -55,7 +55,9 @@ type Action =
 const ACTIONS_UTILISATEUR = ['assurer', 'autre_chose', 'regenerer', 'statut', 'reglages', 'retour', 'courses', 'courses_faites'];
 const ACTIONS_TACHES = ['nuit', 'matin'];
 const STATUTS: readonly Statut[] = ['mange', 'mange_ailleurs', 'desactive', 'prevu'];
-const TYPES_RETOUR: readonly Retour['type'][] = ['like', 'dislike', 'autre_chose', 'favori', 'retrait_favori', 'exclusion'];
+const TYPES_RETOUR: readonly Retour['type'][] = [
+  'like', 'dislike', 'autre_chose', 'favori', 'retrait_favori', 'exclusion', 'retrait_exclusion',
+];
 const CODES_409: readonly CodeErreur[] = ['profil_absent', 'jour_passe', 'jour_hors_horizon', 'repas_absent', 'liste_absente'];
 const ESSAIS = 2;
 
