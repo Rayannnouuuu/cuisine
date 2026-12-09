@@ -256,7 +256,7 @@ describe('planifierSemaine', () => {
 
   it('budget trop bas pour un créneau : hausse des budgets, et le plan aux repas complets l’emporte même plus cher', () => {
     // déjeuner à 0,70 € (plafond 0,88 €) : aucun déjeuner au premier passage (le moins cher coûte 1,17 €), la liste
-    // tient pourtant le budget de la semaine ; × 2 au second, les déjeuners reviennent.
+    // tient pourtant le budget de la semaine ; après une ou deux hausses de × 1,5, les déjeuners reviennent.
     const profil = { ...PROFIL_TEST, budgets: { ...PROFIL_TEST.budgets, dejeuner: 0.7 }, budgetSemaineEur: 1000 };
     const premier = planifierHorizon(contexte({ profil, rng: creerRng(5) }), entree());
     const manquants = (h: PlanHorizon) => h.jours.flatMap((j) => j.avertissements).filter((a) => a.startsWith('aucune_recette'));
@@ -264,7 +264,8 @@ describe('planifierSemaine', () => {
     const f = compteur(5);
     const ctx = contexte({ profil, fabriqueRng: f.fabrique });
     const h = planifierSemaine(ctx, entree());
-    expect(f.appels).toBe(1);
+    expect(f.appels).toBeGreaterThanOrEqual(1);
+    expect(f.appels).toBeLessThanOrEqual(ESSAIS_SEMAINE);
     expect(manquants(h)).toEqual([]);
     expect(nbRepas(h)).toBe(nbRepas(premier) + 7);
     expect(totalSemaine(ctx, h, SEMAINE)).toBeGreaterThan(totalSemaine(ctx, premier, SEMAINE));
