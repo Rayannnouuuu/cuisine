@@ -110,6 +110,13 @@ describe('validerRecette', () => {
     expect(validerRecette(recette({ creneaux: ['brunch' as 'diner'] }), ING)).toContainEqual(expect.stringMatching(/^bowl-poulet : .*brunch/));
     expect(validerRecette(recette({ creneaux: ['diner', 'diner'] }), ING)).toContainEqual(expect.stringMatching(/^bowl-poulet : .*diner.*(deux fois|doublon)/));
   });
+  it('étape avec quantité', () => {
+    expect(validerRecette(recette({ etapes: ['Verser 300 ml d\'eau'] }), ING)).toContain('bowl-poulet : etape_quantite:1');
+    expect(validerRecette(recette({ etapes: ['Couper', 'Ajouter 2,5 c. à s. d\'huile'] }), ING)).toContain('bowl-poulet : etape_quantite:2');
+  });
+  it('étape avec durée ou température', () => {
+    expect(validerRecette(recette({ etapes: ['Cuire 6 minutes à 180 °C'] }), ING).filter((m) => m.includes('etape_quantite'))).toEqual([]);
+  });
   it('signale l\'absence d\'étape', () => {
     expect(validerRecette(recette({ etapes: [] }), ING)).toContainEqual(expect.stringMatching(/^bowl-poulet : .*étape/));
   });

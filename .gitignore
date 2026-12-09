@@ -1,3 +1,5 @@
 node_modules/
 data/sources/
 supabase/.build/
+packages/appli/dist/
+packages/appli/dev-dist/

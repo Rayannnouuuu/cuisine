@@ -157,12 +157,22 @@ export function regenerer(etat: EtatUtilisateur, ref: Reference, aujourdhui: str
 
 const sans = (cs: readonly Creneau[], c: Creneau): Creneau[] => cs.filter((x) => x !== c);
 
-/** Mangé / mangé ailleurs / désactivé (§4.4) : le reste du jour est rééquilibré, puis les repas hors ±10 % remplacés. */
+/**
+ * Mangé / mangé ailleurs / désactivé (§4.4) ou « Réactiver » (`prevu`) : le reste du jour est rééquilibré, puis les
+ * repas hors ±10 % remplacés. Réactiver un repas dont l'heure + 60 min est passée aujourd'hui est refusé
+ * (`repas_non_modifiable:<creneau>`, état inchangé) ; `kcal` est alors sans effet.
+ */
 export function changerStatut(
   etat: EtatUtilisateur, ref: Reference, aujourdhui: string, date: string, creneau: Creneau,
-  statut: 'mange' | 'mange_ailleurs' | 'desactive', kcal: number | null | undefined, rng: () => number,
+  statut: 'mange' | 'mange_ailleurs' | 'desactive' | 'prevu', kcal: number | null | undefined, rng: () => number,
+  maintenant: Date,
 ): Resultat {
   const { h, historique } = preparerAction(etat, aujourdhui, date, creneau);
+  const { fuseau, heuresRepas } = etat.reglages;
+  if (statut === 'prevu' && date === aujourdhui
+    && minutes(heuresRepas[creneau]) + DELAI_PASSE_MIN <= minutes(heureLocale(maintenant, fuseau))) {
+    return { etat, avertissements: [`repas_non_modifiable:${creneau}`], achatsEnPlus: [] };
+  }
   const ancien = (etat.jours.find((j) => j.date === date) as JourStocke).ajustements;
   const { [creneau]: _retire, ...autres } = ancien.mangeAilleurs;
   const aj: AjustementsJour = {

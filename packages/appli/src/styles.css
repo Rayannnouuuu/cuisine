@@ -1,0 +1,925 @@
+/*
+ * Charte « Potager » (§9.1) — jetons et composants. La référence est packages/appli/DESIGN.md.
+ * Ni ombre, ni filet, ni emoji, ni dégradé. Modules arrondis à 22 px. Pilules d'au moins 44 px.
+ */
+
+/* ---------------------------------------------------------------- Jetons : couleurs (clair) */
+:root {
+  color-scheme: light dark;
+
+  --fond: #FAF7F2;
+  --surface: #FFFFFF;
+  --texte: #26231F;
+  --texte-secondaire: #5F5951;
+  --action: #2E5E3E;
+  --sur-action: #FFFFFF;
+  --avoine: #F3E9D2;   /* petit-déjeuner */
+  --pistache: #E1EAD3; /* déjeuner */
+  --abricot: #F8E0CC;  /* collation */
+  --figue: #EBDDE5;    /* dîner */
+  --puce: #FFFFFF;     /* puces et boutons posés sur un module couleur */
+  --ligne: #ECE6DC;    /* contour de la barre flottante */
+  --contour-champ: #8C8478; /* contour des champs : 3,7 sur --surface, 3,5 sur --fond (WCAG 1.4.11) */
+  --pastille-vide: rgba(38, 35, 31, 0.16);
+  --voile: rgba(19, 18, 15, 0.36);
+
+  /* ---------------------------------------------------------------- Jetons : typographie
+   * --u vaut 1 px de maquette, mis à l'échelle de la taille de police choisie par l'utilisateur :
+   * 1rem / 16 dans un navigateur, 1rem / 17 sur iPhone où la racine suit la taille système (voir plus bas). */
+  --u: calc(1rem / 16);
+  --police: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --t-titre: calc(30 * var(--u));         /* titre d'écran */
+  --t-titre-fiche: calc(26 * var(--u));   /* titre de la fiche recette */
+  --t-titre-module: calc(22 * var(--u));  /* repas du grand module */
+  --t-chiffre: calc(20 * var(--u));       /* chiffre mis en avant */
+  --t-titre-carte: calc(17 * var(--u));   /* repas d'un module large */
+  --t-corps: calc(15 * var(--u));         /* texte courant, listes, boutons */
+  --t-detail: calc(14 * var(--u));        /* kcal · € du grand module, messages */
+  --t-legende: calc(13 * var(--u));       /* date, chiffres des petits modules */
+  --t-etiquette: calc(12 * var(--u));     /* créneau, puces, satiété, surtitre */
+  --t-micro: calc(11 * var(--u));         /* unités du résumé, onglets */
+  --t-champ: max(16px, calc(16 * var(--u))); /* jamais sous 16 px : Safari zoomerait au focus */
+
+  /* ---------------------------------------------------------------- Jetons : espacements et formes */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 20px;
+  --e-6: 24px;
+  --e-8: 32px;
+  --gouttiere: 20px;
+  --r-module: 22px;
+  --r-tuile: 18px;
+  --r-champ: 16px;
+  --r-feuille: 28px;
+  --r-barre: 32px;
+  --r-pilule: 999px;
+  --cible: 44px;
+  --hauteur-barre: 64px;
+  --largeur-max: 480px;
+  --duree: 180ms;
+}
+
+/* ---------------------------------------------------------------- Jetons : couleurs (sombre, suit l'iPhone) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #13120F;
+    --surface: #1C1A16;
+    --texte: #F1ECE4;
+    --texte-secondaire: #B3AA9C;
+    --action: #9CC9A6;
+    --sur-action: #13120F;
+    --avoine: #2B2619;
+    --pistache: #222A1D;
+    --abricot: #2E2119;
+    --figue: #2A2026;
+    --puce: #3A352C;
+    --ligne: #2C2924;
+    --contour-champ: #857D71; /* 4,3 sur --surface, 4,6 sur --fond */
+    --pastille-vide: rgba(241, 236, 228, 0.2);
+    --voile: rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Sur iPhone, la racine prend la taille de texte choisie dans Réglages › Luminosité et affichage (17 px par défaut). */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html { font: -apple-system-body; }
+  :root { --u: calc(1rem / 17); }
+}
+
+/* ---------------------------------------------------------------- Base */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--police);
+  font-size: var(--t-corps);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, p, li, label { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { flex: none; }
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- Mise en page */
+.appli {
+  width: 100%;
+  max-width: var(--largeur-max);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding:
+    calc(env(safe-area-inset-top) + var(--e-4))
+    max(var(--gouttiere), env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + var(--e-6))
+    max(var(--gouttiere), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+/* Place pour la barre flottante sous le contenu qui défile. */
+.appli--avec-barre {
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--hauteur-barre) + 2 * var(--e-6));
+}
+
+.ecran {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.en-tete {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--e-4) var(--e-1) 0;
+}
+
+.surtitre {
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--action);
+}
+
+.date-du-jour {
+  font-size: var(--t-legende);
+  font-weight: 500;
+  color: var(--texte-secondaire);
+}
+
+.titre-ecran {
+  /* Grossit avec le texte, mais un mot comme « Aujourd'hui » tient toujours sur un écran de 320 px. */
+  font-size: min(var(--t-titre), 12vw);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.chapeau {
+  font-size: var(--t-corps);
+  line-height: 1.5;
+  color: var(--texte-secondaire);
+}
+
+.secondaire { color: var(--texte-secondaire); }
+
+/* ---------------------------------------------------------------- Modules */
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  padding: var(--e-4);
+  border-radius: var(--r-module);
+  background: var(--surface);
+}
+
+.module--grand {
+  gap: 10px;
+  padding: 18px;
+}
+
+.couleur-petit_dejeuner { background: var(--avoine); }
+.couleur-dejeuner { background: var(--pistache); }
+.couleur-collation { background: var(--abricot); }
+.couleur-diner { background: var(--figue); }
+
+.module__creneau {
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  color: var(--texte-secondaire);
+}
+
+.module__titre {
+  font-size: var(--t-corps);
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.module--grand .module__titre {
+  font-size: var(--t-titre-module);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.module--large .module__titre { font-size: var(--t-titre-carte); line-height: 1.25; }
+
+.module__chiffres {
+  font-size: var(--t-legende);
+  font-weight: 600;
+}
+
+.module--grand .module__chiffres { font-size: var(--t-detail); }
+
+/* Repas passé (mangé, désactivé) : son nom passe en texte secondaire, jamais en opacité. */
+.module--termine .module__titre { color: var(--texte-secondaire); }
+
+/*
+ * Deux colonnes au plus (la colonne minimale vaut la moitié de la ligne), et une seule dès qu'un petit module ferait
+ * moins de 8,5 em : quand le texte grossit (200 % sur 320 px…), les petits modules passent pleine largeur au lieu de
+ * couper leurs mots. Les grands modules couvrent toute la ligne quel que soit le nombre de colonnes.
+ */
+.grille-repas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5em, calc(50% - 5px))), 1fr));
+  gap: 10px;
+}
+
+.grille-repas > .module--grand,
+.grille-repas > .module--large { grid-column: 1 / -1; }
+
+/* Résumé du jour : 4 colonnes, qui passent à 2 quand le texte grossit. */
+.resume {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.6em), 1fr));
+  gap: var(--e-1);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-module);
+  background: var(--surface);
+}
+
+.resume__valeur {
+  display: block;
+  font-size: var(--t-corps);
+  font-weight: 700;
+}
+
+.resume__unite {
+  display: block;
+  font-size: var(--t-micro);
+  color: var(--texte-secondaire);
+}
+
+.tuile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--e-3) 14px;
+  border-radius: var(--r-tuile);
+  background: var(--surface);
+}
+
+/* ---------------------------------------------------------------- Puces et pastilles */
+.puces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.puce {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  padding: var(--e-1) 10px;
+  border-radius: var(--r-pilule);
+  background: var(--puce);
+  color: var(--texte);
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.satiete {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--t-etiquette);
+  color: var(--texte-secondaire);
+}
+
+.pastilles {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pastille {
+  width: 14px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pastille-vide);
+}
+
+.pastille--pleine { background: var(--action); }
+
+/* ---------------------------------------------------------------- Pilules (boutons) */
+.pilule {
+  min-height: var(--cible);
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--r-pilule);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  background: var(--puce);
+  color: var(--texte);
+  font-size: var(--t-corps);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.pilule--action {
+  background: var(--action);
+  color: var(--sur-action);
+  font-weight: 700;
+}
+
+/* Sur une surface blanche, la pilule secondaire prend la couleur du fond. */
+.pilule--fond { background: var(--fond); }
+
+.pilule--large {
+  width: 100%;
+  min-height: 52px;
+}
+
+.pilule--icone {
+  width: var(--cible);
+  height: var(--cible);
+  padding: 0;
+  border-radius: 50%;
+}
+
+.pilule:disabled,
+.pilule[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.actions--cote-a-cote {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+}
+
+/* ---------------------------------------------------------------- Formulaires */
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.champ__libelle {
+  font-size: var(--t-legende);
+  font-weight: 600;
+}
+
+.champ__saisie {
+  width: 100%;
+  min-height: 52px;
+  padding: var(--e-3) var(--e-4);
+  border: 1px solid var(--contour-champ);
+  border-radius: var(--r-champ);
+  background: var(--fond);
+  color: var(--texte);
+  font-size: var(--t-champ);
+}
+
+.champ__saisie::placeholder { color: var(--texte-secondaire); }
+
+.champ__aide {
+  font-size: var(--t-etiquette);
+  color: var(--texte-secondaire);
+}
+
+/* ---------------------------------------------------------------- Messages */
+.message {
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-tuile);
+  font-size: var(--t-detail);
+  line-height: 1.45;
+  color: var(--texte);
+}
+
+.message--erreur { background: var(--abricot); }
+.message--info { background: var(--pistache); }
+
+/* ---------------------------------------------------------------- Bannière hors ligne */
+.bandeau {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + var(--e-2));
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bandeau__pilule {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: 6px 14px;
+  border-radius: var(--r-pilule);
+  background: var(--texte);
+  color: var(--fond);
+  font-size: var(--t-legende);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- Feuille (actions d'un repas, confirmations) */
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--voile);
+}
+
+.feuille {
+  width: 100%;
+  max-width: var(--largeur-max);
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  padding:
+    var(--e-3)
+    max(var(--gouttiere), env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + var(--e-5))
+    max(var(--gouttiere), env(safe-area-inset-left));
+  border-radius: var(--r-feuille) var(--r-feuille) 0 0;
+  background: var(--surface);
+}
+
+.feuille__poignee {
+  align-self: center;
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pastille-vide);
+}
+
+/* ---------------------------------------------------------------- Barre de navigation flottante */
+.barre {
+  position: fixed;
+  left: 50%;
+  bottom: max(var(--e-4), env(safe-area-inset-bottom));
+  z-index: 20;
+  width: min(calc(100% - 2 * var(--gouttiere)), calc(var(--largeur-max) - 2 * var(--gouttiere)));
+  min-height: var(--hauteur-barre);
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e-1);
+  padding: var(--e-2);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-barre);
+  background: var(--surface);
+}
+
+.barre__onglet {
+  min-width: 0;
+  min-height: 46px;
+  padding: var(--e-1) 2px;
+  border: 0;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: transparent;
+  color: var(--texte-secondaire);
+  /* Les libellés d'onglet grossissent avec le texte, jusqu'à 15 px, et jamais plus que la largeur d'un onglet ne le
+   * permet : 4,2 vw garde « Aujourd'hui » sur une ligne jusqu'à 320 px de large (13,4 px de texte). */
+  font-size: min(var(--t-micro), 15px, 4.2vw);
+  font-weight: 600;
+}
+
+.barre__onglet[aria-current='page'] {
+  background: var(--pistache);
+  color: var(--texte);
+  font-weight: 700;
+}
+
+/* Jamais coupé par des points de suspension : au pire (écran plus étroit encore), le libellé passe à la ligne. */
+.barre__libelle {
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- Écrans particuliers */
+.attente {
+  flex: 1;
+  min-height: 60dvh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--texte-secondaire);
+}
+
+.connexion {
+  flex: 1;
+  justify-content: center;
+  gap: var(--e-6);
+}
+
+.connexion .en-tete { gap: 10px; }
+
+.note {
+  padding: 0 var(--e-1);
+  font-size: var(--t-legende);
+  line-height: 1.5;
+  color: var(--texte-secondaire);
+}
+
+/* ---------------------------------------------------------------- Task 4 : premier lancement, réglages, installation */
+.groupe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.champ__libelle--discret { color: var(--texte-secondaire); font-weight: 500; }
+
+/* Liste de cases à cocher : une colonne sur 320 px, deux quand la place le permet ; chaque case fait 44 px au moins. */
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+  gap: var(--e-2);
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--cible);
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-champ);
+  background: var(--fond);
+  color: var(--texte);
+  font-size: var(--t-corps);
+  font-weight: 500;
+}
+
+.case--cochee { background: var(--pistache); font-weight: 600; }
+
+.case input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.puces--liste { margin: 0; padding: 0; list-style: none; }
+
+.puce--bouton {
+  min-height: var(--cible);
+  padding: var(--e-2) var(--e-4);
+  border: 0;
+  background: var(--fond);
+  font-size: var(--t-detail);
+}
+
+.resultats { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+
+.pas-a-pas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pas-a-pas li {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-tuile);
+  background: var(--fond);
+  font-size: var(--t-corps);
+  line-height: 1.4;
+}
+
+.pas-a-pas svg { flex: none; color: var(--action); }
+
+.message ul { margin: 0; padding-left: 1.2em; }
+
+/* Texte lu par les lecteurs d'écran seulement. */
+.sr-seul {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- Task 5 : écran du jour, feuille d'actions */
+/* Les petits modules comblent les trous laissés par les modules pleine largeur. */
+.grille-repas { grid-auto-flow: dense; }
+
+/* Le nom du repas est un bouton (il ouvre la feuille d'actions) qui garde l'allure d'un titre. */
+.module__nom {
+  display: block;
+  width: 100%;
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: inherit;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.module__accompagnement {
+  font-size: var(--t-detail);
+  font-weight: 500;
+  color: var(--texte-secondaire);
+}
+
+/* Pied de module : chiffres et satiété à gauche, « Autre chose » à droite ; il passe à la ligne si la place manque. */
+.module__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--e-2);
+  margin-top: auto;
+}
+
+.module__bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.module__statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-legende);
+  font-weight: 600;
+  color: var(--action);
+}
+
+.resume__case { min-width: 0; }
+
+.resume__ecart {
+  grid-column: 1 / -1;
+  font-size: var(--t-legende);
+  color: var(--texte-secondaire);
+}
+
+.messages { display: flex; flex-direction: column; gap: var(--e-2); }
+.message > p + p { margin-top: var(--e-2); }
+
+/* Jours de l'horizon : des pilules qui passent à la ligne, jamais de défilement horizontal. */
+.jours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.jours__jour {
+  padding-inline: var(--e-3);
+  font-size: var(--t-legende);
+}
+
+.jours__jour[aria-pressed='true'] {
+  background: var(--pistache);
+  font-weight: 700;
+}
+
+.feuille__titre {
+  font-size: var(--t-titre-module);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.feuille__sous-titre { margin-top: calc(var(--e-2) * -1); }
+
+@keyframes montee { from { transform: translateY(24px); } }
+.feuille { animation: montee 180ms ease-out; }
+
+.ecran__contenu { display: contents; }
+/* ---------------------------------------------------------------- Task 7 : liste de courses */
+.courses__plage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: var(--e-3);
+}
+
+.courses__date { min-width: 0; }
+.courses__aide { grid-column: 1 / -1; }
+
+.courses__rayon { gap: var(--e-1); }
+
+.courses__titre {
+  font-size: var(--t-etiquette);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--action);
+}
+
+.courses__lignes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.courses__etiquette {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--cible);
+  padding-block: var(--e-1);
+}
+
+.courses__case {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+/* Nom et quantité, puis le prix : quand le texte grossit, le prix passe sous le nom au lieu de l'écraser. */
+.courses__corps {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--e-3);
+}
+
+.courses__texte {
+  flex: 1 1 7em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.courses__nom { font-size: var(--t-corps); font-weight: 600; }
+.courses__quantite { font-size: var(--t-legende); }
+
+.courses__prix {
+  flex: none;
+  font-size: var(--t-detail);
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-secondaire);
+}
+
+.courses__case:checked + .courses__corps .courses__nom { text-decoration: line-through; color: var(--texte-secondaire); }
+
+.courses__total-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--e-2);
+  font-size: var(--t-chiffre);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Task 6 : fiche recette */
+/* En-tête coloré du créneau, arrondi en bas ; il déborde de la gouttière pour toucher les bords. */
+.fiche__en-tete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-2);
+  margin: 0 calc(var(--gouttiere) * -1);
+  padding: var(--e-4) var(--gouttiere) var(--e-5);
+  border-radius: 0 0 var(--r-barre) var(--r-barre);
+}
+
+.fiche__surtitre {
+  font-size: var(--t-etiquette);
+  font-weight: 600;
+  color: var(--texte-secondaire);
+}
+
+.fiche__titre {
+  font-size: var(--t-titre-fiche);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* Valeurs par portion : des tuiles qui passent à la ligne quand le texte grossit. */
+.fiche__tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  gap: var(--e-2);
+}
+
+.fiche__satiete { padding: 0 var(--e-1); }
+
+.fiche__titre-section {
+  font-size: var(--t-detail);
+  font-weight: 700;
+}
+
+.fiche__lot { background: var(--avoine); }
+.fiche__lot-resume { font-size: var(--t-legende); line-height: 1.5; }
+
+.fiche__lignes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fiche__ligne {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--e-1) var(--e-3);
+  padding: 9px 0;
+  font-size: var(--t-corps);
+}
+
+.fiche__ligne-nom { min-width: 0; overflow-wrap: anywhere; }
+
+.fiche__ligne-quantite {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fiche__sec { font-weight: 500; color: var(--texte-secondaire); }
+
+.fiche__etapes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  margin: 0;
+  padding-left: var(--e-6);
+  font-size: var(--t-corps);
+  line-height: 1.5;
+}

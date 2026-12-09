@@ -14,6 +14,13 @@ describe('ciblesRepas', () => {
     expect(Math.abs(saut.ecartKcal)).toBeLessThan(1);
     expect(saut.modifie).toBe(true);
   });
+  it('collation plafonnée à 1,5 fois sa part', () => {
+    const r = ciblesRepas(2760, R, { desactives: ['petit_dejeuner'], mangeAilleurs: { dejeuner: 300 }, passes: {} });
+    expect(r.cibles.collation).toBeLessThanOrEqual(414);
+    expect(r.cibles.diner).toBeLessThanOrEqual(1242);
+    const somme = (r.cibles.collation ?? 0) + (r.cibles.diner ?? 0) + 300;
+    expect(Math.abs(somme - 2760) <= 1 || r.ecartKcal !== 0).toBe(true);
+  });
   it('mangé ailleurs 900', () => {
     const r = ciblesRepas(2760, R, { desactives: [], mangeAilleurs: { dejeuner: 900 }, passes: { petit_dejeuner: 690 } });
     expect(r.cibles).toEqual({ collation: 293, diner: 878 });
