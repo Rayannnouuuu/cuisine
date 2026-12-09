@@ -4,6 +4,7 @@ import {
 import type { ChangementReglages, Preferences, Profil, Retour } from '@cuisine/core';
 import { egalProfond } from './canonique.ts';
 import { assurerHorizon, contexte, horizonEtHistorique, optionsEdition, reporterHorizon } from './cas-plan.ts';
+import type { FabriqueRng } from './cas-plan.ts';
 import { ErreurMetier } from './etat.ts';
 import type { EtatUtilisateur, Reference, Reglages, Resultat } from './etat.ts';
 
@@ -88,6 +89,9 @@ export function validerSaisie(s: unknown, ref: Reference): string[] {
   if (!r.ok) e.push(`répartition : ${r.raison}`);
   const budgets: Record<string, unknown> = objet(profil.budgets) ? profil.budgets : {};
   for (const c of CRENEAUX) if (!nombre(budgets[c]) || (budgets[c] as number) < 0) e.push(`budget ${c} : valeur négative ou absente`);
+  // budgetSemaineEur absent : budgets des repas enregistrés (anciens profils) ; présent, ils en sont déduits (§7)
+  const semaine = profil.budgetSemaineEur as unknown;
+  if (semaine !== undefined && !(nombre(semaine) && semaine >= 10 && semaine <= 1000)) e.push('budgetSemaineEur doit être entre 10 et 1000');
   // deficitPct absent : 15 % par défaut (cœur) ; présent, refusé hors de 5 à 20 plutôt que borné en silence
   const deficit = profil.deficitPct as unknown;
   if (deficit !== undefined && !(nombre(deficit) && deficit >= 5 && deficit <= 20)) e.push('deficitPct doit être entre 5 et 20');
@@ -127,9 +131,14 @@ function sansCibleNulle(s: Saisie): Saisie {
   return { ...s, profil };
 }
 
-/** Réglages (§4.1, §4.4) : validation, premier lancement, recalcul de l'horizon selon ce qui a changé. */
+/**
+ * Réglages (§4.1, §4.4) : validation, premier lancement, recalcul de l'horizon selon ce qui a changé. Un changement
+ * de budgetSemaineEur est un changement de profil (`cibles`) : les jours non approvisionnés sont replanifiés.
+ * `fabriqueRng` : voir assurerHorizon.
+ */
 export function appliquerReglages(
   etat: EtatUtilisateur | null, ref: Reference, aujourdhui: string, saisie: Saisie, rng: () => number,
+  fabriqueRng?: FabriqueRng,
 ): Resultat {
   const messages = validerSaisie(saisie, ref);
   if (messages.length > 0) throw new ErreurMetier('reglages_invalides', messages);
@@ -138,12 +147,12 @@ export function appliquerReglages(
     return assurerHorizon({
       version: 0, profil: s.profil, preferences: s.preferences, reglages: s.reglages, retours: [], prixUtilisateur: {},
       jours: [], preparations: [], ingredientsAchetes: [], listeOuverte: null,
-    }, ref, aujourdhui, rng);
+    }, ref, aujourdhui, rng, fabriqueRng);
   }
   const neuf: EtatUtilisateur = { ...etat, profil: s.profil, preferences: s.preferences, reglages: s.reglages };
   const { h, historique } = horizonEtHistorique(neuf, aujourdhui);
-  const r = recalculerApresReglages(contexte(neuf, ref, rng), h, historique, changements(etat, s), optionsEdition(neuf));
-  const suite = assurerHorizon(reporterHorizon(neuf, r.horizon), ref, aujourdhui, rng);
+  const r = recalculerApresReglages(contexte(neuf, ref, rng), h, historique, changements(etat, s), optionsEdition(neuf, aujourdhui));
+  const suite = assurerHorizon(reporterHorizon(neuf, r.horizon), ref, aujourdhui, rng, fabriqueRng);
   return { etat: suite.etat, avertissements: [...r.avertissements, ...suite.avertissements], achatsEnPlus: r.achatsEnPlus };
 }
 
@@ -162,6 +171,6 @@ export function enregistrerRetour(
   const neuf: EtatUtilisateur = { ...etat, retours: [...etat.retours, { recetteId: r.recetteId, date: aujourdhui, type: r.type }] };
   if (r.type !== 'exclusion') return { etat: neuf, avertissements: [], achatsEnPlus: [] };
   const { h, historique } = horizonEtHistorique(neuf, aujourdhui);
-  const res = recalculerApresReglages(contexte(neuf, ref, rng), h, historique, ['exclusions'], optionsEdition(neuf));
+  const res = recalculerApresReglages(contexte(neuf, ref, rng), h, historique, ['exclusions'], optionsEdition(neuf, aujourdhui));
   return { etat: reporterHorizon(neuf, res.horizon), avertissements: res.avertissements, achatsEnPlus: res.achatsEnPlus };
 }

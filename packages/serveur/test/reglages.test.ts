@@ -91,6 +91,16 @@ describe('validerSaisie', () => {
     for (const a of ['oui', 1, undefined]) expect(avec(a), String(a)).toEqual(['restes.actif doit être un booléen']);
   });
 
+  it('budgetSemaineEur : absent, ou nombre de 10 à 1 000', () => {
+    const s = saisieDe(base);
+    const avec = (budgetSemaineEur: unknown) => validerSaisie({ ...s, profil: { ...s.profil, budgetSemaineEur } }, ref);
+    expect(validerSaisie(s, ref)).toEqual([]);
+    for (const b of [10, 70, 62.5, 1000]) expect(avec(b), String(b)).toEqual([]);
+    for (const b of [9.99, 1000.01, 0, -70, null, '70', Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(avec(b), String(b)).toEqual(['budgetSemaineEur doit être entre 10 et 1000']);
+    }
+  });
+
   it('nouveaux contrôles : un message par problème', () => {
     const s = saisieDe(base);
     expect(validerSaisie({
@@ -102,10 +112,10 @@ describe('validerSaisie', () => {
 });
 
 describe('appliquerReglages', () => {
-  it('premier lancement planifie l\'horizon', () => {
+  it('premier lancement planifie la semaine de courses', () => {
     const r = appliquerReglages(null, ref, J0, saisieDe(base), creerRng(1));
     expect(r.etat.version).toBe(0);
-    expect(r.etat.jours).toHaveLength(4);
+    expect(r.etat.jours).toHaveLength(7);
     expect(r.etat.retours).toEqual([]);
     expect(r.etat.listeOuverte).toBeNull();
   });
@@ -177,6 +187,25 @@ describe('appliquerReglages', () => {
     expect(r.etat.jours.slice(1).some((j, i) => j.plan !== etat.jours[i + 1]!.plan)).toBe(true);
   });
 
+  it('budgetSemaineEur : enregistré tel quel, jours non approvisionnés replanifiés, approvisionnés inchangés', () => {
+    const e0 = assure();
+    const etat: EtatUtilisateur = { ...e0, jours: e0.jours.map((j, i) => (i === 0 ? { ...j, approvisionne: true } : j)) };
+    const s = saisieDe(etat);
+    const r = appliquerReglages(etat, ref, J0, { ...s, profil: { ...s.profil, budgetSemaineEur: 25 } }, creerRng(3));
+    expect(r.etat.profil).toEqual({ ...etat.profil, budgetSemaineEur: 25 });
+    expect(r.etat.jours[0]!.plan).toBe(etat.jours[0]!.plan);
+    expect(r.etat.jours.slice(1).some((j, i) => j.plan !== etat.jours[i + 1]!.plan)).toBe(true);
+    const { h, historique } = horizonEtHistorique(r.etat, J0);
+    expect(verifierHorizon(h, historique)).toEqual([]);
+  });
+
+  it('premier lancement avec un budget de la semaine trop bas : plan complet et budget_semaine_depasse', () => {
+    const s = saisieDe(base);
+    const r = appliquerReglages(null, ref, J0, { ...s, profil: { ...s.profil, budgetSemaineEur: 10 } }, creerRng(1), () => creerRng(1));
+    expect(r.etat.jours).toHaveLength(7);
+    expect(r.avertissements.filter((a) => a.startsWith('budget_semaine_depasse:'))).toHaveLength(1);
+  });
+
   it('goûts seuls : jours inchangés', () => {
     const etat = assure();
     const s = saisieDe(etat);
@@ -219,11 +248,12 @@ describe('appliquerReglages', () => {
     expect(verifierHorizon(h, historique)).toEqual([]);
   });
 
-  it('horizon plus long : les jours manquants sont planifiés', () => {
+  it('horizon plus long, mais pas plus que la semaine de courses : rien à planifier', () => {
     const etat = assure();
     const s = saisieDe(etat);
     const r = appliquerReglages(etat, ref, J0, { ...s, reglages: { ...s.reglages, horizonJours: 6 } }, creerRng(3));
-    expect(r.etat.jours).toHaveLength(6);
+    expect(r.etat.jours).toHaveLength(7);
+    expect(r.etat.jours).toEqual(etat.jours);
   });
 });
 

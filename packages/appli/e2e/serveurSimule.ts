@@ -59,7 +59,9 @@ export class ServeurSimule {
   /** Action de la fonction `cuisine`, comme `creerGestionnaire` (packages/serveur/src/http.ts), sans base. */
   cuisine(c: Record<string, unknown>): Reponse {
     const maintenant = this.maintenant();
-    const rng = creerRng(this.graine++);
+    const graine = this.graine++;
+    const rng = creerRng(graine);
+    const fabriqueRng = () => creerRng(graine);
     const etat = this.etat && figerRepasPasses(this.etat, maintenant);
     const aujourdhui = this.aujourdhui();
     const plan = (r: Resultat): Reponse => {
@@ -71,13 +73,13 @@ export class ServeurSimule {
     try {
       if (c.action === 'reglages') {
         const saisie = { profil: c.profil, preferences: c.preferences, reglages: c.reglages } as Saisie;
-        return plan(appliquerReglages(etat, this.ref, aujourdhui, saisie, rng));
+        return plan(appliquerReglages(etat, this.ref, aujourdhui, saisie, rng, fabriqueRng));
       }
       if (!etat) throw new ErreurMetier('profil_absent');
       const date = c.date as string;
       const creneau = c.creneau as Creneau;
       switch (c.action) {
-        case 'assurer': return plan(assurerHorizon(etat, this.ref, aujourdhui, rng));
+        case 'assurer': return plan(assurerHorizon(etat, this.ref, aujourdhui, rng, fabriqueRng));
         case 'autre_chose': return plan(autreChose(etat, this.ref, aujourdhui, date, creneau, rng));
         case 'regenerer': return plan(regenerer(etat, this.ref, aujourdhui, date, rng));
         case 'statut': {
