@@ -31,8 +31,8 @@ réfléchir à quoi manger. Rien ici ne doit rendre le quotidien plus lourd.
    - **Rythme de perte** (si l'objectif est « perdre ») : de 5 à 20 %, 15 % par défaut (§5.1).
    - **Restes** (§4.11) : activés ou non, portions par cuisson (2 à 4), conservation (1 à 3 jours).
    - **Variété** : nombre de jours avant de revoir un plat (au moins 1), et pour un favori.
-   - **Jours planifiés à l'avance** (horizon, 1 à 7).
-   - Le fuseau reste caché (Europe/Paris).
+   - **Budget courses par semaine** (§7), à la place des budgets par repas.
+   - Le fuseau et l'horizon restent cachés (la semaine de courses décide de l'horizon, §7).
 3. **Correction des prix (§4.2).**
    - Toucher un ingrédient dans une fiche recette ou dans la liste de courses ouvre « Je le paie plutôt… » : le prix
      dans l'unité de l'ingrédient (€/kg, €/L ou €/unité), avec le prix par défaut rappelé.
@@ -51,6 +51,9 @@ réfléchir à quoi manger. Rien ici ne doit rendre le quotidien plus lourd.
    - l'avertissement médical (§10) ; la version de l'appli.
 6. **Petit correctif reporté du plan 3 :** le plafond de la collation ne doit jamais passer sous son plancher
    (`max = Math.max(max, min)` dans `packages/core/src/repartition.ts`).
+7. **Budget et courses à la semaine** (demande de l'utilisateur du 09/12, détail au §7) : un seul budget « courses de
+   la semaine » remplace les budgets par repas, la liste de courses couvre 7 jours, et le planificateur réutilise les
+   paquets achetés dans la semaine.
 
 ### Non-objectifs
 - Tout ce qui est en V2 (§11) : génération par IA, « Fringale aujourd'hui ? », rappel de collation, écran « Ce que
@@ -132,3 +135,59 @@ les restes (portions, conservation), la variété et l'horizon. Trois contrôles
 - Les textes de la page « À propos », fidèles au cahier des charges.
 - Le déploiement : nouvelle migration et redéploiement de la fonction avec les scripts de `scripts/deploiement/`,
   puis fusion dans main avec l'accord de l'utilisateur.
+
+## 7. Budget et courses à la semaine (ajout du 09/12)
+
+### Constat (données réelles de l'utilisateur, 09/12)
+- La liste du 09 au 12/12 coûte ≈ 60 € alors que ses repas valent ≈ 24,50 € au prorata : la différence vient des
+  **paquets entiers**. Exemples : isolat de soja 10 € pour 8 g, pommes de terre 4,50 € (sac de 2,5 kg) pour 100 g, deux
+  riz, deux fromages blancs et deux lentilles différents.
+- Le budget du petit-déjeuner est à 0 € : aucune recette n'y entre, l'appli ne propose aucun petit-déjeuner et chaque
+  journée manque de ≈ 535 kcal (avertissements `aucune_recette:petit_dejeuner`).
+- Essais sur son profil (7 jours, 5 tirages, budget ≈ 7 €/jour) : plan actuel ≈ 101 € de courses pour ≈ 45 € de
+  portions. Si petit-déjeuner et collation peuvent revenir chaque jour, si l'on cuisine 3 portions et si l'on favorise
+  les ingrédients déjà dans le panier de la semaine : ≈ 58 à 65 € (−35 à −43 %), pour ≈ 42 € de portions.
+
+### Ce que voit l'utilisateur
+- **Un seul budget : « Budget courses par semaine »** (en €, de 10 à 1 000), dans le premier lancement et dans
+  Réglages, à la place des quatre budgets par repas. Il se compare au **total estimé de la liste de la semaine**
+  (paquets entiers, ce qu'on paie en caisse), sans les produits du placard (épices, huile…), affichés à part comme
+  aujourd'hui.
+- **La liste de courses couvre 7 jours** : du premier jour pas encore approvisionné (aujourd'hui au plus tôt) à 6 jours
+  plus tard. L'en-tête montre « ≈ X € · budget Y € ». Au-delà de 10 % de dépassement, une phrase explique pourquoi et
+  propose d'augmenter le budget ou de cuisiner plus de portions d'un coup.
+- Le petit-déjeuner et la collation **peuvent revenir chaque jour** (comme dans la vraie vie : un même paquet de
+  flocons sert toute la semaine). La règle « pas le même plat avant N jours » vaut pour le déjeuner et le dîner.
+
+### Ce que fait le planificateur (cœur)
+- **Budgets des repas déduits** du budget de la semaine : budget du jour = budget de la semaine ÷ 7 × 0,75, réparti
+  entre les repas actifs au prorata de leurs calories. Le facteur 0,75 garde ≈ 25 % pour les restes de paquets ; il
+  est cité dans « Comment sont calculés les chiffres ? ». Tant que `budgetSemaineEur` est absent (anciens profils),
+  les budgets par repas enregistrés servent comme avant.
+- **Panier de la semaine** : en notant un candidat, le planificateur ajoute un bonus égal à 4 × la part (en coût) de
+  ses ingrédients hors placard déjà présents dans les autres repas de la même semaine de courses. Il remplace le bonus
+  actuel des ingrédients achetés (2 × part en nombre) sur les jours approvisionnés, qui en devient un cas particulier
+  (ingrédients achetés = panier de la semaine en cours).
+- **Contrôle de la semaine** : quand les 7 jours d'une semaine de courses sont planifiés d'un bloc (premier lancement,
+  ou après « Courses faites »), le planificateur calcule le total de la liste. S'il dépasse le budget de plus de 5 %,
+  il replanifie le bloc avec des budgets de repas réduits dans le rapport budget ÷ total, jusqu'à 3 essais, et garde
+  le plan le moins cher. Si rien ne passe, l'avertissement `budget_semaine_depasse:<total>` est renvoyé.
+
+### Ce que fait le serveur
+- `assurer` planifie au moins jusqu'à la fin de la semaine de courses ouverte (premier jour non approvisionné + 6),
+  en plus de `horizonJours`. Après « Courses faites » sur 7 jours, la semaine suivante est donc planifiée d'un bloc.
+- `courses` sans dates prend cette même fenêtre de 7 jours.
+- `validerSaisie` accepte `profil.budgetSemaineEur` (nombre de 10 à 1 000). Un changement de ce budget replanifie
+  les jours non approvisionnés, comme un changement de budgets aujourd'hui.
+
+### Non-objectifs de cette partie
+- Stock d'une semaine sur l'autre (ce qui reste des paquets la semaine suivante) : V2. Les produits du placard restent
+  hors total.
+- Péremption des produits frais sur 7 jours : non modélisée (les restes cuisinés gardent leur limite de conservation).
+- Le réglage « Jours planifiés à l'avance » n'est pas exposé : la semaine de courses décide de l'horizon.
+
+### Décidé
+- Facteur 0,75, bonus 4, 3 essais, seuil de 5 % (avertissement affiché au-delà de 10 %) : valeurs de départ tirées
+  des essais, rassemblées dans des constantes nommées du cœur.
+- Les portions par cuisson de l'utilisateur ne sont pas changées d'office (2 aujourd'hui) ; l'appli suggère 3 dans
+  l'explication de dépassement.
