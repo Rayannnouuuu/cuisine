@@ -1,7 +1,7 @@
 import { creerRng, REPARTITION_DEFAUT, verifierHorizon } from '@cuisine/core';
 import { describe, expect, it } from 'vitest';
 import { assurerHorizon, changerStatut, horizonEtHistorique } from '../src/cas-plan.ts';
-import { appliquerReglages, enregistrerRetour, validerSaisie } from '../src/cas-reglages.ts';
+import { appliquerReglages, changements, enregistrerRetour, validerSaisie } from '../src/cas-reglages.ts';
 import type { Saisie } from '../src/cas-reglages.ts';
 import { ErreurMetier } from '../src/etat.ts';
 import type { EtatUtilisateur } from '../src/etat.ts';
@@ -197,6 +197,23 @@ describe('appliquerReglages', () => {
     expect(r.etat.jours.slice(1).some((j, i) => j.plan !== etat.jours[i + 1]!.plan)).toBe(true);
     const { h, historique } = horizonEtHistorique(r.etat, J0);
     expect(verifierHorizon(h, historique)).toEqual([]);
+  });
+
+  it('budgetSemaineEur seul : changement de budgets (jours approvisionnés inchangés), pas de cibles', () => {
+    const etat = assure();
+    const s = saisieDe(etat);
+    expect(changements(etat, { ...s, profil: { ...s.profil, budgetSemaineEur: 60 } })).toEqual(['budgets']);
+    const avec: EtatUtilisateur = { ...etat, profil: { ...etat.profil, budgetSemaineEur: 60 } };
+    expect(changements(avec, { ...s, profil: { ...s.profil, budgetSemaineEur: 70 } })).toEqual(['budgets']);
+    expect(changements(etat, { ...s, profil: { ...s.profil, poidsKg: s.profil.poidsKg + 5 } })).toEqual(['cibles']);
+  });
+
+  it('budget de la semaine trop bas sur un état existant : un seul budget_semaine_depasse', () => {
+    const etat = assure();
+    const s = saisieDe(etat);
+    const r = appliquerReglages(etat, ref, J0, { ...s, profil: { ...s.profil, budgetSemaineEur: 10 } }, creerRng(3), () => creerRng(3));
+    expect(r.avertissements.filter((a) => a.startsWith('budget_semaine_depasse:'))).toHaveLength(1);
+    expect(new Set(r.avertissements).size).toBe(r.avertissements.length);
   });
 
   it('premier lancement avec un budget de la semaine trop bas : plan complet et budget_semaine_depasse', () => {

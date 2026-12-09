@@ -48,21 +48,25 @@ const PLAN: ReponsePlan = { jours: [], avertissements: [], achatsEnPlus: [] };
 let magasin: Map<string, unknown>;
 let retoursServeur: { recette_id: string; type: string }[];
 
-function requeteRetours() {
+let prixServeur: { ingredient_id: string; prix: number }[];
+
+/** `retour` : les retours de goût ; `prix_utilisateur` : les prix corrigés. */
+function requeteRetours(table = 'retour') {
   const chaine: Record<string, unknown> = {};
   for (const m of ['select', 'in', 'order']) chaine[m] = () => chaine;
   chaine.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) =>
-    Promise.resolve({ data: retoursServeur, error: null }).then(ok, ko);
+    Promise.resolve({ data: table === 'prix_utilisateur' ? prixServeur : retoursServeur, error: null }).then(ok, ko);
   return chaine;
 }
 
 beforeEach(() => {
   magasin = new Map();
   retoursServeur = [{ recette_id: 'flan', type: 'exclusion' }];
+  prixServeur = [];
   vi.mocked(get).mockImplementation(async (k) => structuredClone(magasin.get(String(k))) as never);
   vi.mocked(set).mockImplementation(async (k, v) => void magasin.set(String(k), structuredClone(v)));
   vi.mocked(chargerReference).mockResolvedValue(REFERENCE);
-  from.mockImplementation(() => requeteRetours() as never);
+  from.mockImplementation(((table: string) => requeteRetours(table)) as never);
   appeler.mockResolvedValue(PLAN);
 });
 
@@ -92,6 +96,15 @@ describe('Recettes : la bibliothèque', () => {
     expect(within(carte('Chili de bœuf')).getByRole('img', { name: /^Cale/ })).toBeInTheDocument();
     expect(screen.getByText('3 recettes')).toBeInTheDocument();
     expect(from).toHaveBeenCalledWith('retour');
+  });
+
+  it('les coûts suivent les prix corrigés de l\'utilisateur', async () => {
+    prixServeur = [{ ingredient_id: 'boeuf', prix: 20 }];
+    afficher();
+    await screen.findByRole('button', { name: 'Chili de bœuf' });
+    // 150 g de bœuf à 20 € / kg + 200 g de haricots à 4 € / kg
+    await waitFor(() => expect(carte('Chili de bœuf')).toHaveTextContent('≈ 3,80 €'));
+    expect(from).toHaveBeenCalledWith('prix_utilisateur');
   });
 
   it('la recherche ne tient compte ni des accents ni de la casse', async () => {
@@ -177,6 +190,20 @@ describe('Recettes : la bibliothèque', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Exclues' }));
     expect(nomsAffiches()).toEqual(['Chili de bœuf', 'Flan pâtissier']);
+  });
+
+  it('exclure une recette d\'un jour où les courses sont faites : achats en plus et avertissements affichés', async () => {
+    appeler.mockResolvedValue({
+      jours: [], avertissements: ['portions_achetees_perdues:chili@2026-12-09:1'], achatsEnPlus: ['skyr', 'citron_vert'],
+    });
+    afficher();
+    await ouvrir('Chili de bœuf');
+    await userEvent.click(screen.getByRole('button', { name: 'Exclure' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Exclure' }));
+    expect(await titre('Recettes')).toBeInTheDocument();
+    expect(screen.getByText('« Chili de bœuf » ne sera plus proposée. Tu la retrouves dans « Exclues ».')).toBeInTheDocument();
+    expect(screen.getByText('À acheter en plus : Skyr, Citron vert.')).toBeInTheDocument();
+    expect(screen.getByText("1 portion déjà achetée n'a plus de place dans le plan.")).toBeInTheDocument();
   });
 
   it('dans « Exclues », « Ne plus exclure » envoie retrait_exclusion : la recette pourra revenir', async () => {

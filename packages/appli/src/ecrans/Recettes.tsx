@@ -1,7 +1,7 @@
 import { CRENEAUX } from '@cuisine/core';
 import type { Creneau, Recette, RepasPlanifie } from '@cuisine/core';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NOMS_CRENEAUX, euros, kcal, majuscule } from '../affichage.ts';
+import { NOMS_CRENEAUX, avertissement, euros, kcal, majuscule } from '../affichage.ts';
 import { ErreurApi } from '../api.ts';
 import type { ReponsePlan } from '../api.ts';
 import {
@@ -10,6 +10,7 @@ import {
 import type { FiltresRecettes, VueRecettes } from '../bibliotheque.ts';
 import { useEnLigne } from '../composants/BandeauHorsLigne.tsx';
 import { EnTete } from '../composants/EnTete.tsx';
+import { usePrixCorriges } from '../composants/FeuillePrix.tsx';
 import { Feuille } from '../composants/FeuilleActions.tsx';
 import { IconeFavori } from '../composants/Icones.tsx';
 import { Pastilles } from '../composants/Pastilles.tsx';
@@ -36,18 +37,32 @@ function texteErreur(e: unknown): string | undefined {
   return 'Le serveur ne répond pas comme prévu. Réessaie dans un instant.';
 }
 
-interface Message { info?: string; erreur?: string }
+/**
+ * `avertissements` et `achats` : réponse du serveur à une exclusion (le plan est recalculé ; un repas d'un jour où les
+ * courses sont faites peut demander des achats en plus, `achats` porte déjà les noms des ingrédients).
+ */
+interface Message { info?: string; erreur?: string; avertissements?: string[]; achats?: string[] }
 
 function Messages({ m, horsLigne }: { m: Message; horsLigne: boolean }) {
-  if (!m.info && !m.erreur && !horsLigne) return null;
+  const avertissements = m.avertissements ?? [];
+  const achats = m.achats ?? [];
+  if (!m.info && !m.erreur && !horsLigne && avertissements.length === 0 && achats.length === 0) return null;
   return (
     <div className="messages">
       {horsLigne && <p className="message message--info" role="status">{RESEAU}</p>}
       {m.erreur && <p className="message message--erreur" role="alert">{m.erreur}</p>}
       {m.info && <p className="message message--info" role="status">{m.info}</p>}
+      {(avertissements.length > 0 || achats.length > 0) && (
+        <div className="message message--info">
+          {avertissements.map((a) => <p key={a}>{avertissement(a)}</p>)}
+          {achats.length > 0 && <p>À acheter en plus : {achats.join(', ')}.</p>}
+        </div>
+      )}
     </div>
   );
 }
+
+const humaniser = (id: string): string => majuscule(id.replaceAll('_', ' '));
 
 interface ProprietesCarte {
   recette: Recette;
@@ -151,6 +166,7 @@ function Filtres(
  */
 export function Recettes({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
   const enLigne = useEnLigne();
+  const { prix } = usePrixCorriges();
   const base = useId();
   const [reference, setReference] = useState<ReferenceChargee | null>(null);
   const [echec, setEchec] = useState(false);
@@ -195,13 +211,13 @@ export function Recettes({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
     const date = dateLocale(new Date());
     for (const r of reference.recettes.values()) {
       try {
-        m.set(r.id, repasDeBibliotheque(r, reference.ingredients, date));
+        m.set(r.id, repasDeBibliotheque(r, reference.ingredients, date, prix));
       } catch {
         m.set(r.id, null); // ingrédient absent de la référence : la recette s'affiche sans chiffres
       }
     }
     return m;
-  }, [reference]);
+  }, [reference, prix]);
   const toutes = useMemo(() => (reference ? [...reference.recettes.values()] : []), [reference]);
   const etiquettes = useMemo(() => etiquettesDe(toutes), [toutes]);
   const visibles = useMemo(() => filtrerRecettes(toutes, filtres, etat), [toutes, filtres, etat]);
@@ -239,7 +255,11 @@ export function Recettes({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
         if (type === 'exclusion') {
           const nom = reference?.recettes.get(recetteId)?.nom ?? 'Cette recette';
           fermer();
-          setMessage({ info: `« ${nom} » ne sera plus proposée. Tu la retrouves dans « Exclues ».` });
+          const nomIngredient = (id: string): string => reference?.ingredients.get(id)?.nom ?? humaniser(id);
+          setMessage({
+            info: `« ${nom} » ne sera plus proposée. Tu la retrouves dans « Exclues ».`,
+            avertissements: plan.avertissements, achats: plan.achatsEnPlus.map(nomIngredient),
+          });
         } else {
           setMessage({
             info: type === 'favori' ? 'Ajoutée à tes favoris.'

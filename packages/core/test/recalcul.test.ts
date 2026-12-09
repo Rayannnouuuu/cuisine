@@ -235,3 +235,46 @@ describe('recalculerApresReglages : reste d\'un jour approvisionné dont la cuis
     expect(m.statut).toBe(reste.statut);
   });
 });
+
+describe('recalculerApresReglages : reste prévu d\'une cuisson déjà faite (relecture finale du plan 4)', () => {
+  // La cuisson est mangée : ses portions sont dans le frigo. Aucun jour approvisionné : sans protection, le reste
+  // prévu serait replanifié avec les nouveaux budgets ou la règle J + 2, et perdu (`portions_achetees_perdues`).
+  const sansAppro = { joursApprovisionnes: new Set<string>() };
+  const ctx = ctxDe();
+  const h = planifierHorizon(ctx, { dates: DATES, historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
+  const reste = tous(h).find((m) => m.origine === 'reste' && m.date > J1) as RepasPlanifie;
+  const cuisson = tous(h).find((m) => m.preparationId === reste.preparationId && m.origine === 'cuisine') as RepasPlanifie;
+  const mangee = changerStatutRepas(ctx, h, cuisson.date, cuisson.creneau, 'mange', []).horizon;
+
+  it('prérequis : la cuisson est mangée, son reste est prévu plus tard', () => {
+    expect(jour(mangee, cuisson.date).repas.find((m) => m.creneau === cuisson.creneau)?.statut).toBe('mange');
+    expect(jour(mangee, reste.date).repas.find((m) => m.creneau === reste.creneau)).toMatchObject({ statut: 'prevu', origine: 'reste' });
+  });
+
+  const cas: [ChangementReglages, ContextePlan][] = [
+    ['budgets', ctxDe({ budget: 0.5 })], ['cibles', ctxDe({ poidsKg: 90 })],
+  ];
+  it.each(cas)('%s : le reste reste en place, mêmes portion et préparation, sans portion perdue', (changement, nouveau) => {
+    const r = recalculerApresReglages(nouveau, mangee, [], [changement], sansAppro);
+    const m = jour(r.horizon, reste.date).repas.find((x) => x.creneau === reste.creneau);
+    expect(m).toMatchObject({ recetteId: reste.recetteId, origine: 'reste', preparationId: reste.preparationId, facteur: reste.facteur, statut: 'prevu' });
+    expect(r.avertissements.filter((a) => a.startsWith('portions_achetees_perdues:'))).toEqual([]);
+    expect(r.horizon.preparations.find((p) => p.id === reste.preparationId)?.facteurs.length)
+      .toBe(h.preparations.find((p) => p.id === reste.preparationId)?.facteurs.length);
+  });
+
+  it('cuisson dans l\'historique : le reste prévu est gardé de même', () => {
+    const avant = tous(mangee).filter((m) => m.date < reste.date);
+    const suite: PlanHorizon = { jours: mangee.jours.filter((j) => j.date >= reste.date), preparations: mangee.preparations };
+    const r = recalculerApresReglages(ctxDe({ budget: 0.5 }), suite, avant, ['budgets'], sansAppro);
+    expect(jour(r.horizon, reste.date).repas.find((x) => x.creneau === reste.creneau))
+      .toMatchObject({ recetteId: reste.recetteId, origine: 'reste', preparationId: reste.preparationId });
+  });
+
+  it('exclusion de la recette elle-même : le reste interdit part, la perte est signalée', () => {
+    const exclue = ctxDe({ gout: { ...GOUT_VIDE, exclues: [reste.recetteId] } });
+    const r = recalculerApresReglages(exclue, mangee, [], ['exclusions'], sansAppro);
+    expect(tous(r.horizon).some((m) => m.date > cuisson.date && m.recetteId === reste.recetteId && m.statut === 'prevu')).toBe(false);
+    expect(r.avertissements.some((a) => a.startsWith(`portions_achetees_perdues:${reste.preparationId}:`))).toBe(true);
+  });
+});

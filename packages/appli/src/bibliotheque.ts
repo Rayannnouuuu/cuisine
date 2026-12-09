@@ -64,11 +64,14 @@ export const libelleEtiquette = (e: string): string => LIBELLES_ETIQUETTES[e] ??
 
 /**
  * Une recette de la bibliothèque présentée comme un repas, pour la fiche : portion de base (facteur 1), premier
- * créneau de la recette, cuisinée et prévue. Valeurs nutritives et coût au prix par défaut (`evaluerRecette`), satiété
- * du cœur. Lève une erreur si un ingrédient manque à la référence (comme `evaluerRecette`).
+ * créneau de la recette, cuisinée et prévue. Valeurs nutritives et coût (`evaluerRecette` : prix corrigés de
+ * l'utilisateur `prix`, sinon prix par défaut), satiété du cœur. Lève une erreur si un ingrédient manque à la
+ * référence (comme `evaluerRecette`).
  */
-export function repasDeBibliotheque(r: Recette, ings: ReadonlyMap<string, Ingredient>, date: string): RepasPlanifie {
-  const { nutriments, coutEur, poidsG, legumesG } = evaluerRecette(r, ings, 1);
+export function repasDeBibliotheque(
+  r: Recette, ings: ReadonlyMap<string, Ingredient>, date: string, prix: Readonly<Record<string, number>> = {},
+): RepasPlanifie {
+  const { nutriments, coutEur, poidsG, legumesG } = evaluerRecette(r, ings, 1, prix);
   return {
     date, creneau: r.creneaux[0] ?? 'diner', recetteId: r.id, facteur: 1, nutriments, coutEur, poidsG, legumesG,
     satiete: scoreSatiete(nutriments, poidsG), origine: 'cuisine', statut: 'prevu',

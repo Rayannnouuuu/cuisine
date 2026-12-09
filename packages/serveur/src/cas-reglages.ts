@@ -105,11 +105,15 @@ export function validerSaisie(s: unknown, ref: Reference): string[] {
   return e;
 }
 
-function changements(avant: EtatUtilisateur, s: Saisie): ChangementReglages[] {
+/**
+ * Ce qui change entre l'état enregistré et la saisie (§4.4). Le budget de la semaine compte comme les budgets des
+ * repas, qu'il remplace (§7) : jours approvisionnés inchangés.
+ */
+export function changements(avant: EtatUtilisateur, s: Saisie): ChangementReglages[] {
   const a = avant.preferences;
   const b = s.preferences;
-  const { budgets: ba, ...pa } = avant.profil;
-  const { budgets: bb, ...pb } = s.profil;
+  const { budgets: ba, budgetSemaineEur: sa, ...pa } = avant.profil;
+  const { budgets: bb, budgetSemaineEur: sb, ...pb } = s.profil;
   const exclusions = a.regime !== b.regime || !egalProfond(
     [a.famillesExclues, a.ingredientsExclus, a.materiel, a.tempsMaxMin, a.joursDejeunerEmporte],
     [b.famillesExclues, b.ingredientsExclus, b.materiel, b.tempsMaxMin, b.joursDejeunerEmporte],
@@ -119,7 +123,7 @@ function changements(avant: EtatUtilisateur, s: Saisie): ChangementReglages[] {
   const liste: ChangementReglages[] = [];
   if (exclusions) liste.push('exclusions');
   if (!egalProfond(pa, pb)) liste.push('cibles');
-  if (!egalProfond(ba, bb)) liste.push('budgets');
+  if (!egalProfond(ba, bb) || sa !== sb) liste.push('budgets');
   if (!egalProfond(ga, gb)) liste.push('gouts');
   return liste;
 }
@@ -133,7 +137,8 @@ function sansCibleNulle(s: Saisie): Saisie {
 
 /**
  * Réglages (§4.1, §4.4) : validation, premier lancement, recalcul de l'horizon selon ce qui a changé. Un changement
- * de budgetSemaineEur est un changement de profil (`cibles`) : les jours non approvisionnés sont replanifiés.
+ * de budgetSemaineEur est un changement de budgets : les jours non approvisionnés sont replanifiés, les autres
+ * inchangés.
  * `fabriqueRng` : voir assurerHorizon.
  */
 export function appliquerReglages(
@@ -153,7 +158,14 @@ export function appliquerReglages(
   const { h, historique } = horizonEtHistorique(neuf, aujourdhui);
   const r = recalculerApresReglages(contexte(neuf, ref, rng), h, historique, changements(etat, s), optionsEdition(neuf, aujourdhui));
   const suite = assurerHorizon(reporterHorizon(neuf, r.horizon), ref, aujourdhui, rng, fabriqueRng);
-  return { etat: suite.etat, avertissements: [...r.avertissements, ...suite.avertissements], achatsEnPlus: r.achatsEnPlus };
+  return { etat: suite.etat, avertissements: unDepassement([...r.avertissements, ...suite.avertissements]), achatsEnPlus: r.achatsEnPlus };
+}
+
+/** Sans doublon, et un seul `budget_semaine_depasse:` : le dernier (celui du plan complété par assurerHorizon). */
+function unDepassement(avertissements: readonly string[]): string[] {
+  const depasse = (a: string): boolean => a.startsWith('budget_semaine_depasse:');
+  const dernier = avertissements.filter(depasse).at(-1);
+  return [...new Set(avertissements.filter((a) => !depasse(a) || a === dernier))];
 }
 
 /**

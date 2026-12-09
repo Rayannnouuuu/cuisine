@@ -199,6 +199,11 @@ const PHRASES: Readonly<Record<string, (p: string[]) => string | undefined>> = {
       : `${n} portions déjà achetées n'ont plus de place dans le plan.`;
   },
   aucun_repas_a_planifier: () => 'Aucun repas à planifier ce jour-là.',
+  budget_semaine_depasse: ([t]) => {
+    const total = t !== undefined && /^\d+(\.\d+)?$/.test(t) ? Number(t) : undefined;
+    return total === undefined ? undefined
+      : `La liste de la semaine dépasse ton budget (${euros(total)}) : aucun plan complet ne coûtait moins.`;
+  },
   // Relâchements (§4.4), dans l'ordre où le planificateur les applique.
   variete: () => `${POUR_TROUVER}, des plats récents reviennent plus tôt que d'habitude.`,
   budget: () => `${POUR_TROUVER}, le budget d'un repas est un peu dépassé (jusqu'à +25${NB}%).`,

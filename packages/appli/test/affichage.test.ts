@@ -129,6 +129,7 @@ describe('avertissement', () => {
       'journee_allegee:120', 'journee_depassee:300', 'journee_hors_tolerance:-400', 'journee_hors_tolerance:350',
       'aucune_recette:diner', 'repas_non_modifiable:dejeuner', 'reste_perdu:2026-12-10:dejeuner', 'restes_replanifies:2',
       'portions_achetees_perdues:chili@2026-12-09:1', 'aucun_repas_a_planifier', 'variete', 'budget', 'calories',
+      'budget_semaine_depasse:73.06',
     ];
     for (const code of codes) {
       const phrase = avertissement(code);
@@ -147,6 +148,10 @@ describe('avertissement', () => {
     expect(avertissement('restes_replanifies:3')).toMatch(/^3 repas prévus en restes ont été replanifiés/);
     expect(avertissement('portions_achetees_perdues:p@2026-12-09:1')).toMatch(/^1 portion déjà achetée/);
     expect(avertissement('portions_achetees_perdues:p@2026-12-09:2')).toMatch(/^2 portions déjà achetées/);
+  });
+  it('budget de la semaine dépassé : le total estimé de la liste, en euros', () => {
+    expect(avertissement('budget_semaine_depasse:73.06')).toContain(euros(73.06));
+    expect(avertissement('budget_semaine_depasse:abc')).toBe('Remarque : budget_semaine_depasse:abc');
   });
   it('écart de la journée signé : au-dessus ou en dessous de la cible, toujours avec « ≈ »', () => {
     expect(avertissement('journee_hors_tolerance:-400')).toContain(`≈${NB}400${NB}kcal en dessous`);
