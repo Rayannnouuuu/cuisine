@@ -1,6 +1,5 @@
 import { besoinCalorique } from './calories.ts';
 import { listeCourses } from './courses.ts';
-import { ajouterJours } from './dates.ts';
 import { planifierHorizon } from './horizon.ts';
 import type { EntreeHorizon, PlanHorizon } from './horizon.ts';
 import { evaluerRecette, facteurPourCible } from './nutrition.ts';
@@ -56,16 +55,17 @@ export function totalSemaine(
   ).totalEur;
 }
 
-/** Vrai si toute la fenêtre est planifiée d'un bloc : chaque date à planifier, ni approvisionnée, ni déjà stockée. */
-function planifieeDUnBloc(e: EntreeHorizon & { semaine: FenetreCourses }): boolean {
-  const dates = new Set(e.dates);
-  const stockees = new Set(e.conserves.map((m) => m.date));
-  const appro = e.joursApprovisionnes ?? new Set<string>();
-  let n = 0;
-  for (let d = e.semaine.du; d <= e.semaine.au; d = ajouterJours(d, 1), n++) {
-    if (!dates.has(d) || appro.has(d) || stockees.has(d)) return false;
-  }
-  return n > 0;
+/**
+ * Vrai si le contrôle de la semaine s'applique au plan `premier` : aucun jour de la fenêtre n'est approvisionné (les
+ * courses de la semaine ne sont pas faites) et au moins un repas de la fenêtre était à planifier (repas absent des
+ * conserves, ou créneau resté vide : `aucune_recette`). Les repas conservés comptent dans le total sans changer.
+ */
+function controlable(e: EntreeHorizon & { semaine: FenetreCourses }, premier: PlanHorizon): boolean {
+  const { du, au } = e.semaine;
+  if ([...(e.joursApprovisionnes ?? [])].some((d) => d >= du && d <= au)) return false;
+  const conserves = new Set(e.conserves);
+  return premier.jours.some((j) => j.date >= du && j.date <= au
+    && (j.repas.some((m) => !conserves.has(m)) || j.avertissements.some((a) => a.startsWith('aucune_recette:'))));
 }
 
 /** Créneaux restés vides faute de recette (`aucune_recette:<créneau>`) sur tout l'horizon. */
@@ -101,8 +101,10 @@ function manquantsParBudget(
 
 /**
  * Planifie l'horizon (planifierHorizon, panier de la semaine compris) puis, si `ctx.profil.budgetSemaineEur` est
- * défini et que les dates de `e.semaine` sont toutes planifiées d'un bloc (dans `e.dates`, ni approvisionnées, ni
- * dans `e.conserves`), contrôle le total de la liste de la semaine (totalSemaine). Au plus ESSAIS_SEMAINE
+ * défini, qu'aucun jour de `e.semaine` n'est approvisionné et qu'au moins un repas de la fenêtre vient d'être planifié,
+ * contrôle le total de la liste de la semaine (totalSemaine, repas conservés compris : ils comptent mais ne changent
+ * jamais ; seuls les budgets des repas nouvellement planifiés sont réduits ou relevés). La nuit, quand un seul jour
+ * s'ajoute aux jours gardés, chaque passage ne planifie que ce jour. Au plus ESSAIS_SEMAINE
  * replanifications, chacune avec un générateur neuf (`ctx.fabriqueRng`, sinon `ctx.rng`) et les budgets des repas
  * du contexte multipliés par un facteur cumulé :
  * - total au-delà du budget × (1 + SEUIL_SEMAINE) : × budget ÷ total ;
@@ -118,7 +120,7 @@ function manquantsParBudget(
 export function planifierSemaine(ctx: ContextePlan, e: EntreeHorizon & { semaine: FenetreCourses }): PlanHorizon {
   const premier = planifierHorizon(ctx, e);
   const budget = ctx.profil.budgetSemaineEur;
-  if (budget === undefined || !(budget > 0) || !planifieeDUnBloc(e)) return premier;
+  if (budget === undefined || !(budget > 0) || !controlable(e, premier)) return premier;
 
   const plafond = budget * (1 + SEUIL_SEMAINE);
   const evaluer = (h: PlanHorizon) => ({ h, total: totalSemaine(ctx, h, e.semaine, e.joursApprovisionnes), manquants: repasManquants(h) });
