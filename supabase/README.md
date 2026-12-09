@@ -58,6 +58,8 @@ select vault.create_secret('https://zqkiwacqihwqjsobofij.supabase.co/functions/v
 where not exists (select 1 from vault.secrets where name = 'url_fonction_cuisine');
 ```
 
+**Une seule fois, avant de créer le compte :** dans Authentication › URL Configuration, mettre le Site URL à `https://cuisine-gamma.vercel.app` et autoriser la redirection `https://cuisine-gamma.vercel.app/**`. Sinon, le lien de l'e-mail de confirmation renvoie vers `http://localhost:3000`. Par l'API de gestion : `PATCH /v1/projects/{ref}/config/auth` avec `site_url` et `uri_allow_list`. Fait le 09/12/2026.
+
 **Vérification de bout en bout :** `node scripts/deploiement/verification-bout-en-bout.mjs`.
 - Elle travaille depuis la base, par pg_net, avec un compte de test jetable qu'elle supprime à la fin.
 - Elle couvre les refus d'authentification, le premier lancement, « Autre chose », les dates passées, la validation, le double tapotement, les courses, les passages de nuit et du matin, la clé publique VAPID, l'export et la suppression complète.
