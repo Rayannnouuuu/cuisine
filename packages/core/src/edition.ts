@@ -292,7 +292,8 @@ export function reajusterJourDansHorizon(
  * (cuisson mangée ailleurs ou désactivée alors qu'une portion est encore prévue, M-a),
  * `meme_plat_jours_consecutifs:<recetteId>:<date>` (la recette figure parmi les repas actifs de `date` et de la veille,
  * cuisson ou reste, tout créneau, et l'un des deux est encore prévu dans `h` : deux repas figés — historique, mangés —
- * ne sont pas signalés ; un repas mangé ailleurs ou désactivé ne compte pas).
+ * ne sont pas signalés ; un repas mangé ailleurs ou désactivé ne compte pas), `meme_plat_meme_jour:<recetteId>:<date>`
+ * (deux repas actifs de la recette le même jour, cuisson ou reste, dont un encore prévu dans `h`).
  */
 export function verifierHorizon(h: PlanHorizon, historique: readonly RepasPlanifie[] = []): string[] {
   const erreurs: string[] = [];
@@ -335,6 +336,10 @@ export function verifierHorizon(h: PlanHorizon, historique: readonly RepasPlanif
   const prevus = new Set(h.jours.flatMap((j) => j.repas).filter((m) => m.statut === 'prevu'));
   const consecutifs = new Set<string>();
   for (const m of actifs) {
+    const memeJour = actifs.filter((x) => x !== m && x.recetteId === m.recetteId && x.date === m.date);
+    if (memeJour.length > 0 && (prevus.has(m) || memeJour.some((x) => prevus.has(x)))) {
+      consecutifs.add(`meme_plat_meme_jour:${m.recetteId}:${m.date}`);
+    }
     const veille = actifs.filter((x) => x.recetteId === m.recetteId && x.date === ajouterJours(m.date, -1));
     if (veille.length > 0 && (prevus.has(m) || veille.some((x) => prevus.has(x)))) {
       consecutifs.add(`meme_plat_jours_consecutifs:${m.recetteId}:${m.date}`);

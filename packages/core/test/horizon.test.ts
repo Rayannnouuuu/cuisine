@@ -464,7 +464,7 @@ describe('deplacerReste', () => {
     const tot = m(autre2, D1, 'diner', 'cuisine');         // avant la portion, après la cuisson, créneau plus tardif
     const memeJourCuisson = m(autre, D0, 'dejeuner', 'cuisine');
     const approvisionne = m(autre, D3, 'dejeuner', 'cuisine');
-    const autrePrep = m(autre, D3, 'diner', 'cuisine', 'autre@2026-12-01');
+    const autrePrep = m(autre2, D3, 'diner', 'cuisine', 'autre2@2026-12-01'); // autre recette : jamais deux fois le même plat
     const h = horizonDe([memeJourCuisson, cuisine, tot, p2, approvisionne, autrePrep], prep0(D3, [cuisine.facteur, p2.facteur]));
     const res = deplacerReste(ctx, h, D2, 'dejeuner', new Set([D3]));
     expect(res.perdue).toBe(true);

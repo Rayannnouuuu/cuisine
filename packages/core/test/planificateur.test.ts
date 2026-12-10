@@ -155,6 +155,22 @@ describe('planifierJour', () => {
     }
   });
 
+  it('jamais une cuisson le jour d\'un reste de la même recette, même variété relâchée (jamais deux fois le même plat)', () => {
+    const x: Recette = { ...fixe('plat-x', 'diner', 828), creneaux: ['dejeuner', 'diner'] };
+    const recettes = [...recettesFixture().filter((r) => !r.creneaux.includes('diner')), x];
+    for (let graine = 1; graine <= 3; graine++) {
+      const ctx = contexte({ recettes, rng: creerRng(graine) });
+      const reste = construireRepas(ctx, x, 'dejeuner', DATE, 1, 'reste', 'plat-x@2026-11-29');
+      const p = planifierJour(ctx, entree({ imposes: [reste] }));
+      expect(p.repas.filter((m) => m.recetteId === 'plat-x')).toEqual([reste]);
+      expect(p.avertissements).toContain('aucune_recette:diner');
+      // un reste mangé ailleurs ne compte pas : rien n'a été cuisiné
+      const ailleurs = { ...reste, statut: 'mange_ailleurs' as const };
+      const q = planifierJour(ctx, entree({ imposes: [ailleurs] }));
+      expect(q.repas.find((m) => m.creneau === 'diner')?.recetteId).toBe('plat-x');
+    }
+  });
+
   it('variété vers l’avant : pas de déjeuner de la même protéine qu’un dîner imposé', () => {
     const recettes = recettesFixture().filter((r) => !r.creneaux.includes('dejeuner') || r.proteinePrincipale === 'poulet');
     const diner = recette('plat-poulet-pates-brocoli');

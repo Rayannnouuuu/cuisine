@@ -39,7 +39,7 @@ describe('verifierHorizon', () => {
   const p2 = repasV('2026-12-05', 'diner', { facteur: 0.9, preparationId: P, origine: 'reste' });
 
   it('horizon cohérent : aucune erreur', () => {
-    expect(verifierHorizon(horizonV([cuisson, p1, p2, repasV('2026-12-03', 'diner')], [prep()]))).toEqual([]);
+    expect(verifierHorizon(horizonV([cuisson, p1, p2, repasV('2026-12-03', 'diner', { recetteId: 'pates-beurre' })], [prep()]))).toEqual([]);
   });
 
   it('la cuisson ou des portions peuvent être dans l’historique', () => {
@@ -48,9 +48,9 @@ describe('verifierHorizon', () => {
   });
 
   it('reste sans préparation connue, cuisson sans préparation', () => {
-    const orphelin = repasV('2026-12-03', 'dejeuner', { origine: 'reste', preparationId: 'x@2026-12-01' });
-    const sansId = repasV('2026-12-03', 'diner', { origine: 'reste' });
-    const cuissonSeule = repasV('2026-12-05', 'diner', { preparationId: 'y@2026-12-05' });
+    const orphelin = repasV('2026-12-03', 'dejeuner', { recetteId: 'x', origine: 'reste', preparationId: 'x@2026-12-01' });
+    const sansId = repasV('2026-12-03', 'diner', { recetteId: 'z', origine: 'reste' });
+    const cuissonSeule = repasV('2026-12-05', 'diner', { recetteId: 'y', preparationId: 'y@2026-12-05' });
     expect(verifierHorizon(horizonV([cuisson, p1, p2, orphelin, sansId, cuissonSeule], [prep()]))).toEqual([
       'reste_orphelin:2026-12-03:dejeuner', 'reste_orphelin:2026-12-03:diner', 'cuisson_sans_preparation:2026-12-05:diner',
     ]);
@@ -71,11 +71,12 @@ describe('verifierHorizon', () => {
   it('jamais deux repas d’une préparation le même jour ; portions dans [dateCuisson + 2, dateLimite]', () => {
     const memeJour = repasV('2026-12-03', 'diner', { facteur: 1, preparationId: P, origine: 'reste' });
     expect(verifierHorizon(horizonV([cuisson, p1, memeJour, p2], [prep({ facteurs: [1.2, 1.1, 1, 0.9] })])))
-      .toEqual([`meme_jour:${P}:2026-12-03`]);
+      .toEqual([`meme_jour:${P}:2026-12-03`, 'meme_plat_meme_jour:bowl-poulet:2026-12-03']);
     const tard = { ...p2, date: '2026-12-06' };
     const jourCuisson = { ...p1, date: '2026-12-01', creneau: 'dejeuner' as const };
     expect(verifierHorizon(horizonV([jourCuisson, cuisson, tard], [prep()]))).toEqual([
       `meme_jour:${P}:2026-12-01`, `portion_hors_fenetre:${P}:2026-12-01`, `portion_hors_fenetre:${P}:2026-12-06`,
+      'meme_plat_meme_jour:bowl-poulet:2026-12-01',
     ]);
     // jamais le lendemain de la cuisson (ECART_MIN_RESTE_JOURS), qui est aussi le même plat deux jours de suite
     const lendemain = { ...p1, date: '2026-12-02' };
@@ -102,6 +103,14 @@ describe('verifierHorizon', () => {
     expect(verifierHorizon(horizonV([{ ...b, statut: 'mange' }], []), [a])).toEqual([]);
     // un repas prévu à côté d'un repas figé est signalé
     expect(verifierHorizon(horizonV([b], []), [a])).toEqual(['meme_plat_jours_consecutifs:pates-beurre:2026-12-11']);
+  });
+
+  it('même recette deux fois le même jour parmi les repas actifs, cuisson ou reste, dont un prévu', () => {
+    const midi = repasV('2026-12-10', 'dejeuner', { recetteId: 'pates-beurre' });
+    const soir = repasV('2026-12-10', 'diner', { recetteId: 'pates-beurre' });
+    expect(verifierHorizon(horizonV([midi, soir], []))).toEqual(['meme_plat_meme_jour:pates-beurre:2026-12-10']);
+    expect(verifierHorizon(horizonV([midi, { ...soir, statut: 'desactive' }], []))).toEqual([]);
+    expect(verifierHorizon(horizonV([{ ...midi, statut: 'mange' }, { ...soir, statut: 'mange' }], []))).toEqual([]);
   });
 
   it('recette ou date de cuisson incohérente avec la préparation', () => {

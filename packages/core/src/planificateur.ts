@@ -149,8 +149,8 @@ function repeteVeilleOuLendemain(p: Planif, r: Recette): boolean {
 }
 
 /**
- * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais deux cuissons de la même
- * recette le même jour (R7), jamais un plat de la veille ou du lendemain (plancher de variété), jamais
+ * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais la même recette deux fois le même jour,
+ * cuisson ou reste actif (R7), jamais un plat de la veille ou du lendemain (plancher de variété), jamais
  * l'accompagnement d'un autre repas actif du jour (§4.12) — ces trois règles valent même variété relâchée — et, si
  * la variété est active, aucun repas nouvellement cuisiné du jour ne viole la variété (historique, imposés, choix du
  * jour et `futurs` comptent), ni vers l'avant : pas la même protéine principale que le repas principal suivant
@@ -159,7 +159,7 @@ function repeteVeilleOuLendemain(p: Planif, r: Recette): boolean {
 function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
   const autres = p.ordre.flatMap((k) => (k === c ? [] : choix[k] ?? []));
   const jour = [...p.e.imposes, ...autres.map((a) => a.repas)];
-  if (jour.some((m) => m.origine === 'cuisine' && m.recetteId === x.recette.id)) return false;
+  if (jour.some((m) => m.recetteId === x.recette.id && actif(m))) return false;
   if (repeteVeilleOuLendemain(p, x.recette)) return false;
   const accompagnement = x.repas.accompagnement?.id;
   if (accompagnement !== undefined && accompagnementsDe(jour).has(accompagnement)) return false;
