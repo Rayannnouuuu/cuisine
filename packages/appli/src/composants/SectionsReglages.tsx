@@ -362,7 +362,9 @@ export function SectionRestes({ f, maj, erreurs }: ProprietesSection) {
       />
       <Nombre
         id={`${base}-conservation`} libelle="Conservation des restes (jours)" pas valeur={f.conservationMaxJours} cle="conservation"
-        erreurs={erreurs} aide={`De ${CONSERVATION.min} à ${CONSERVATION.max} jours au réfrigérateur.`}
+        erreurs={erreurs}
+        aide={`De ${CONSERVATION.min} à ${CONSERVATION.max} jours au réfrigérateur. Un reste ne revient jamais le lendemain, `
+          + `au plus tôt le surlendemain : avec ${CONSERVATION.min} jour, il n'y a pas de restes.`}
         surChangement={(conservationMaxJours) => maj({ conservationMaxJours })}
       />
       <Erreur id={idErreur(base, 'restes')} messages={erreurs.restes} />

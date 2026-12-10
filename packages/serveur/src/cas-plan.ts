@@ -36,20 +36,28 @@ const minutes = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number
  * Jours passés : prevu → mange ; aujourd'hui : prevu → mange une heure après l'heure du repas (heure + 60 min ≤ heure
  * locale, en minutes depuis minuit ; un repas de 23:00 ou plus tard attend le lendemain). Le petit-déjeuner reste ainsi
  * modifiable juste après la notification du matin (§3, §9.2).
+ * Aujourd'hui encore, un créneau de la répartition resté vide (aucune recette ne convenait) dont l'heure + 60 min est
+ * passée est fermé (ajouté aux désactivés) : un recalcul ne doit pas y planifier un repas qu'on n'a pas mangé.
  */
 export function figerRepasPasses(etat: EtatUtilisateur, maintenant: Date): EtatUtilisateur {
   const { fuseau, heuresRepas } = etat.reglages;
   const aujourdhui = dateLocale(maintenant, fuseau);
   const heure = minutes(heureLocale(maintenant, fuseau));
+  const passe = (c: Creneau): boolean => minutes(heuresRepas[c]) + DELAI_PASSE_MIN <= heure;
   const jours = etat.jours.map((j): JourStocke => {
     if (j.date > aujourdhui) return j;
     let change = false;
     const repas = j.plan.repas.map((m): RepasPlanifie => {
-      if (m.statut !== 'prevu' || (j.date === aujourdhui && minutes(heuresRepas[m.creneau]) + DELAI_PASSE_MIN > heure)) return m;
+      if (m.statut !== 'prevu' || (j.date === aujourdhui && !passe(m.creneau))) return m;
       change = true;
       return { ...m, statut: 'mange' };
     });
-    return change ? { ...j, plan: { ...j.plan, repas } } : j;
+    const aj = j.ajustements;
+    const vides = j.date !== aujourdhui ? [] : CRENEAUX.filter((c) => etat.profil.repartition[c] > 0 && passe(c)
+      && !j.plan.repas.some((m) => m.creneau === c) && !aj.desactives.includes(c)
+      && aj.mangeAilleurs[c] === undefined && aj.passes[c] === undefined);
+    if (vides.length === 0) return change ? { ...j, plan: { ...j.plan, repas } } : j;
+    return { ...j, plan: { ...j.plan, repas }, ajustements: { ...aj, desactives: [...aj.desactives, ...vides] } };
   });
   return jours.some((j, i) => j !== etat.jours[i]) ? { ...etat, jours } : etat;
 }

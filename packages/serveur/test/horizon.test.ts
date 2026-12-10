@@ -2,6 +2,7 @@ import { ajouterJours, creerRng, verifierHorizon } from '@cuisine/core';
 import type { RepasPlanifie } from '@cuisine/core';
 import { describe, expect, it } from 'vitest';
 import { assurerHorizon, figerRepasPasses, horizonEtHistorique } from '../src/cas-plan.ts';
+import { appliquerReglages } from '../src/cas-reglages.ts';
 import { differences } from '../src/differences.ts';
 import type { EtatUtilisateur } from '../src/etat.ts';
 import { etatVide, referenceReelle } from './donnees.ts';
@@ -99,5 +100,30 @@ describe('figerRepasPasses', () => {
     expect(statut('2026-12-07T12:29:00Z', 'dejeuner')).toBe('prevu'); // 13:29
     expect(statut('2026-12-07T12:30:00Z', 'dejeuner')).toBe('mange'); // 13:30
     expect(statut('2026-12-07T19:30:00Z', 'diner')).toBe('mange'); // 20:30
+  });
+
+  it('un créneau vide du jour dont l\'heure est passée est fermé (désactivé) : aucun recalcul ne le remplit', () => {
+    const ref = referenceReelle();
+    const etat = assurerHorizon(etatVide(), ref, J0, creerRng(3)).etat;
+    // petit-déjeuner du jour absent (aucune recette ne convenait, ou budget à 0) ; collation vide aussi
+    const vide: EtatUtilisateur = {
+      ...etat,
+      jours: etat.jours.map((j) => (j.date !== J0 ? j : {
+        ...j, plan: { ...j.plan, repas: j.plan.repas.filter((m) => m.creneau !== 'petit_dejeuner' && m.creneau !== 'collation') },
+      })),
+    };
+    const midi = new Date('2026-12-07T11:00:00Z'); // 12:00 à Paris : petit-déjeuner passé, collation (16:30) à venir
+    const fige = figerRepasPasses(vide, midi);
+    const j7 = fige.jours.find((j) => j.date === J0)!;
+    expect(j7.ajustements.desactives).toEqual(['petit_dejeuner']);
+    expect(figerRepasPasses(fige, midi)).toBe(fige); // rien de plus à figer
+    // une heure plus tôt, rien n'est encore passé : l'état est rendu tel quel
+    expect(figerRepasPasses(vide, new Date('2026-12-07T06:00:00Z'))).toBe(vide);
+    // le recalcul des réglages ne remplit pas le créneau passé, mais remplit la collation
+    const s = { profil: { ...fige.profil, budgetSemaineEur: 70 }, preferences: fige.preferences, reglages: fige.reglages };
+    const r = appliquerReglages(fige, ref, J0, s, creerRng(5), () => creerRng(5));
+    const creneaux = r.etat.jours.find((j) => j.date === J0)!.plan.repas.map((m) => m.creneau);
+    expect(creneaux).not.toContain('petit_dejeuner');
+    expect(creneaux).toContain('collation');
   });
 });

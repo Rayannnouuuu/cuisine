@@ -240,6 +240,13 @@ describe('Réglages : restes et variété', () => {
     expect(envoi().preferences).toMatchObject({ restes: { actif: false, portionsParCuisson: 3, conservationMaxJours: 2 } });
   });
 
+  it('l\'aide de la conservation dit qu\'un reste ne revient jamais le lendemain', async () => {
+    render(<Reglages surPlan={vi.fn()} />);
+    await screen.findByLabelText('Conservation des restes (jours)');
+    expect(screen.getByText('De 1 à 3 jours au réfrigérateur. Un reste ne revient jamais le lendemain, '
+      + 'au plus tôt le surlendemain : avec 1 jour, il n\'y a pas de restes.')).toBeInTheDocument();
+  });
+
   it('portions hors de 2 à 4 et conservation hors de 1 à 3 jours : refusées', async () => {
     const u = userEvent.setup();
     render(<Reglages surPlan={vi.fn()} />);
