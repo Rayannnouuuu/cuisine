@@ -113,56 +113,65 @@ describe('bilanSemaine — repas, protéines, écarts, fringales', () => {
 describe('bilanSemaine — conseils', () => {
   const codes = (e: EntreeSuivi, du = LUNDI, auj = AUJOURDHUI) => bilanSemaine(e, du, auj).conseils.map((c) => c.code);
   const j = semaineTerminee();
+  const ent = (p: Partial<EntreeSuivi> = {}): EntreeSuivi => entree({ pesees: [{ date: j(6), poidsKg: 90 }], ...p });
   it('fringales du soir 3 jours → en premier ; soir + après-midi → les deux', () => {
     const soir = [0, 1, 2].map((i) => fring(j(i), 'soir'));
-    expect(codes(entree({ fringales: soir }))).toEqual(['fringales_soir']);
+    expect(codes(ent({ fringales: soir }))).toEqual(['fringales_soir']);
     const les2 = [0, 1, 2].map((i) => fring(j(i), 'soir', 'apres_midi'));
-    expect(codes(entree({ fringales: les2, ecarts: [0, 1, 2].map((i) => ec(String(i), j(i))) }))).toEqual(['fringales_soir', 'fringales_apres_midi']);
+    expect(codes(ent({ fringales: les2, ecarts: [0, 1, 2].map((i) => ec(String(i), j(i))) }))).toEqual(['fringales_soir', 'fringales_apres_midi']);
   });
   it('fringales du matin seules', () => {
-    expect(codes(entree({ fringales: [0, 1, 2].map((i) => fring(j(i), 'matin')) }))).toEqual(['fringales_matin']);
+    expect(codes(ent({ fringales: [0, 1, 2].map((i) => fring(j(i), 'matin')) }))).toEqual(['fringales_matin']);
   });
   it('3 écarts', () => {
-    const c = bilanSemaine(entree({ ecarts: [0, 1, 2].map((i) => ec(String(i), j(i))) }), LUNDI, AUJOURDHUI).conseils;
+    const c = bilanSemaine(ent({ ecarts: [0, 1, 2].map((i) => ec(String(i), j(i))) }), LUNDI, AUJOURDHUI).conseils;
     expect(c).toEqual([{ code: 'ecarts', valeur: 3 }]);
   });
   it('protéines manquées 4 jours', () => {
     const jours = [0, 1, 2, 3].map((i) => jour(j(i), [repas(j(i), 'dejeuner', 'mange', 10)]));
-    expect(codes(entree({ jours }))).toEqual(['proteines']);
+    expect(codes(ent({ jours }))).toEqual(['proteines']);
     const trois = [0, 1, 2].map((i) => jour(j(i), [repas(j(i), 'dejeuner', 'mange', 10)]));
-    expect(codes(entree({ jours: trois }))).not.toContain('proteines');
+    expect(codes(ent({ jours: trois }))).not.toContain('proteines');
   });
   it('dîner sauté 3 fois', () => {
     const jours = [
       jour(j(0), [repas(j(0), 'diner', 'desactive')]), jour(j(1), [repas(j(1), 'diner', 'mange_ailleurs')]),
       jour(j(2), [repas(j(2), 'diner', 'desactive'), repas(j(2), 'collation', 'desactive')]),
     ];
-    const c = bilanSemaine(entree({ jours }), LUNDI, AUJOURDHUI).conseils;
+    const c = bilanSemaine(ent({ jours }), LUNDI, AUJOURDHUI).conseils;
     expect(c).toEqual([{ code: 'creneau_saute', creneau: 'diner' }]);
   });
   it('pesée ancienne : objectif actif seulement', () => {
     const auj = ajouterJours(AUJOURDHUI, 2);
     const du = AUJOURDHUI;
     const pesees = [{ date: ajouterJours(auj, -10), poidsKg: 89 }];
-    expect(codes(entree({ pesees }), du, auj)).toContain('pesee_ancienne');
-    expect(codes(entree({ pesees: [{ date: ajouterJours(auj, -9), poidsKg: 89 }] }), du, auj)).not.toContain('pesee_ancienne');
-    expect(codes(entree({ pesees, profil: { ...PROFIL, objectifPoids: undefined } }), du, auj)).not.toContain('pesee_ancienne');
-    expect(codes(entree({ pesees, profil: { ...PROFIL, objectif: 'maintien' } }), du, auj)).not.toContain('pesee_ancienne');
+    expect(codes(ent({ pesees }), du, auj)).toContain('pesee_ancienne');
+    expect(codes(ent({ pesees: [{ date: ajouterJours(auj, -9), poidsKg: 89 }] }), du, auj)).not.toContain('pesee_ancienne');
+    expect(codes(ent({ pesees, profil: { ...PROFIL, objectifPoids: undefined } }), du, auj)).not.toContain('pesee_ancienne');
+    expect(codes(ent({ pesees, profil: { ...PROFIL, objectif: 'maintien' } }), du, auj)).not.toContain('pesee_ancienne');
+  });
+  it('pesée ancienne : semaine passée évaluée à son dimanche', () => {
+    const dim = ajouterJours(LUNDI, 6);
+    const un = (jours: number) => codes(entree({ pesees: [{ date: ajouterJours(dim, -jours), poidsKg: 89 }] }));
+    expect(un(10)).toContain('pesee_ancienne');
+    expect(un(9)).not.toContain('pesee_ancienne');
+    expect(codes(entree())).toContain('pesee_ancienne');
+    expect(codes(entree({ profil: { ...PROFIL, objectifPoids: undefined } }))).not.toContain('pesee_ancienne');
   });
   it('perte rapide', () => {
-    expect(codes(entree({ ajustements: [adj(j(2), { raison: 'rapide', nouvelleKcal: 2300 })] }))).toEqual(['perte_rapide']);
+    expect(codes(ent({ ajustements: [adj(j(2), { raison: 'rapide', nouvelleKcal: 2300 })] }))).toEqual(['perte_rapide']);
   });
   it('encouragement : poids qui baisse, sinon repas', () => {
     const pesees = [{ date: ajouterJours(LUNDI, -7), poidsKg: 95 }, { date: j(6), poidsKg: 85 }];
-    const b = bilanSemaine(entree({ pesees }), LUNDI, AUJOURDHUI);
+    const b = bilanSemaine(ent({ pesees }), LUNDI, AUJOURDHUI);
     expect(b.conseils).toHaveLength(1);
     expect(b.conseils[0]).toMatchObject({ code: 'encouragement', motif: 'poids' });
     expect(b.conseils[0]!.valeur).toBe(Math.round(-b.poids!.ecartKg * 10) / 10);
     const jours = [jour(j(0), [repas(j(0), 'dejeuner', 'mange', 200), repas(j(0), 'diner', 'mange', 200)])];
-    expect(bilanSemaine(entree({ jours }), LUNDI, AUJOURDHUI).conseils).toEqual([{ code: 'encouragement', motif: 'repas', valeur: 2 }]);
+    expect(bilanSemaine(ent({ jours }), LUNDI, AUJOURDHUI).conseils).toEqual([{ code: 'encouragement', motif: 'repas', valeur: 2 }]);
   });
   it('au plus deux conseils, jamais d’encouragement avec un autre', () => {
-    const e = entree({
+    const e = ent({
       fringales: [0, 1, 2].map((i) => fring(j(i), 'soir', 'apres_midi', 'matin')),
       ecarts: [0, 1, 2].map((i) => ec(String(i), j(i))),
       ajustements: [adj(j(2), { raison: 'rapide', nouvelleKcal: 2300 })],

@@ -139,11 +139,12 @@ export function bilanSemaine(e: EntreeSuivi, du: string, aujourdhui: string): Bi
   let max = SEUIL_CRENEAU_SAUTE - 1;
   for (const [c, n] of Object.entries(sautes)) if (n > max) { max = n; creneauSaute = c as Creneau; }
 
-  // Pesée ancienne : seulement pour la semaine en cours, avec un objectif actif.
+  // Pesée ancienne (objectif actif) : évaluée à aujourd'hui pour la semaine en cours, à la fin de la semaine sinon.
   let derniereBonne = true;
-  if (partiel && suiviActif(e.profil)) {
-    const derniere = e.pesees.filter((p) => p.date <= aujourdhui).map((p) => p.date).sort().pop();
-    derniereBonne = derniere !== undefined && ecartJours(derniere, aujourdhui) < SEUIL_PESEE_ANCIENNE_JOURS;
+  if (suiviActif(e.profil)) {
+    const ref = partiel ? aujourdhui : au;
+    const derniere = e.pesees.filter((p) => p.date <= ref).map((p) => p.date).sort().pop();
+    derniereBonne = derniere !== undefined && ecartJours(derniere, ref) < SEUIL_PESEE_ANCIENNE_JOURS;
   }
 
   const base: Omit<BilanSemaine, 'conseils'> = {
