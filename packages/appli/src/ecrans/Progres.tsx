@@ -116,7 +116,7 @@ function PeseesRecentes({ pesees, aujourdhui, enLigne, occupe, surCorriger, surS
   pesees: readonly Pesee[]; aujourdhui: string; enLigne: boolean; occupe: boolean;
   surCorriger: (p: Pesee) => void; surSupprimer: (p: Pesee) => void;
 }) {
-  const depuis = ajouterJours(aujourdhui, -7);
+  const depuis = ajouterJours(aujourdhui, -6);
   const recentes = pesees.filter((p) => p.date >= depuis).sort((a, b) => b.date.localeCompare(a.date));
   if (recentes.length === 0) return null;
   return (

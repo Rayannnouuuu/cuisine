@@ -196,11 +196,11 @@ describe('Pesée', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('pesées des 7 derniers jours : corriger remplace, supprimer envoie null', async () => {
+  it('pesées des 7 derniers jours (J−6 à J, comme le serveur) : corriger remplace, supprimer envoie null', async () => {
     appeler.mockResolvedValue(planDe(progresAvec()));
     render(<Hote plan={planDe(progresAvec())} />);
-    // 2026-12-19 est dans les 7 jours, 2026-12-14 aussi (J−7), 2026-12-01 non.
-    expect(screen.getAllByRole('button', { name: /Corriger la pesée/ })).toHaveLength(2);
+    // 2026-12-19 est dans les 7 jours ; 2026-12-14 (J−7) non, le serveur la refuserait (jour_passe) ; 2026-12-01 non.
+    expect(screen.getAllByRole('button', { name: /Corriger la pesée/ })).toHaveLength(1);
     await u.click(screen.getByRole('button', { name: /Corriger la pesée du .*19 décembre/ }));
     const champ = screen.getByLabelText(/Poids/);
     expect(champ).toHaveValue('81,6');
