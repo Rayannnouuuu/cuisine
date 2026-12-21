@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PENALITE_ACCOMPAGNEMENT, avecAccompagnement, choisirAccompagnements } from '../src/accompagnement.ts';
 import { evaluerRecette, facteurPourCible } from '../src/nutrition.ts';
-import { construireRepas, planifierJour } from '../src/planificateur.ts';
+import { BONUS_PLAISIR, PLAISIR_MAX_7_JOURS, POIDS_PROTEINES, construireRepas, estPlaisir, planifierJour } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
 import { objectifsJour, scoreSatiete } from '../src/satiete.ts';
@@ -226,7 +226,7 @@ describe('planifierJour', () => {
     // Le glouton prend les pâtes favorites (92 g de protéines, 23 g de fibres < 96 g / 30 g).
     const recettes = CRENEAUX.flatMap((c) => [fixe(`${c}-pates`, c, CIBLES[c], 'pates'), fixe(`${c}-lentilles`, c, CIBLES[c])]);
     const p = planifierJour(contexte({ recettes, gout: favoris(CRENEAUX.map((c) => `${c}-pates`)) }), entree());
-    expect(objectifsJour(p.repas, PROFIL_TEST.poidsKg)).toEqual({ proteines: true, fibres: true });
+    expect(objectifsJour(p.repas, 1.2 * PROFIL_TEST.poidsKg)).toEqual({ proteines: true, fibres: true });
     expect(p.repas.map((m) => m.recetteId)).toEqual(['petit_dejeuner-lentilles', 'dejeuner-pates', 'collation-lentilles', 'diner-pates']);
     expect(p.relachements).toEqual([]);
     for (const m of p.repas) {
@@ -498,5 +498,114 @@ describe('planifierJour : accompagnement (§4.12)', () => {
     expect(planifierJour(contexte({ recettes: court, accompagnements: [] }), entree({ ajustements: SANS_PDJ }))).toEqual(p);
     // et un catalogue présent ne change rien quand aucun plat n'est court
     expect(planifierJour(contexte({ accompagnements: CATALOGUE_ACCOMP }), entree())).toEqual(planifierJour(contexte(), entree()));
+  });
+});
+
+describe('planifierJour : plats plaisir (§6.8)', () => {
+  const plaisir = (id: string): Recette => ({ ...fixe(id, 'diner', CIBLES.diner), etiquettes: ['plaisir'] });
+  const plaisirA = plaisir('plaisir-a');
+  const plaisirB = plaisir('plaisir-b');
+  const dinerX = fixe('diner-x', 'diner', CIBLES.diner);
+  const autres = (['petit_dejeuner', 'dejeuner', 'collation'] as const).map((c) => fixe(`${c}-juste`, c, CIBLES[c]));
+  // Les deux plats plaisir sont favoris : sans la règle, ils prennent le dîner dès qu'ils sont permis.
+  const gout = favoris(['plaisir-a', 'plaisir-b']);
+  const ctx = (o: Partial<ContextePlan> = {}): ContextePlan => contexte({ recettes: [...autres, dinerX, plaisirA, plaisirB], gout, ...o });
+  const cuisine = (r: Recette, date: string, c: Creneau = 'diner'): RepasPlanifie => construireRepas(contexte(), r, c, date, 1, 'cuisine');
+  const diner = (p: PlanJour): string | undefined => p.repas.find((m) => m.creneau === 'diner')?.recetteId;
+  const plaisirs = (p: PlanJour, recettes: readonly Recette[]): RepasPlanifie[] =>
+    p.repas.filter((m) => estPlaisir(recettes.find((r) => r.id === m.recetteId) as Recette));
+
+  it('estPlaisir : étiquette plaisir ; sans plaisir récent ni voisin, le plaisir favori est choisi', () => {
+    expect(estPlaisir(plaisirA)).toBe(true);
+    expect(estPlaisir(dinerX)).toBe(false);
+    expect(PLAISIR_MAX_7_JOURS).toBe(3);
+    for (let graine = 1; graine <= 3; graine++) expect(diner(planifierJour(ctx({ rng: creerRng(graine) }), entree()))).toMatch(/^plaisir-/);
+  });
+
+  it('plaisir la veille (historique) : aucun plaisir ce jour, même variété relâchée', () => {
+    // diner-x cuisiné il y a 3 jours : la règle 1 l'écarte au niveau 0, seul le relâchement de la variété le rend possible.
+    const historique = [cuisine(dinerX, '2026-11-28'), cuisine(plaisirA, '2026-11-30')];
+    for (let graine = 1; graine <= 5; graine++) {
+      const p = planifierJour(ctx({ rng: creerRng(graine) }), entree({ historique }));
+      expect(p.relachements).toContain('variete');
+      expect(diner(p)).toBe('diner-x');
+    }
+    // aucun autre plat de dîner : le créneau reste vide plutôt que de servir un plaisir, à tous les niveaux
+    const q = planifierJour(contexte({ recettes: [...autres, plaisirA, plaisirB], gout }), entree({ historique: [cuisine(plaisirA, '2026-11-30')] }));
+    expect(diner(q)).toBeUndefined();
+    expect(q.avertissements).toContain('aucune_recette:diner');
+  });
+
+  it('un plaisir de la veille mangé ailleurs ou désactivé ne compte pas', () => {
+    for (const statut of ['mange_ailleurs', 'desactive'] as const) {
+      const p = planifierJour(ctx(), entree({ historique: [{ ...cuisine(plaisirA, '2026-11-30'), statut }] }));
+      expect(diner(p), statut).toMatch(/^plaisir-/);
+    }
+  });
+
+  it('plaisir le lendemain (lendemain ou futurs) : aucun plaisir ce jour', () => {
+    const demain = cuisine(plaisirA, '2026-12-02');
+    for (const e of [entree({ lendemain: [demain] }), entree({ futurs: [demain] })]) {
+      for (let graine = 1; graine <= 3; graine++) expect(diner(planifierJour(ctx({ rng: creerRng(graine) }), e))).toBe('diner-x');
+    }
+  });
+
+  it('jamais deux plaisirs le même jour (imposé ou choisi)', () => {
+    // Plats plaisir ajustables, au déjeuner comme au dîner : le déjeuner, planifié d'abord, en prend un.
+    const ajustable = (r: Recette): Recette => ({
+      ...r, creneaux: ['dejeuner', 'diner'], lignes: r.lignes.map((l) => ({ ...l, ajustable: true })),
+    });
+    const recettes = [...autres, dinerX, ajustable(plaisirA), ajustable(plaisirB)];
+    for (let graine = 1; graine <= 5; graine++) {
+      const p = planifierJour(contexte({ recettes, gout, rng: creerRng(graine) }), entree());
+      expect(plaisirs(p, recettes)).toHaveLength(1);
+      expect(p.repas).toHaveLength(4);
+    }
+    // un plaisir imposé au déjeuner (reste, repas passé) ferme le dîner aux plaisirs
+    const impose = { ...cuisine(plaisirB, DATE, 'dejeuner'), origine: 'reste' as const, preparationId: 'p' };
+    expect(diner(planifierJour(ctx(), entree({ imposes: [impose] })))).toBe('diner-x');
+  });
+
+  it('3 plaisirs (PLAISIR_MAX_7_JOURS) dans les 6 jours précédents : aucun ; 2, ou un 3e il y a 7 jours : permis', () => {
+    // Variété courte (2 jours) : seule la règle des plaisirs peut écarter plaisir-a et plaisir-b.
+    const preferences = { ...PREFS_TEST, varieteJours: 2, varieteJoursFavori: 2 };
+    const trois = [cuisine(plaisirA, '2026-11-25'), cuisine(plaisirB, '2026-11-27'), cuisine(plaisirA, '2026-11-29')];
+    for (let graine = 1; graine <= 3; graine++) {
+      const c = ctx({ preferences, rng: creerRng(graine) });
+      expect(diner(planifierJour(c, entree({ historique: trois })))).toBe('diner-x');
+      expect(diner(planifierJour(c, entree({ historique: trois.slice(1) })))).toMatch(/^plaisir-/);
+      const septJours = [cuisine(plaisirB, '2026-11-24'), ...trois.slice(1)];
+      expect(diner(planifierJour(c, entree({ historique: septJours })))).toMatch(/^plaisir-/);
+    }
+  });
+
+  it('aucun plaisir dans les 6 jours précédents : le plaisir reçoit BONUS_PLAISIR (à égalité, il est choisi)', () => {
+    expect(BONUS_PLAISIR).toBeGreaterThan(0);
+    // diner-x et plaisir-a ont les mêmes kcal, le même ingrédient, un goût neutre et le même tirage ; diner-x vient d'abord.
+    const c = contexte({ recettes: [...autres, dinerX, plaisirA, plaisirB], rng: () => 0.5 });
+    expect(diner(planifierJour(c, entree()))).toBe('plaisir-a');
+    // un plaisir il y a 3 jours (ni la veille, ni la limite) : pas de bonus, l'ordre du catalogue départage
+    expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirB, '2026-11-28')] })))).toBe('diner-x');
+    // il y a 7 jours : hors des 6 jours précédents, le bonus revient
+    expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirB, '2026-11-24')] })))).toBe('plaisir-a');
+  });
+});
+
+describe('planifierJour : priorité aux protéines (§6.6)', () => {
+  const proteines = (p: PlanJour): number => p.repas.reduce((s, m) => s + m.nutriments.proteines, 0);
+
+  it('prioriteProteines et 150 g : protéines du jour ≥ sans priorité (même graine), journée dans la tolérance', () => {
+    expect(POIDS_PROTEINES).toBeGreaterThan(0);
+    let plus = 0;
+    for (let graine = 1; graine <= 10; graine++) {
+      const sans = planifierJour(contexte({ rng: creerRng(graine) }), entree());
+      const avec = planifierJour(contexte({ rng: creerRng(graine), prioriteProteines: true, objectifProteinesG: 150 }), entree());
+      expect(proteines(avec), `graine ${graine}`).toBeGreaterThanOrEqual(proteines(sans));
+      if (proteines(avec) > proteines(sans)) plus++;
+      const tolerance = avec.relachements.includes('calories') ? 0.1 : 0.05;
+      expect(Math.abs(totalKcal(avec) - 2760), `graine ${graine}`).toBeLessThanOrEqual(tolerance * 2760);
+      expect(avec.repas).toHaveLength(4);
+    }
+    expect(plus).toBeGreaterThan(0);
   });
 });

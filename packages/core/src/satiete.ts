@@ -35,10 +35,13 @@ export function objectifsAtteints(c: Creneau, n: Nutriments, legumesG: number): 
   return (o.ou ? p || f : p && f) && legumesG >= o.legumesMinG;
 }
 
-/** Somme les repas fournis (l'appelant filtre selon le statut). */
-export function objectifsJour(repas: readonly RepasPlanifie[], poidsKg: number): { proteines: boolean; fibres: boolean } {
+/**
+ * Objectifs du jour sur la somme des repas fournis (l'appelant filtre selon le statut) : au moins `proteinesMinG` g de
+ * protéines (objectif protéines du profil, §6.6 ; sans objectif de poids, 1,2 g × poids) et 30 g de fibres.
+ */
+export function objectifsJour(repas: readonly RepasPlanifie[], proteinesMinG: number): { proteines: boolean; fibres: boolean } {
   let proteines = 0;
   let fibres = 0;
   for (const r of repas) { proteines += r.nutriments.proteines; fibres += r.nutriments.fibres; }
-  return { proteines: proteines >= 1.2 * poidsKg, fibres: fibres >= 30 };
+  return { proteines: proteines >= proteinesMinG, fibres: fibres >= 30 };
 }

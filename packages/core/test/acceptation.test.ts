@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   AJUSTEMENTS_VIDES, CRENEAUX_PRINCIPAUX, GOUT_VIDE, VARIETE_PETITS_JOURS, avecBudgetsDeduits, besoinCalorique, chargerIngredients, ciblesRepas,
-  creerRng, ecartJours, famillesExclues, ajouterJours, grammes, listeCourses, objectifsJour,
+  creerRng, ecartJours, estPlaisir, famillesExclues, ajouterJours, grammes, listeCourses, objectifProteines, objectifsJour,
   planifierHorizon, planifierJour, planifierSemaine, regenererJour, regenererJourDansHorizon, remplacerDansHorizon, remplacerRepas,
   validerIngredient, validerRecette, verifierHorizon,
 } from '../src/index.ts';
@@ -154,7 +154,7 @@ describe.each(CAS)('profil $nom : 30 jours sur les vraies données', (c) => {
     const principaux = tous.filter((m) => m.creneau === 'dejeuner' || m.creneau === 'diner');
     const ok = principaux.filter((m) => m.nutriments.proteines >= 25 && m.nutriments.fibres >= 7).length / principaux.length;
     expect(ok).toBeGreaterThanOrEqual(0.9);
-    const jOk = h.jours.filter((j) => objectifsJour(j.repas, c.profil.poidsKg).fibres && j.repas.reduce((s, m) => s + m.nutriments.fibres, 0) >= 30).length / 30;
+    const jOk = h.jours.filter((j) => objectifsJour(j.repas, 1.2 * c.profil.poidsKg).fibres && j.repas.reduce((s, m) => s + m.nutriments.fibres, 0) >= 30).length / 30;
     expect(jOk).toBeGreaterThanOrEqual(0.8);
   });
 
@@ -458,5 +458,92 @@ describe('C1 (exp2 E7/E8) : l’API d’un jour isolé ne laisse jamais de reste
     expect(tousR.find((m) => m.date === cuisson.date && m.creneau === cuisson.creneau)?.recetteId).not.toBe(cuisson.recetteId);
     for (const j of r.horizon.jours) expect(j.repas, j.date).toHaveLength(4);
     achete(r.horizon);
+  });
+});
+
+describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte, 28 jours, §6.6 et §6.8)', () => {
+  const PROFIL_PERTE: Profil = {
+    ...PROFIL_A, objectif: 'perte', objectifPoids: { poidsViseKg: 72, rythmeKgSemaine: 0.5, poidsDepartKg: 80, dateDepart: DEBUT },
+  };
+  const JOURS = DATES.slice(0, 28);
+  const priorite = { objectifProteinesG: objectifProteines(PROFIL_PERTE), prioriteProteines: true };
+  const contexteA = (profil: Profil, avecPriorite: boolean): ContextePlan => ({
+    profil, preferences: PREFS_A, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, accompagnements,
+    rng: creerRng(2026), fabriqueRng: () => creerRng(2026), ...(avecPriorite ? priorite : {}),
+  });
+  const horizon = (avecPriorite: boolean): PlanHorizon => planifierHorizon(contexteA(PROFIL_PERTE, avecPriorite), {
+    dates: JOURS, historique: [], ajustementsParDate: {}, conserves: [], preparations: [],
+  });
+  /** Quatre semaines planifiées l'une après l'autre (planifierSemaine), budget de 60 € par semaine. */
+  const semaines = (avecPriorite: boolean): PlanHorizon[] => {
+    const ctx = contexteA(avecBudgetsDeduits({ ...PROFIL_PERTE, budgetSemaineEur: 60 }), avecPriorite);
+    const plans: PlanHorizon[] = [];
+    for (let k = 0; k < 4; k++) {
+      const dates = JOURS.slice(7 * k, 7 * k + 7);
+      const historique = plans.flatMap((h) => h.jours.flatMap((j) => j.repas));
+      plans.push(planifierSemaine(ctx, {
+        dates, historique, ajustementsParDate: {}, conserves: [], preparations: [], semaine: { du: dates[0] as string, au: dates[6] as string },
+      }));
+    }
+    return plans;
+  };
+  const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
+  const proteinesParJour = (jours: readonly PlanJour[]): number =>
+    jours.reduce((s, j) => s + j.repas.filter(actif).reduce((t, m) => t + m.nutriments.proteines, 0), 0) / jours.length;
+  const manquants = (jours: readonly PlanJour[]): number =>
+    jours.reduce((n, j) => n + j.avertissements.filter((a) => a.startsWith('aucune_recette:')).length, 0);
+  const plaisirsDu = (j: PlanJour): RepasPlanifie[] => j.repas.filter((m) => actif(m) && estPlaisir(parId.get(m.recetteId) as Recette));
+  /** Plats plaisir : jamais deux le même jour, jamais deux jours de suite ; renvoie leur nombre. */
+  const verifierPlaisirs = (jours: readonly PlanJour[]): number => {
+    for (const [i, j] of jours.entries()) {
+      expect(plaisirsDu(j).length, j.date).toBeLessThanOrEqual(1);
+      const veille = jours[i - 1];
+      if (veille && plaisirsDu(veille).length > 0) expect(plaisirsDu(j), `${veille.date} → ${j.date}`).toEqual([]);
+    }
+    return jours.reduce((n, j) => n + plaisirsDu(j).length, 0);
+  };
+
+  let sans: PlanHorizon;
+  let avec: PlanHorizon;
+  beforeAll(() => {
+    sans = horizon(false);
+    avec = horizon(true);
+  });
+
+  it('objectif protéines du profil : 1,6 g × 72 kg', () => expect(priorite.objectifProteinesG).toBe(115));
+
+  it('moyenne des protéines par jour ≥ 1,10 × celle sans priorité', () => {
+    const [p0, p1] = [proteinesParJour(sans.jours), proteinesParJour(avec.jours)];
+    expect(p1, `${p0.toFixed(1)} → ${p1.toFixed(1)} g par jour`).toBeGreaterThanOrEqual(1.1 * p0);
+  });
+
+  it('avec la priorité : pas de repas manquant de plus, calories du jour tenues, invariants des restes', () => {
+    expect(manquants(avec.jours)).toBeLessThanOrEqual(manquants(sans.jours));
+    expect(verifierHorizon(avec)).toEqual([]);
+    const cible = besoinCalorique(PROFIL_PERTE).cible;
+    for (const j of avec.jours) {
+      const ecart = Math.abs(j.repas.reduce((s, m) => s + m.nutriments.kcal, 0) - cible) / cible;
+      expect(ecart <= 0.05 || (j.relachements.includes('calories') && ecart <= 0.1), `${j.date} ${(ecart * 100).toFixed(1)} %`).toBe(true);
+    }
+  });
+
+  it('plats plaisir : 1 à 3 par semaine en moyenne, jamais deux jours de suite, jamais deux le même jour', () => {
+    for (const h of [sans, avec]) {
+      const n = verifierPlaisirs(h.jours);
+      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeGreaterThanOrEqual(1);
+      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('planifierSemaine, 60 € par semaine : pas d’avertissement budget_semaine_depasse ni de repas manquant de plus', () => {
+    const [s0, s1] = [semaines(false), semaines(true)];
+    const depasse = (plans: PlanHorizon[]): number =>
+      plans.filter((h) => (h.avertissements ?? []).some((a) => a.startsWith('budget_semaine_depasse'))).length;
+    expect(depasse(s1)).toBeLessThanOrEqual(depasse(s0));
+    const jours1 = s1.flatMap((h) => h.jours);
+    expect(manquants(jours1)).toBeLessThanOrEqual(manquants(s0.flatMap((h) => h.jours)));
+    // À 60 € le dîner dispose de ≈ 1,93 € : les plats plaisir (≈ 3,7 à 4,9 € à la portion visée) n'y entrent pas ;
+    // seule leur règle d'espacement est vérifiée ici.
+    verifierPlaisirs(jours1);
   });
 });

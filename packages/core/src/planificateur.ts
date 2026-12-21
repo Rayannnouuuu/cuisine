@@ -1,5 +1,6 @@
 import { PENALITE_ACCOMPAGNEMENT, accompagnementsDe, choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
+import { ajouterJours, ecartJours } from './dates.ts';
 import { scoreGout } from './gout.ts';
 import { evaluerRecette, facteurPourCible } from './nutrition.ts';
 import { estAutorisee } from './regles.ts';
@@ -23,6 +24,13 @@ export interface ContextePlan {
    * l'identique) ; absent, `rng` sert à toutes.
    */
   fabriqueRng?: () => () => number;
+  /**
+   * Objectif protéines du jour, en g (§6.6, objectifProteines du profil) : seuil des objectifs du jour (§5.4) et, avec
+   * `prioriteProteines`, base de la priorité aux protéines ; absent, 1,2 g × poids.
+   */
+  objectifProteinesG?: number;
+  /** Priorité aux protéines pendant la perte (§6.6, suiviActif du profil) : prime POIDS_PROTEINES dans le score. */
+  prioriteProteines?: boolean;
 }
 
 export interface EntreeJour {
@@ -59,6 +67,29 @@ const PASSES_JOUR = 10;
 const PASSES_SATIETE = 2;
 const SEUIL_AVERTISSEMENT_JOUR = 0.05;
 
+/** Plat plaisir (§6.8) : recette étiquetée `plaisir`. */
+export function estPlaisir(r: Recette): boolean {
+  return r.etiquettes.includes('plaisir');
+}
+/** Plats plaisir au plus sur 7 jours glissants : un de plus est refusé quand les 6 jours précédents en comptent autant. */
+export const PLAISIR_MAX_7_JOURS = 3;
+/**
+ * Prime de score d'un plat plaisir quand les 6 jours précédents n'en comptent aucun (§6.8 : 1 à 3 par semaine).
+ * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026) : à 0, aucun plaisir ; de 0,5 à 3, 4 plaisirs en
+ * 28 jours (1 par semaine, avec ou sans priorité aux protéines ; de même pour les graines 1 à 4). 0,5 retenu : le
+ * plus petit qui suffit, il écarte le moins les plats mieux notés.
+ */
+export const BONUS_PLAISIR = 0.5;
+/**
+ * Poids de la priorité aux protéines (§6.6) : prime POIDS_PROTEINES × part de l'objectif protéines du créneau
+ * (objectif du jour × cible du créneau ÷ cible du jour) atteinte par le repas, bornée à 1.
+ * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026, objectif 115 g) : 148,3 g par jour sans priorité ;
+ * avec, 149,8 g à 1, 150,0 g à 2, 150,4 g à 4 et à 8 (× 1,01) : les repas dépassent déjà leur part de l'objectif,
+ * la prime bornée plafonne et × 1,10 n'est pas atteint. Avec 60 € par semaine : 122,9 → 131,8 g (× 1,07) à 2.
+ * 2 retenu.
+ */
+export const POIDS_PROTEINES = 2;
+
 interface Candidat { recette: Recette; repas: RepasPlanifie; score: number }
 type Choix = Partial<Record<Creneau, Candidat>>;
 
@@ -66,12 +97,44 @@ type Choix = Partial<Record<Creneau, Candidat>>;
 interface Planif {
   ctx: ContextePlan; e: EntreeJour; cibles: CiblesJour; ordre: readonly Creneau[];
   recettes: ReadonlyMap<string, Recette>; listes: ReadonlyMap<Creneau, readonly Candidat[]>;
+  /** Aucun plat plaisir possible ce jour (plaisirFerme). */
+  plaisirFerme: boolean;
 }
 
 const borne01 = (x: number): number => Math.min(1, Math.max(0, x));
 const rang = (c: Creneau): number => CRENEAUX.indexOf(c);
 const parCreneau = (ms: RepasPlanifie[]): RepasPlanifie[] => ms.sort((a, b) => rang(a.creneau) - rang(b.creneau));
 const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
+/** Objectif protéines du jour (g) : celui du contexte, sinon 1,2 g × poids. */
+const proteinesMinJour = (ctx: ContextePlan): number => ctx.objectifProteinesG ?? 1.2 * ctx.profil.poidsKg;
+
+/** Repas plaisir actif : recette retrouvée dans le catalogue du planificateur et étiquetée `plaisir`. */
+function repasPlaisir(recettes: ReadonlyMap<string, Recette>, m: RepasPlanifie): boolean {
+  const r = recettes.get(m.recetteId);
+  return actif(m) && r !== undefined && estPlaisir(r);
+}
+
+/** Repas plaisir actifs de l'historique dans les 6 jours précédant `e.date`. */
+function plaisirsRecents(e: EntreeJour, recettes: ReadonlyMap<string, Recette>): number {
+  return e.historique.filter((m) => {
+    const ecart = ecartJours(m.date, e.date);
+    return ecart >= 1 && ecart <= 6 && repasPlaisir(recettes, m);
+  }).length;
+}
+
+/**
+ * Vrai si aucun plat plaisir ne peut être planifié le jour `e.date`, quel que soit le reste du jour (§6.8) : un repas
+ * plaisir actif la veille (historique) ou le lendemain (`lendemain`, `futurs`), ou déjà PLAISIR_MAX_7_JOURS dans les
+ * 6 jours précédents.
+ */
+function plaisirFerme(e: EntreeJour, recettes: ReadonlyMap<string, Recette>): boolean {
+  const veille = ajouterJours(e.date, -1);
+  const demain = ajouterJours(e.date, 1);
+  const voisin = (m: RepasPlanifie, d: string): boolean => m.date === d && repasPlaisir(recettes, m);
+  return e.historique.some((m) => voisin(m, veille))
+    || [...(e.lendemain ?? []), ...(e.futurs ?? [])].some((m) => voisin(m, demain))
+    || plaisirsRecents(e, recettes) >= PLAISIR_MAX_7_JOURS;
+}
 
 export function construireRepas(
   ctx: ContextePlan, r: Recette, c: Creneau, date: string, facteur: number,
@@ -90,11 +153,15 @@ export function construireRepas(
  * donne le plat seul et, s'il reste court même à sa portion maximale, ses variantes avec accompagnement (§4.12) hors
  * `interdits`, à chaque plafond de budget des niveaux (sans doublon), notées avec la même formule sur le repas total,
  * moins PENALITE_ACCOMPAGNEMENT (C6). Un seul tirage aléatoire par recette, partagé par ses variantes.
+ * Avec `ctx.prioriteProteines` (§6.6) : + POIDS_PROTEINES × part de l'objectif protéines du créneau (objectif du jour ×
+ * `cible` ÷ `cibleJour`) atteinte par le repas, bornée à 1.
  */
 function candidats(
-  ctx: ContextePlan, date: string, c: Creneau, cible: number, interdits: ReadonlySet<string>, bonus?: (r: Recette) => number,
+  ctx: ContextePlan, date: string, c: Creneau, cible: number, cibleJour: number, interdits: ReadonlySet<string>,
+  bonus?: (r: Recette) => number,
 ): Candidat[] {
   const budget = ctx.profil.budgets[c];
+  const proteinesCreneau = ctx.prioriteProteines && cibleJour > 0 ? (proteinesMinJour(ctx) * cible) / cibleJour : 0;
   const out: Candidat[] = [];
   for (const r of ctx.recettes) {
     if (!estAutorisee(r, c, date, ctx.preferences, ctx.ingredients, ctx.gout).ok) continue;
@@ -110,6 +177,7 @@ function candidats(
         + (objectifsAtteints(c, n, repas.legumesG) ? 1 : 0)
         + marge
         - (4 * Math.abs(n.kcal - cible)) / cible
+        + (proteinesCreneau > 0 ? POIDS_PROTEINES * borne01(n.proteines / proteinesCreneau) : 0)
         + prime
         + 0.5 * alea;
       return repas.accompagnement ? s - PENALITE_ACCOMPAGNEMENT : s;
@@ -150,17 +218,19 @@ function repeteVeilleOuLendemain(p: Planif, r: Recette): boolean {
 
 /**
  * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais la même recette deux fois le même jour,
- * cuisson ou reste actif (R7), jamais un plat de la veille ou du lendemain (plancher de variété), jamais
- * l'accompagnement d'un autre repas actif du jour (§4.12) — ces trois règles valent même variété relâchée — et, si
- * la variété est active, aucun repas nouvellement cuisiné du jour ne viole la variété (historique, imposés, choix du
- * jour et `futurs` comptent), ni vers l'avant : pas la même protéine principale que le repas principal suivant
- * déjà fixé.
+ * cuisson ou reste actif (R7), jamais un plat de la veille ou du lendemain (plancher de variété), jamais un plat
+ * plaisir à côté d'un autre plaisir actif du jour (imposés, choix), de la veille ou du lendemain, ni au-delà de
+ * PLAISIR_MAX_7_JOURS (§6.8), jamais l'accompagnement d'un autre repas actif du jour (§4.12) — ces quatre règles
+ * valent même variété relâchée — et, si la variété est active, aucun repas nouvellement cuisiné du jour ne viole la
+ * variété (historique, imposés, choix du jour et `futurs` comptent), ni vers l'avant : pas la même protéine
+ * principale que le repas principal suivant déjà fixé.
  */
 function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
   const autres = p.ordre.flatMap((k) => (k === c ? [] : choix[k] ?? []));
   const jour = [...p.e.imposes, ...autres.map((a) => a.repas)];
   if (jour.some((m) => m.recetteId === x.recette.id && actif(m))) return false;
   if (repeteVeilleOuLendemain(p, x.recette)) return false;
+  if (estPlaisir(x.recette) && (p.plaisirFerme || jour.some((m) => repasPlaisir(p.recettes, m)))) return false;
   const accompagnement = x.repas.accompagnement?.id;
   if (accompagnement !== undefined && accompagnementsDe(jour).has(accompagnement)) return false;
   if (!niv.variete) return true;
@@ -222,7 +292,7 @@ function ajusterJour(p: Planif, choix: Choix, niv: Niveau): boolean {
 
 /** Objectifs de satiété du jour (§5.4) : au plus 2 remplacements du repas le moins contributif. */
 function completerSatiete(p: Planif, choix: Choix, niv: Niveau): void {
-  const objectifs = (ch: Choix) => objectifsJour(repasDuJour(p, ch).filter(actif), p.ctx.profil.poidsKg);
+  const objectifs = (ch: Choix) => objectifsJour(repasDuJour(p, ch).filter(actif), proteinesMinJour(p.ctx));
   const tolerance = niv.toleranceJour * p.cibles.cibleJourKcal;
   for (let i = 0; i < PASSES_SATIETE; i++) {
     const avant = objectifs(choix);
@@ -286,10 +356,15 @@ export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
 
   const interdits = accompagnementsDe(e.imposes);
   const recettes = new Map(ctx.recettes.map((r) => [r.id, r]));
+  const ferme = plaisirFerme(e, recettes);
+  // BONUS_PLAISIR quand les 6 jours précédents ne comptent aucun plat plaisir actif (§6.8).
+  const primePlaisir = plaisirsRecents(e, recettes) === 0 ? BONUS_PLAISIR : 0;
+  const bonus = (r: Recette): number => (e.bonus?.(r) ?? 0) + (estPlaisir(r) ? primePlaisir : 0);
   const planif = (cibles: CiblesJour): Planif => {
     const ordre = ordreDe(cibles);
-    const listes = new Map(ordre.map((c) => [c, candidats(ctx, e.date, c, cibles.cibles[c] ?? 0, interdits, e.bonus)] as const));
-    return { ctx, e, cibles, ordre, recettes, listes };
+    const liste = (c: Creneau): Candidat[] => candidats(ctx, e.date, c, cibles.cibles[c] ?? 0, cibles.cibleJourKcal, interdits, bonus);
+    const listes = new Map(ordre.map((c) => [c, liste(c)] as const));
+    return { ctx, e, cibles, ordre, recettes, listes, plaisirFerme: ferme };
   };
   const sansCandidat = (q: Planif): Creneau[] => q.ordre
     .filter((c) => !(q.listes.get(c) ?? []).some((x) => valide(q, {}, c, x, DERNIER_NIVEAU)));

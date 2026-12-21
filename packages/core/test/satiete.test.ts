@@ -41,10 +41,16 @@ describe('satiété', () => {
     expect(objectifsAtteints('petit_dejeuner', { ...ZERO, proteines: 15, fibres: 5 }, 0)).toBe(true);
     expect(objectifsAtteints('petit_dejeuner', { ...ZERO, proteines: 20, fibres: 2 }, 0)).toBe(false);
   });
-  it('objectifs du jour (80 kg : 96 g de protéines, 30 g de fibres)', () => {
+  it('objectifs du jour (96 g de protéines, soit 1,2 g × 80 kg ; 30 g de fibres)', () => {
     const ok = [repas({ ...ZERO, proteines: 50, fibres: 15 }), repas({ ...ZERO, proteines: 46, fibres: 15 })];
-    expect(objectifsJour(ok, 80)).toEqual({ proteines: true, fibres: true });
+    expect(objectifsJour(ok, 96)).toEqual({ proteines: true, fibres: true });
     const ko = [repas({ ...ZERO, proteines: 50, fibres: 15 }), repas({ ...ZERO, proteines: 45.9, fibres: 14.9 })];
-    expect(objectifsJour(ko, 80)).toEqual({ proteines: false, fibres: false });
+    expect(objectifsJour(ko, 96)).toEqual({ proteines: false, fibres: false });
+  });
+  it('objectifs du jour : le seuil de protéines est donné en grammes (100 g : vrai à 100 g, faux à 99 g)', () => {
+    const cent = [repas({ ...ZERO, proteines: 60, fibres: 15 }), repas({ ...ZERO, proteines: 40, fibres: 15 })];
+    expect(objectifsJour(cent, 100)).toEqual({ proteines: true, fibres: true });
+    const court = [repas({ ...ZERO, proteines: 60, fibres: 15 }), repas({ ...ZERO, proteines: 39, fibres: 15 })];
+    expect(objectifsJour(court, 100)).toEqual({ proteines: false, fibres: true });
   });
 });
