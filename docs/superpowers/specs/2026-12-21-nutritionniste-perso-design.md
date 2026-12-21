@@ -1,7 +1,7 @@
 # Nutritionniste perso — conception
 
-Date : 21/12/2026. Statut : à approuver. Approche et grandes lignes approuvées par l'utilisateur le 21/12 (« Oui c'est
-parfait lance tout »), puis complétées par sa demande de plats plaisir.
+Date : 21/12/2026. Statut : **approuvée** le 21/12 (« Oui je valide »), choix du constructeur compris. Approche et
+grandes lignes approuvées le 21/12 (« Oui c'est parfait lance tout »), puis complétées par sa demande de plats plaisir.
 
 ## 1. Intention et pourquoi
 
