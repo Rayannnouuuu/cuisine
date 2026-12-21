@@ -25,8 +25,8 @@ export const ESSAIS_SEMAINE = 3;
 export const SEUIL_SEMAINE = 0.05;
 /**
  * Hausse des budgets des repas quand des repas manquent alors que la liste tient le budget (budget trop bas).
- * × 1,5 plutôt que × 2 : sur le profil réel (09/12), × 2 rendait un budget de 50 € plus cher (≈ 74 €) qu'un budget de
- * 60 € (≈ 67 €) ; × 1,5 donne ≈ 65 € sans repas manquant, × 1,3 laissait encore des repas manquants.
+ * × 1,5 plutôt que × 2 : en simulation, × 2 pouvait rendre un petit budget plus cher qu'un budget plus élevé ; × 1,3
+ * laissait encore des repas manquants.
  */
 const HAUSSE_SEMAINE = 1.5;
 

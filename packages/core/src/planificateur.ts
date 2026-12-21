@@ -76,7 +76,7 @@ export function estPlaisir(r: Recette): boolean {
  * plaisir actif tombe entre D − 5 et D + 5 dans ce que voit le planificateur (historique, `lendemain`, `futurs`), le
  * jour D lui-même relevant de la règle « jamais deux le même jour ». Au plus 5 par 28 jours ; avec 3 sur 7 jours
  * glissants, les plats plaisir revenaient dès que la règle le permettait sous des budgets serrés (2,5 par semaine à
- * 60 € sur A-perte, ≈ 3 par semaine sur le profil réel à 65 €, liste au-dessus du budget 23 semaines sur 24).
+ * 60 € sur A-perte).
  */
 export const PLAISIR_ECART_JOURS = 6;
 /**
