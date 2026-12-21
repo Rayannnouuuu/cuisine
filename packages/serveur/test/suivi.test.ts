@@ -1,4 +1,4 @@
-import { ajouterJours, besoinCalorique, cibleDepart, creerRng, decisionCible, serieTendance } from '@cuisine/core';
+import { ajouterJours, besoinCalorique, cibleDepart, creerRng, decisionCible, plancherKcal, serieTendance } from '@cuisine/core';
 import type { AjustementCible, Pesee, Profil } from '@cuisine/core';
 import { describe, expect, it } from 'vitest';
 import { PROFIL_A } from '../../../scripts/profils.ts';
@@ -101,23 +101,29 @@ describe('écarts', () => {
 describe('fixerObjectif', () => {
   const sansObjectif = (): EtatUtilisateur => planifie(etatVide());
 
-  it('création : objectif perte, départ = pesée récente, cible de départ, ajustement depart, jours non approvisionnés replanifiés', () => {
+  /** Ce que montre la feuille d'objectif avant l'enregistrement. */
+  const feuille = (e: EtatUtilisateur, rythme: number, aujourdhui = L) => {
+    const { progres } = vueSuivi(e, aujourdhui);
+    return { poidsKg: Math.round(progres.poidsActuelKg * 10) / 10, option: progres.optionsRythme.find((o) => o.rythme === rythme)! };
+  };
+
+  it('création : objectif perte, départ = poids de la feuille (tendance), cible de son option, ajustement depart, replanification', () => {
     const etat: EtatUtilisateur = {
       ...sansObjectif(),
       pesees: [{ date: ajouterJours(L, -10), poidsKg: 83 }, { date: ajouterJours(L, -3), poidsKg: 82.4 }],
     };
+    const { poidsKg, option } = feuille(etat, 0.5);
+    expect(poidsKg).toBe(82.7); // tendance 82,69, pas la dernière pesée (82,4)
     const r = fixerObjectif(etat, ref, L, { poidsViseKg: 75, rythmeKgSemaine: 0.5 }, creerRng(3), () => creerRng(3));
-    const kcal = cibleDepart({ ...PROFIL_A, poidsKg: 82.4 }, 0.5).kcal;
+    const kcal = option.kcal;
     expect(r.etat.profil).toEqual({
-      ...PROFIL_A, objectif: 'perte', cibleManuelleKcal: kcal,
-      objectifPoids: { poidsViseKg: 75, rythmeKgSemaine: 0.5, poidsDepartKg: 82.4, dateDepart: L },
+      ...PROFIL_A, poidsKg, objectif: 'perte', cibleManuelleKcal: kcal,
+      objectifPoids: { poidsViseKg: 75, rythmeKgSemaine: 0.5, poidsDepartKg: poidsKg, dateDepart: L },
     });
+    expect(besoinCalorique(r.etat.profil)).toMatchObject({ cible: kcal, source: 'manuel' });
     expect(r.etat.ajustementsCible).toEqual([{
       date: L, ancienneKcal: besoinCalorique(PROFIL_A).cible, nouvelleKcal: kcal, raison: 'depart', penteKgSemaine: null, rythmeKgSemaine: 0.5,
     }]);
-    // même calcul que progres.optionsRythme quand le poids actuel est la pesée de départ
-    const options = vueSuivi({ ...r.etat, pesees: [{ date: L, poidsKg: 82.4 }] }, L).progres.optionsRythme;
-    expect(options.find((o) => o.rythme === 0.5)?.kcal).toBe(kcal);
     for (const j of r.etat.jours) {
       if (j.approvisionne) expect(recettes(r.etat, j.date)).toEqual(recettes(etat, j.date));
       else expect(j.plan.cibles.cibleJourKcal, j.date).toBe(kcal);
@@ -125,11 +131,45 @@ describe('fixerObjectif', () => {
     expect(r.etat.jours.filter((j) => !j.approvisionne).some((j) => j.plan !== etat.jours.find((x) => x.date === j.date)!.plan)).toBe(true);
   });
 
-  it('création sans pesée des 7 derniers jours : départ = poids du profil', () => {
-    const etat: EtatUtilisateur = { ...etatVide(), pesees: [{ date: ajouterJours(L, -7), poidsKg: 83 }] };
-    const r = fixerObjectif(etat, ref, L, { poidsViseKg: 75, rythmeKgSemaine: 0.25 }, creerRng(3));
+  it('création sans pesée : départ = poids du profil', () => {
+    const r = fixerObjectif(etatVide(), ref, L, { poidsViseKg: 75, rythmeKgSemaine: 0.25 }, creerRng(3));
     expect(r.etat.profil.objectifPoids).toEqual({ poidsViseKg: 75, rythmeKgSemaine: 0.25, poidsDepartKg: 80, dateDepart: L });
     expect(r.etat.profil.cibleManuelleKcal).toBe(cibleDepart(PROFIL_A, 0.25).kcal);
+    expect(r.etat.profil.poidsKg).toBe(80);
+  });
+
+  it('pesées 76 → 75,6 → 74,8 : la feuille propose 0,75 (tendance 75,46) et le serveur l\'accepte, à la même cible', () => {
+    const etat: EtatUtilisateur = {
+      ...etatVide(), pesees: [76, 75.6, 74.8].map((poidsKg, i) => ({ date: ajouterJours(L, 7 * i - 14), poidsKg })),
+    };
+    const { poidsKg, option } = feuille(etat, 0.75);
+    expect(option).toMatchObject({ autorise: true, kcal: 1860 });
+    expect(0.75).toBeGreaterThan(0.01 * 74.8); // refusé à la dernière pesée
+    const r = fixerObjectif(etat, ref, L, { poidsViseKg: 70, rythmeKgSemaine: 0.75 }, creerRng(3));
+    expect(r.etat.profil.cibleManuelleKcal).toBe(option.kcal);
+    expect(r.etat.profil.poidsKg).toBe(poidsKg);
+    expect(r.etat.profil.objectifPoids?.poidsDepartKg).toBe(75.5);
+    for (const rythme of [0.25, 0.5] as const) {
+      const autre = fixerObjectif(etat, ref, L, { poidsViseKg: 70, rythmeKgSemaine: rythme }, creerRng(3));
+      expect(autre.etat.profil.cibleManuelleKcal, String(rythme)).toBe(feuille(etat, rythme).option.kcal);
+    }
+  });
+
+  it('cible limitée par le MB, dernière pesée sous le poids du profil : besoinCalorique garde la cible manuelle', () => {
+    const profil: Profil = { ...PROFIL_A, sexe: 'femme', age: 40, tailleCm: 160, poidsKg: 60, activite: 'sedentaire' };
+    const etat: EtatUtilisateur = { ...etatVide(profil), pesees: [{ date: L, poidsKg: 59 }] };
+    expect(feuille(etat, 0.5).option.limiteeParMb).toBe(true);
+    const cree = fixerObjectif(etat, ref, L, { poidsViseKg: 55, rythmeKgSemaine: 0.5 }, creerRng(3)).etat;
+    expect(cree.profil.poidsKg).toBe(59);
+    expect(besoinCalorique(cree.profil)).toMatchObject({ cible: cree.profil.cibleManuelleKcal, source: 'manuel' });
+    expect(cree.ajustementsCible.at(-1)?.nouvelleKcal).toBe(cree.profil.cibleManuelleKcal);
+    // changement de rythme une semaine plus tard, après deux pesées plus basses
+    const plusTard = ajouterJours(L, 7);
+    const pesees = [...cree.pesees, { date: ajouterJours(L, 3), poidsKg: 58.4 }, { date: plusTard, poidsKg: 58.1 }];
+    const r = fixerObjectif({ ...cree, pesees }, ref, plusTard, { poidsViseKg: 55, rythmeKgSemaine: 0.25 }, creerRng(4));
+    expect(r.etat.profil.poidsKg).toBe(feuille({ ...cree, pesees }, 0.25, plusTard).poidsKg);
+    expect(r.etat.profil.cibleManuelleKcal).toBe(feuille({ ...cree, pesees }, 0.25, plusTard).option.kcal);
+    expect(besoinCalorique(r.etat.profil)).toMatchObject({ cible: r.etat.profil.cibleManuelleKcal, source: 'manuel' });
   });
 
   it('visé ≥ départ, rythme inconnu ou non autorisé (> 1 % du poids) → requete_invalide, rien n\'est changé', () => {
@@ -154,13 +194,16 @@ describe('fixerObjectif', () => {
     expect(r.etat.jours).toBe(cree.jours);
   });
 
-  it('modification du rythme : départ gardé, cible recalculée, ajustement depart', () => {
+  it('modification du rythme : départ gardé, cible de l\'option de la feuille, poids du profil à jour, ajustement depart', () => {
     const cree = fixerObjectif(sansObjectif(), ref, L, { poidsViseKg: 75, rythmeKgSemaine: 0.5 }, creerRng(3)).etat;
     const lendemain = ajouterJours(L, 1);
-    const r = fixerObjectif({ ...cree, pesees: [{ date: lendemain, poidsKg: 79 }] }, ref, lendemain, { poidsViseKg: 75, rythmeKgSemaine: 0.25 }, creerRng(4));
-    const kcal = cibleDepart({ ...PROFIL_A, poidsKg: 79 }, 0.25).kcal;
+    const pesees = [{ date: ajouterJours(L, -6), poidsKg: 80.6 }, { date: lendemain, poidsKg: 79 }];
+    const { poidsKg, option } = feuille({ ...cree, pesees }, 0.25, lendemain);
+    const r = fixerObjectif({ ...cree, pesees }, ref, lendemain, { poidsViseKg: 75, rythmeKgSemaine: 0.25 }, creerRng(4));
+    const kcal = option.kcal;
     expect(r.etat.profil.objectifPoids).toEqual({ poidsViseKg: 75, rythmeKgSemaine: 0.25, poidsDepartKg: 80, dateDepart: L });
     expect(r.etat.profil.cibleManuelleKcal).toBe(kcal);
+    expect(r.etat.profil.poidsKg).toBe(poidsKg);
     expect(r.etat.ajustementsCible.at(-1)).toEqual({
       date: lendemain, ancienneKcal: cree.profil.cibleManuelleKcal, nouvelleKcal: kcal, raison: 'depart', penteKgSemaine: null, rythmeKgSemaine: 0.25,
     });
@@ -233,6 +276,23 @@ describe('controlerCible', () => {
     expect(r.etat.profil).toEqual({ ...PROFIL_PERTE, poidsKg: tendance(DANS_LE_RYTHME) });
     expect(r.etat.jours).toBe(etat.jours);
     expect(controlerCible(r.etat, ref, L, creerRng(7)).etat).toBe(r.etat);
+  });
+
+  it('décision rapide sous le plancher au poids de tendance : cible relevée au plancher, toujours retenue par besoinCalorique', () => {
+    // profil enregistré à 70 kg, cible au plancher de 70 kg ; les pesées (≈ 89 kg) baissent vite : rapide, + 100 kcal
+    const profil: Profil = {
+      ...PROFIL_PERTE, poidsKg: 70, cibleManuelleKcal: 1680,
+      objectifPoids: { ...PROFIL_PERTE.objectifPoids!, poidsViseKg: 80, poidsDepartKg: 92 },
+    };
+    const p = pesees([92, 91, 90, 89, 88]);
+    const d = decisionCible({ aujourdhui: L, profil, pesees: p, ajustements: [DEPART] })!;
+    expect(d.ajustement).toMatchObject({ raison: 'rapide', ancienneKcal: 1680, nouvelleKcal: 1780 });
+    const plancher = plancherKcal({ ...profil, poidsKg: tendance(p) });
+    expect(plancher).toBeGreaterThan(1780);
+    const r = controlerCible({ ...etatVide(profil), pesees: p, ajustementsCible: [DEPART] }, ref, L, creerRng(6));
+    expect(r.etat.profil).toMatchObject({ poidsKg: tendance(p), cibleManuelleKcal: plancher });
+    expect(r.etat.ajustementsCible.at(-1)).toEqual({ ...d.ajustement, nouvelleKcal: plancher });
+    expect(besoinCalorique(r.etat.profil)).toMatchObject({ cible: plancher, source: 'manuel' });
   });
 
   it('objectif en pause (maintien) : rien', () => {

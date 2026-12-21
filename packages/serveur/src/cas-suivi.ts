@@ -1,6 +1,6 @@
 import {
-  ajouterJours, besoinCalorique, decisionCible, jourSemaine, objectifProteines, optionsRythme, plancherKcal, RYTHMES,
-  suiviActif, vueProgres,
+  ajouterJours, besoinCalorique, decisionCible, jourSemaine, objectifProteines, plancherKcal, RYTHMES, suiviActif,
+  vueProgres,
 } from '@cuisine/core';
 import type {
   AjustementCible, Ecart, Fringale, MomentFringale, ObjectifPoids, Profil, RaisonAjustement, RythmePerte, TailleEcart,
@@ -60,12 +60,6 @@ function poidsValide(kg: number, champ: string): number {
   return p;
 }
 
-/** Poids du moment : la pesée la plus récente des 7 derniers jours, sinon le poids du profil (§6.1). */
-function poidsDuMoment(etat: EtatUtilisateur, aujourdhui: string): number {
-  const debut = ajouterJours(aujourdhui, 1 - JOURS_PESEE);
-  return etat.pesees.filter((p) => p.date >= debut && p.date <= aujourdhui).sort(parDate).at(-1)?.poidsKg ?? etat.profil.poidsKg;
-}
-
 /** Pesée du jour `date` (§6.2) : la dernière remplace ; `null` la supprime. Le profil ne change pas. */
 export function enregistrerPesee(etat: EtatUtilisateur, aujourdhui: string, date: string, poidsKg: number | null): Resultat {
   controlerDate(date, aujourdhui, JOURS_PESEE);
@@ -107,11 +101,12 @@ export function annulerEcart(etat: EtatUtilisateur, aujourdhui: string, id: stri
 }
 
 /**
- * Objectif de poids (§6.1). Création (aucun objectif actif) : objectif de profil `perte`, départ = poids du moment
- * (pesée des 7 derniers jours, sinon profil) à aujourd'hui, cible manuelle = cible de départ du rythme (comme
- * `progres.optionsRythme`), ajustement `depart`, replanification. Objectif actif : le seul poids visé ne change ni le
- * départ ni la cible ; un autre rythme recalcule la cible au poids du moment (ajustement `depart`, départ gardé).
- * Poids visé ≥ départ, rythme inconnu ou au-delà de 1 % du poids par semaine : `requete_invalide`.
+ * Objectif de poids (§6.1), au poids et aux options que montre la feuille d'objectif (`progres.poidsActuelKg` : tendance
+ * des pesées, sinon profil ; `progres.optionsRythme`). Création (aucun objectif actif) : objectif de profil `perte`,
+ * départ = ce poids arrondi à 0,1 à aujourd'hui, cible manuelle = cible de l'option du rythme, ajustement `depart`,
+ * replanification. Objectif actif : le seul poids visé ne change ni le départ ni la cible ; un autre rythme reprend la
+ * cible de son option (ajustement `depart`, départ gardé). Création et changement de rythme mettent le poids du profil
+ * à ce poids arrondi. Poids visé ≥ départ, rythme inconnu ou non `autorise` (> 1 % du poids) : `requete_invalide`.
  */
 export function fixerObjectif(
   etat: EtatUtilisateur, ref: Reference, aujourdhui: string, o: { poidsViseKg: number; rythmeKgSemaine: RythmePerte },
@@ -124,24 +119,28 @@ export function fixerObjectif(
     throw new ErreurMetier('requete_invalide', [`rythmeKgSemaine : ${RYTHMES.join(', ')} kg par semaine`]);
   }
   const actif = suiviActif(profil) ? profil.objectifPoids : undefined;
-  const poidsMoment = poidsDuMoment(etat, aujourdhui);
-  const poidsDepartKg = actif?.poidsDepartKg ?? poidsMoment;
+  const { progres } = vueSuivi(etat, aujourdhui);
+  const poidsKg = arrondi1(progres.poidsActuelKg);
+  const poidsDepartKg = actif?.poidsDepartKg ?? poidsKg;
   if (poidsViseKg >= poidsDepartKg) {
     throw new ErreurMetier('requete_invalide', [`poidsViseKg : sous le poids de départ (${poidsDepartKg} kg)`]);
   }
   if (actif && actif.rythmeKgSemaine === rythmeKgSemaine) {
     return sansReplanifier(actif.poidsViseKg === poidsViseKg ? etat : { ...etat, profil: { ...profil, objectifPoids: { ...actif, poidsViseKg } } });
   }
-  const option = optionsRythme({ ...profil, poidsKg: poidsMoment }).find((x) => x.rythme === rythmeKgSemaine);
+  const option = progres.optionsRythme.find((x) => x.rythme === rythmeKgSemaine);
   if (!option?.autorise) {
-    throw new ErreurMetier('requete_invalide', [`rythmeKgSemaine : au plus 1 % du poids (${poidsMoment} kg) par semaine`]);
+    throw new ErreurMetier('requete_invalide', [`rythmeKgSemaine : au plus 1 % du poids (${poidsKg} kg) par semaine`]);
   }
   const objectifPoids: ObjectifPoids = actif
     ? { ...actif, poidsViseKg, rythmeKgSemaine }
     : { poidsViseKg, rythmeKgSemaine, poidsDepartKg, dateDepart: aujourdhui };
-  const neuf: Profil = { ...profil, objectif: 'perte', objectifPoids, cibleManuelleKcal: option.kcal };
+  const avecPoids: Profil = { ...profil, poidsKg, objectif: 'perte', objectifPoids };
+  // Jamais sous le plancher au poids enregistré (arrondi) : besoinCalorique garde toujours la cible manuelle.
+  const kcal = Math.max(option.kcal, plancherKcal(avecPoids));
+  const neuf: Profil = { ...avecPoids, cibleManuelleKcal: kcal };
   const ajustement: AjustementCible = {
-    date: aujourdhui, ancienneKcal: besoinCalorique(profil).cible, nouvelleKcal: option.kcal, raison: 'depart',
+    date: aujourdhui, ancienneKcal: besoinCalorique(profil).cible, nouvelleKcal: kcal, raison: 'depart',
     penteKgSemaine: null, rythmeKgSemaine,
   };
   const suite: EtatUtilisateur = { ...etat, profil: neuf, ajustementsCible: [...etat.ajustementsCible, ajustement] };
