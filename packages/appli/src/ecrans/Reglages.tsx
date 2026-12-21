@@ -1,8 +1,11 @@
+import type { VueProgres } from '@cuisine/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { appelerCuisine, ErreurApi } from '../api.ts';
 import type { ReponsePlan } from '../api.ts';
 import { useEnLigne } from '../composants/BandeauHorsLigne.tsx';
 import { EnTete } from '../composants/EnTete.tsx';
+import { FeuilleObjectif } from '../composants/FeuilleObjectif.tsx';
+import { arriveeTexte, poidsTexte } from '../affichage.ts';
 import {
   SectionBudgets, SectionGouts, SectionHeures, SectionMateriel, SectionProfil, SectionRepartition, SectionRestes,
   SectionRythme, SectionTemps, SectionVariete,
@@ -33,7 +36,8 @@ async function lireReglages(): Promise<SaisieReglages | null> {
  * Réglages : les formulaires du premier lancement, préremplis depuis la table `profil`. « Enregistrer » envoie l'action
  * `reglages` (le serveur recalcule selon ce qui a changé) et `surPlan` reçoit le plan à jour. Plus la déconnexion.
  */
-export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
+export function Reglages({ surPlan, progres }: { surPlan: (r: ReponsePlan) => void; progres?: VueProgres }) {
+  const [objectifOuvert, setObjectifOuvert] = useState(false);
   const [chargement, setChargement] = useState<Chargement>({ etat: 'chargement' });
   const [f, setF] = useState<Formulaire>(() => versFormulaire(SAISIE_DEFAUT));
   const [erreurs, setErreurs] = useState<Erreurs>({});
@@ -137,9 +141,30 @@ export function Reglages({ surPlan }: { surPlan: (r: ReponsePlan) => void }) {
   if (aPropos) return <APropos surRetour={fermerAPropos} />;
 
   const proprietes = { f, maj, erreurs };
+  const o = progres?.objectif ?? null;
   return (
     <main className="ecran">
       <EnTete titre="Réglages" />
+
+      {/* Objectif de poids : hors du formulaire, il s'enregistre par sa propre feuille (jamais par « Enregistrer »). */}
+      {progres && (
+        <section className="module formulaire" aria-labelledby="reglages-objectif">
+          <h2 className="module__titre" id="reglages-objectif">Objectif</h2>
+          {o ? (
+            <>
+              <p>Poids visé : {poidsTexte(o.poidsViseKg)} · rythme : {o.rythmeKgSemaine.toLocaleString('fr-FR')} kg par semaine</p>
+              <p className="secondaire">Départ : {poidsTexte(o.poidsDepartKg)}, le {o.dateDepart.split('-').reverse().join('/')}</p>
+              {o.arriveeEstimee && <p className="secondaire">Arrivée estimée {arriveeTexte(o.arriveeEstimee)}</p>}
+            </>
+          ) : <p className="secondaire">Aucun objectif de poids pour le moment.</p>}
+          <button type="button" className="pilule pilule--fond pilule--large" onClick={() => setObjectifOuvert(true)}>
+            {o ? 'Modifier' : 'Fixer un objectif'}
+          </button>
+        </section>
+      )}
+      {progres && objectifOuvert && (
+        <FeuilleObjectif progres={progres} surPlan={surPlan} surFermer={() => setObjectifOuvert(false)} />
+      )}
 
       {chargement.etat === 'chargement' && <p className="attente" role="status">Chargement de tes réglages…</p>}
       {chargement.etat === 'erreur' && (

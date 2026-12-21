@@ -2,18 +2,23 @@ import { CRENEAUX, jourSemaine } from '@cuisine/core';
 import type { Creneau, RepasPlanifie } from '@cuisine/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { NB, avertissement, dateLongue, euros, kcal, majuscule, nombre, prochainRepas, quantite, totauxDuJour } from '../affichage.ts';
+import { NB, avertissement, dateLongue, euros, kcal, kcalEcarts, majuscule, nombre, prochainRepas, quantite, totauxDuJour } from '../affichage.ts';
 import { appelerCuisine, ErreurApi } from '../api.ts';
 import type { ActionCuisine, ReponsePlan } from '../api.ts';
 import { useEnLigne } from '../composants/BandeauHorsLigne.tsx';
 import { EnTete } from '../composants/EnTete.tsx';
+import { QuestionFringale } from '../composants/QuestionFringale.tsx';
 import { Feuille, FeuilleActions } from '../composants/FeuilleActions.tsx';
+import { FeuilleEcart } from '../composants/FeuilleEcart.tsx';
 import { ModuleRepas } from '../composants/ModuleRepas.tsx';
 import type { TailleModule } from '../composants/ModuleRepas.tsx';
-import { HEURES_REPAS, dateLocale, repasPasse } from '../horloge.ts';
+import { HEURES_REPAS, dateLocale, minutes, repasPasse } from '../horloge.ts';
 import { chargerReference } from '../reference.ts';
 import type { ReferenceChargee } from '../reference.ts';
-import type { JourStocke } from '../types.ts';
+import type { JourStocke, SuiviJour } from '../types.ts';
+import { ajouterJours, KCAL_ECART } from '@cuisine/core';
+import type { MomentFringale } from '@cuisine/core';
+import '../styles/suivi-jour.css';
 
 const FORMAT_COURT = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
 const dateCourte = (iso: string): string => FORMAT_COURT.format(new Date(`${iso}T00:00:00Z`));
@@ -38,7 +43,7 @@ function texteErreur(e: unknown): string | undefined {
 interface Messages { erreur?: string; info?: string; avertissements: string[]; achats: string[] }
 const AUCUN: Messages = { avertissements: [], achats: [] };
 
-type Ouverte = { type: 'repas'; date: string; creneau: Creneau } | { type: 'regenerer'; date: string };
+type Ouverte = { type: 'repas'; date: string; creneau: Creneau } | { type: 'regenerer'; date: string } | { type: 'ecart' };
 
 /** Rang d'un reste parmi les restes de sa préparation encore dans le plan : « 1/2 », « 2/2 ». */
 function rangReste(jours: JourStocke[], r: RepasPlanifie): { k: number; n: number } | undefined {
@@ -52,8 +57,10 @@ function rangReste(jours: JourStocke[], r: RepasPlanifie): { k: number; n: numbe
 
 const humaniser = (id: string): string => majuscule(id.replaceAll('_', ' '));
 
-function Resume({ jour, repartition }: { jour: JourStocke; repartition?: Readonly<Record<Creneau, number>> }) {
+function Resume({ jour, repartition, suivi }: { jour: JourStocke; repartition?: Readonly<Record<Creneau, number>>; suivi?: SuiviJour }) {
   const t = totauxDuJour(jour, repartition);
+  // Les écarts « J'ai craqué » du jour comptent dans le total d'aujourd'hui.
+  if (suivi && jour.date === suivi.aujourdhui) t.kcal += kcalEcarts(suivi.ecarts);
   const cible = jour.plan.cibles.cibleJourKcal;
   const ecart = Math.round(t.kcal - cible);
   const notable = !t.incomplet && cible > 0 && Math.abs(ecart) / cible > 0.05;
@@ -61,7 +68,14 @@ function Resume({ jour, repartition }: { jour: JourStocke; repartition?: Readonl
     <section className="resume" aria-label="Résumé de la journée">
       <div className="resume__case"><span className="resume__valeur">{`≈${NB}${nombre(t.kcal)}`}</span><span className="resume__unite">kcal</span></div>
       <div className="resume__case"><span className="resume__valeur">{euros(t.cout)}</span><span className="resume__unite">budget</span></div>
-      <div className="resume__case"><span className="resume__valeur">{`${nombre(t.proteines)}${NB}g`}</span><span className="resume__unite">protéines</span></div>
+      {suivi && jour.date === suivi.aujourdhui ? (
+        <div className="resume__case" aria-label={`Protéines ≈${NB}${nombre(t.proteines)} / ${nombre(suivi.objectifProteinesG)}${NB}g`}>
+          <span className="resume__valeur">{`≈${NB}${nombre(t.proteines)} / ${nombre(suivi.objectifProteinesG)}${NB}g`}</span>
+          <span className="resume__unite">protéines</span>
+        </div>
+      ) : (
+        <div className="resume__case"><span className="resume__valeur">{`${nombre(t.proteines)}${NB}g`}</span><span className="resume__unite">protéines</span></div>
+      )}
       <div className="resume__case"><span className="resume__valeur">{`${nombre(t.fibres)}${NB}g`}</span><span className="resume__unite">fibres</span></div>
       {t.incomplet && <p className="resume__ecart">kcal non précisées pour un repas mangé ailleurs : pas d'écart calculé</p>}
       {notable && (
@@ -85,6 +99,44 @@ function Retours({ messages, nomIngredient }: { messages: Messages; nomIngredien
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Gestes du jour : la question de fringale (celle d'aujourd'hui à partir de l'heure du dîner, sinon celle d'hier si elle
+ * n'a pas de réponse), « J'ai craqué » et les écarts du jour, que « Annuler » retire.
+ */
+function SuiviDuJour({ suivi, aujourdhui, maintenant, heureDiner, inactif, surFringale, surCraque, surAnnuler }: {
+  suivi: SuiviJour; aujourdhui: string; maintenant: Date; heureDiner: string; inactif: boolean;
+  surFringale: (date: string, moments: MomentFringale[]) => void; surCraque: () => void; surAnnuler: (id: string) => void;
+}) {
+  const hier = ajouterJours(aujourdhui, -1);
+  const apresDiner = maintenant.getHours() * 60 + maintenant.getMinutes() >= minutes(heureDiner);
+  const duJour = suivi.fringales.find((f) => f.date === aujourdhui);
+  const dHier = suivi.fringales.find((f) => f.date === hier);
+  const question = apresDiner || duJour ? { date: aujourdhui, quand: "aujourd'hui" as const, reponse: duJour }
+    : dHier ? undefined : { date: hier, quand: 'hier' as const, reponse: undefined };
+  return (
+    <>
+      {question && (
+        <QuestionFringale
+          key={question.date} quand={question.quand} reponse={question.reponse} inactif={inactif}
+          surReponse={(moments) => surFringale(question.date, moments)}
+        />
+      )}
+      {suivi.ecarts.length > 0 && (
+        <ul className="suivi__ecarts" aria-label="Écarts du jour">
+          {suivi.ecarts.map((e) => (
+            <li key={e.id} className="suivi__ecart">
+              <span>Écart {e.taille} · {kcal(KCAL_ECART[e.taille])}</span>
+              <button type="button" className="pilule pilule--fond" disabled={inactif} aria-label={`Annuler l'écart ${e.taille}`}
+                onClick={() => surAnnuler(e.id)}>Annuler</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="pilule pilule--fond pilule--large" disabled={inactif} onClick={surCraque}>J'ai craqué</button>
+    </>
   );
 }
 
@@ -236,6 +288,13 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
         surFermer={fermer}
       />
     );
+  } else if (ouverte?.type === 'ecart') {
+    feuille = (
+      <FeuilleEcart
+        inactif={occupe} enLigne={enLigne} surFermer={fermer}
+        surChoix={(taille) => void agir({ action: 'ecart', taille }, { info: 'Pas de souci : on reprend au prochain repas, rien à compenser.' })}
+      />
+    );
   } else if (ouverte?.type === 'regenerer') {
     const date = ouverte.date;
     feuille = (
@@ -276,7 +335,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
       {referenceEchec && !reference && <p className="message message--info" role="status">{REFERENCE_INDISPONIBLE}</p>}
       {jour ? (
         <>
-          <Resume jour={jour} repartition={repartition} />
+          <Resume jour={jour} repartition={repartition} suivi={plan.suivi} />
           <section className="grille-repas" aria-label="Repas du jour">
             {aAfficher.map((r) => (
               <ModuleRepas
@@ -293,6 +352,14 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
               />
             ))}
           </section>
+          {estAujourdhui && plan.suivi && (
+            <SuiviDuJour
+              suivi={plan.suivi} aujourdhui={aujourdhui} maintenant={maintenant} heureDiner={heuresRepas.diner} inactif={occupe || !enLigne}
+              surFringale={(date, moments) => void agir({ action: 'fringale', date, moments }, { fermer: false })}
+              surCraque={() => { setMessages(AUCUN); setOuverte({ type: 'ecart' }); }}
+              surAnnuler={(id) => void agir({ action: 'ecart_annuler', id }, { fermer: false })}
+            />
+          )}
           <button type="button" className="pilule pilule--fond pilule--large" disabled={occupe || !enLigne || jour.date < aujourdhui}
             onClick={() => { setMessages(AUCUN); setOuverte({ type: 'regenerer', date: jour.date }); }}>
             Régénérer la journée

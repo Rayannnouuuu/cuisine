@@ -56,7 +56,7 @@ export function etiquettesDe(recettes: readonly Recette[]): string[] {
 
 const LIBELLES_ETIQUETTES: Readonly<Record<string, string>> = {
   decouverte: 'Découverte', rapide: 'Rapide', riche_fibres: 'Riche en fibres', riche_proteines: 'Riche en protéines',
-  sale: 'Salé', sans_cuisson: 'Sans cuisson', sucre: 'Sucré', vegetarien: 'Végétarien',
+  plaisir: 'Plaisir', sale: 'Salé', sans_cuisson: 'Sans cuisson', sucre: 'Sucré', vegetarien: 'Végétarien',
 };
 
 /** « Riche en protéines » pour `riche_proteines` ; une étiquette inconnue devient lisible (« Fait maison »). */

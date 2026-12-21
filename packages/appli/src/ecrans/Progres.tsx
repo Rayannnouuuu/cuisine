@@ -2,7 +2,7 @@ import { ajouterJours } from '@cuisine/core';
 import type { BilanSemaine, Creneau, Pesee, VueProgres } from '@cuisine/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  NB, arriveeTexte, dateLongue, heure, kcal, majuscule, nombre, NOMS_CRENEAUX, phraseAjustement, phraseConseil, poidsTexte,
+  NB, arriveeTexte, dateLongue, heure, kcal, kcalEcarts, majuscule, nombre, NOMS_CRENEAUX, phraseAjustement, phraseConseil, poidsTexte,
   prochainRepas, totauxDuJour,
 } from '../affichage.ts';
 import { appelerCuisine, messageErreurSuivi } from '../api.ts';
@@ -51,6 +51,7 @@ function ResumeDuJour({ plan, ouvrir, heuresRepas, repartition }: Pick<Propriete
   if (!jour) return null;
   const heures = heuresRepas ?? HEURES_REPAS;
   const t = totauxDuJour(jour, repartition);
+  if (plan.suivi) t.kcal += kcalEcarts(plan.suivi.ecarts);
   const prochain = prochainRepas(jour, maintenant, heures);
   const nom = prochain && reference?.recettes.get(prochain.recetteId)?.nom;
   return (

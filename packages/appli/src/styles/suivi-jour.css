@@ -1,0 +1,8 @@
+/* Suivi du jour : question « Fringale ? », « J'ai craqué » et ses écarts. Charte « Potager » : jetons, cibles de 44 px. */
+.suivi__fringale { gap: var(--e-3); }
+.suivi__titre { font-size: var(--t-titre-carte); line-height: 1.25; }
+.suivi__moments { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.suivi__tailles { display: flex; flex-direction: column; gap: var(--e-2); }
+.suivi__taille { flex-direction: column; align-items: flex-start; gap: var(--e-1); text-align: left; }
+.suivi__ecarts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-2); }
+.suivi__ecart { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); }

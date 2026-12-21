@@ -36,7 +36,7 @@ const RECETTES = [
     lignes: [{ ingredientId: 'skyr', quantite: 150, unite: 'g', ajustable: true }],
   }),
   recette('flan', 'Flan pâtissier', { creneaux: ['collation'], etiquettes: ['sucre'] }),
-  recette('dahl', 'Dahl de lentilles', { tempsPreparationMin: 10, tempsCuissonMin: 10, etiquettes: ['vegetarien'] }),
+  recette('dahl', 'Dahl de lentilles', { tempsPreparationMin: 10, tempsCuissonMin: 10, etiquettes: ['vegetarien', 'plaisir'] }),
 ];
 const REFERENCE: ReferenceChargee = {
   ingredients: new Map([ING('boeuf', 'Bœuf haché'), ING('haricots', 'Haricots rouges'), ING('skyr', 'Skyr')].map((i) => [i.id, i])),
@@ -136,6 +136,15 @@ describe('Recettes : la bibliothèque', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Étiquette' }), 'Sucré');
     expect(nomsAffiches()).toEqual(['Crème brûlée au skyr']);
     expect(screen.getByRole('option', { name: 'Végétarien' })).toBeInTheDocument();
+  });
+
+  it('filtre « Plaisir » ; la puce « Plaisir » apparaît sur la fiche', async () => {
+    afficher();
+    await userEvent.click(await screen.findByRole('button', { name: /^Filtres/ }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Étiquette' }), 'Plaisir');
+    expect(nomsAffiches()).toEqual(['Dahl de lentilles']);
+    await ouvrir('Dahl de lentilles');
+    expect(await screen.findByText('Plaisir', { selector: '.puce' })).toBeInTheDocument();
   });
 
   it('toucher une recette ouvre sa fiche à la portion de base, avec « Ajouter aux favoris » à la place des pouces', async () => {

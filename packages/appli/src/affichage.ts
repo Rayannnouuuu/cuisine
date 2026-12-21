@@ -5,8 +5,8 @@
  * espace insécable (U+00A0) après « ≈ » et entre un nombre et son unité, pour qu'ils ne soient jamais coupés en fin de
  * ligne. Testing Library ramène ces espaces à une espace simple : `getByText('415 g')` trouve « 415 g ».
  */
-import { CRENEAUX, niveauSatiete } from '@cuisine/core';
-import type { AjustementCible, Conseil, Creneau, Ingredient, LigneRecette, RepasPlanifie } from '@cuisine/core';
+import { CRENEAUX, KCAL_ECART, niveauSatiete } from '@cuisine/core';
+import type { AjustementCible, Conseil, Creneau, Ecart, Ingredient, LigneRecette, RepasPlanifie } from '@cuisine/core';
 import { HEURES_REPAS, repasPasse } from './horloge.ts';
 import type { JourStocke } from './types.ts';
 
@@ -332,4 +332,9 @@ export function lirePoidsKg(saisie: string): number | null {
   if (!/^\d{2,3}([.,]\d)?$/.test(t)) return null;
   const kg = Number(t.replace(',', '.'));
   return kg >= 30 && kg <= 300 ? kg : null;
+}
+
+/** Kcal des écarts « J'ai craqué » d'un jour (petit 200, moyen 500, gros 1 000). */
+export function kcalEcarts(ecarts: readonly Ecart[]): number {
+  return ecarts.reduce((s, e) => s + KCAL_ECART[e.taille], 0);
 }

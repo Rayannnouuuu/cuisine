@@ -285,7 +285,7 @@ function EspaceConnecte() {
           )}
           {onglet === 'recettes' && <Recettes surPlan={majPlan} />}
           {onglet === 'courses' && <Courses surPlan={majPlan} />}
-          {onglet === 'reglages' && <Reglages surPlan={majPlan} />}
+          {onglet === 'reglages' && <Reglages surPlan={majPlan} progres={etape.plan.progres} />}
           <Navigation actif={onglet} surChoix={choisirOnglet} />
         </>
       );

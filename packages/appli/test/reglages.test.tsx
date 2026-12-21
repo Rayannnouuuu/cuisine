@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appelerCuisine, ErreurApi } from '../src/api.ts';
+import type { VueProgres } from '@cuisine/core';
 import type { ReponsePlan } from '../src/api.ts';
 import { Reglages } from '../src/ecrans/Reglages.tsx';
 import { chargerIngredients } from '../src/ingredients.ts';
@@ -312,5 +313,53 @@ describe('Réglages : restes et variété', () => {
     expect(titres).toEqual([
       'Profil', 'Répartition entre les repas', 'Budget', 'Goûts', 'Temps', 'Matériel', 'Restes', 'Variété', 'Heures', 'Notifications',
     ]);
+  });
+});
+
+describe('Réglages : objectif', () => {
+  const progres = (objectif: VueProgres['objectif']): VueProgres => ({
+    aujourdhui: '2026-12-21', objectif, pesees: [], tendance: [], penteKgSemaine: null, cibleKcal: 2000, plancherKcal: 1500,
+    ajustements: [], prochainControle: null, objectifProteinesG: 120, poidsActuelKg: 82,
+    optionsRythme: [
+      { rythme: 0.25, kcal: 2100, limiteeParMb: false, autorise: true }, { rythme: 0.5, kcal: 1800, limiteeParMb: false, autorise: true },
+      { rythme: 0.75, kcal: 1500, limiteeParMb: true, autorise: false },
+    ],
+    bilanPrecedent: null, bilanEnCours: {} as never,
+  });
+  const OBJECTIF = {
+    poidsViseKg: 75, rythmeKgSemaine: 0.5 as const, poidsDepartKg: 85, dateDepart: '2026-11-02', etat: 'actif' as const,
+    poidsActuelKg: 82, perduKg: 3, totalKg: 10, pourcent: 30, arriveeEstimee: null, rythmeEffectifKgSemaine: 0.5,
+  };
+
+  it('avec objectif : visé, rythme, départ, et « Modifier » ouvre la feuille d\'objectif', async () => {
+    const u = userEvent.setup();
+    render(<Reglages surPlan={vi.fn()} progres={progres(OBJECTIF)} />);
+    const section = screen.getByRole('region', { name: 'Objectif' });
+    expect(within(section).getByText(/Poids visé : 75,0 kg · rythme : 0,5 kg par semaine/)).toBeInTheDocument();
+    expect(within(section).getByText(/Départ : 85,0 kg/)).toBeInTheDocument();
+    await u.click(within(section).getByRole('button', { name: 'Modifier' }));
+    expect(screen.getByRole('dialog', { name: 'Mon objectif' })).toBeInTheDocument();
+  });
+
+  it('sans objectif : « Fixer un objectif »', async () => {
+    const u = userEvent.setup();
+    render(<Reglages surPlan={vi.fn()} progres={progres(null)} />);
+    await u.click(screen.getByRole('button', { name: 'Fixer un objectif' }));
+    expect(screen.getByRole('dialog', { name: 'Mon objectif' })).toBeInTheDocument();
+  });
+
+  it('sans progrès (plan d\'avant) : pas de section Objectif', () => {
+    render(<Reglages surPlan={vi.fn()} />);
+    expect(screen.queryByRole('region', { name: 'Objectif' })).not.toBeInTheDocument();
+  });
+
+  it('enregistrer les réglages n\'envoie jamais objectifPoids', async () => {
+    const u = userEvent.setup();
+    profilEnregistre({ ...SAISIE_DEFAUT.profil, objectifPoids: { poidsViseKg: 75, rythmeKgSemaine: 0.5, poidsDepartKg: 85, dateDepart: '2026-11-02' } });
+    render(<Reglages surPlan={vi.fn()} progres={progres(OBJECTIF)} />);
+    await screen.findByLabelText('Âge');
+    await u.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const envoye = vi.mocked(appelerCuisine).mock.calls.at(-1)?.[0] as { profil: object };
+    expect(envoye.profil).not.toHaveProperty('objectifPoids');
   });
 });

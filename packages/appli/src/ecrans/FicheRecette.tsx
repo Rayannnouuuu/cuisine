@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { NB, NOMS_CRENEAUX, euros, heure, kcal, majuscule, nombre, poidsSec, quantite } from '../affichage.ts';
 import { appelerCuisine, ErreurApi } from '../api.ts';
+import { libelleEtiquette } from '../bibliotheque.ts';
 import { FeuillePrix, usePrixCorriges } from '../composants/FeuillePrix.tsx';
 import { Pastilles } from '../composants/Pastilles.tsx';
 import type { LotCuisson } from '../lots.ts';
@@ -236,7 +237,7 @@ export function FicheRecette({ repas, lot, heureRepas, surRetour, actionsBibliot
               {recette.tempsPreparationMin > 0 && <span className="puce">{recette.tempsPreparationMin} min de préparation</span>}
               {recette.tempsCuissonMin > 0 && <span className="puce">{recette.tempsCuissonMin} min de cuisson</span>}
               {recette.materiel.map((m) => <span className="puce" key={m}>{m}</span>)}
-              {recette.etiquettes.map((t) => <span className="puce" key={t}>{t}</span>)}
+              {recette.etiquettes.map((t) => <span className="puce" key={t}>{t === 'plaisir' ? libelleEtiquette(t) : t}</span>)}
             </div>
             <p className="secondaire">{SOURCES[recette.source]}</p>
           </section>

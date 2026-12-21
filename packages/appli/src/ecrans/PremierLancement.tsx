@@ -1,7 +1,11 @@
+import { optionsRythme } from '@cuisine/core';
+import type { RythmePerte } from '@cuisine/core';
 import { useEffect, useRef, useState } from 'react';
 import { appelerCuisine, ErreurApi } from '../api.ts';
 import type { ReponsePlan } from '../api.ts';
+import { kcal, lirePoidsKg, nombre } from '../affichage.ts';
 import { EnTete } from '../composants/EnTete.tsx';
+import { MENTION_MEDICALE } from '../composants/FeuilleObjectif.tsx';
 import {
   SectionBudgets, SectionGouts, SectionHeures, SectionMateriel, SectionProfil, SectionTemps,
 } from '../composants/SectionsReglages.tsx';
@@ -12,13 +16,17 @@ import {
 import type { Erreurs, Etape, Formulaire } from '../reglages.ts';
 import { Installation } from './Installation.tsx';
 
-type Pas = 'avertissement' | 'profil' | 'budgets' | 'gouts' | 'temps' | 'materiel' | 'heures' | 'installation';
-const PAS: readonly Pas[] = ['avertissement', 'profil', 'budgets', 'gouts', 'temps', 'materiel', 'heures', 'installation'];
+type Pas = 'avertissement' | 'profil' | 'objectif' | 'budgets' | 'gouts' | 'temps' | 'materiel' | 'heures' | 'installation';
+const PAS_BASE: readonly Pas[] = ['avertissement', 'profil', 'budgets', 'gouts', 'temps', 'materiel', 'heures', 'installation'];
 /** Sections du formulaire que le premier lancement montre ; les autres (répartition, restes…) gardent leurs défauts. */
 const ETAPES_MONTREES: readonly Etape[] = ['profil', 'budgets', 'gouts', 'temps', 'materiel', 'heures'];
 const estEtapeMontree = (p: Pas): p is Pas & Etape => (ETAPES_MONTREES as readonly string[]).includes(p);
 
+/** « Ton objectif » ne vient qu'avec l'objectif de perdre du poids, juste après le profil. */
+const pasDe = (perte: boolean): readonly Pas[] => (perte ? [PAS_BASE[0]!, PAS_BASE[1]!, 'objectif', ...PAS_BASE.slice(2)] : PAS_BASE);
+
 const TITRES: Record<Pas, { titre: string; chapeau?: string }> = {
+  objectif: { titre: 'Ton objectif', chapeau: 'Facultatif : un poids visé et un rythme, pour que l\'appli suive ta progression.' },
   avertissement: { titre: 'Bienvenue' },
   profil: { titre: 'Ton profil', chapeau: 'Ces chiffres servent à calculer tes calories. Tu pourras tout modifier dans Réglages.' },
   budgets: { titre: 'Ton budget', chapeau: 'Ce que tu comptes dépenser en courses chaque semaine. Les repas sont choisis pour tenir dedans.' },
@@ -44,6 +52,10 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
   const [enCours, setEnCours] = useState(false);
   const occupe = useRef(false);
 
+  const [poidsVise, setPoidsVise] = useState('');
+  const [rythme, setRythme] = useState<RythmePerte>(0.5);
+  const [problemeObjectif, setProblemeObjectif] = useState<string | null>(null);
+  const PAS = pasDe(f.objectif === 'perte');
   const index = PAS.indexOf(pas);
   const maj = (partiel: Partial<Formulaire>): void => {
     setF((avant) => ({ ...avant, ...partiel }));
@@ -65,6 +77,13 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
 
   /** « Continuer » : les contrôles de l'écran sur l'étape affichée (le budget de la semaine) gardent sur l'étape. */
   function continuer() {
+    if (pas === 'objectif' && poidsVise.trim() !== '') {
+      const refus = verifierObjectif();
+      if (refus) {
+        setProblemeObjectif(refus);
+        return;
+      }
+    }
     if (estEtapeMontree(pas)) {
       const locales = erreursDesEtapes(verifierFormulaire(f), [pas]);
       if (aDesErreurs(locales)) {
@@ -73,6 +92,15 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
       }
     }
     aller(PAS[index + 1] ?? 'installation');
+  }
+
+  /** Poids visé : entre 30 et 300 kg, une décimale, sous le poids saisi ; null s'il est bon. */
+  function verifierObjectif(): string | null {
+    const kg = lirePoidsKg(poidsVise);
+    const poids = Number(f.poidsKg.replace(',', '.'));
+    if (kg === null) return 'Entre un poids visé entre 30 et 300 kg, avec une décimale au plus (par exemple 75,5).';
+    if (Number.isFinite(poids) && kg >= poids) return 'Ton poids visé doit être sous ton poids actuel.';
+    return null;
   }
 
   async function envoyer() {
@@ -92,7 +120,16 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
     setErreurs({});
     setAutres([]);
     try {
-      const plan = await appelerCuisine<ReponsePlan>({ action: 'reglages', ...versSaisie(f) });
+      let plan = await appelerCuisine<ReponsePlan>({ action: 'reglages', ...versSaisie(f) });
+      const vise = f.objectif === 'perte' && poidsVise.trim() !== '' ? lirePoidsKg(poidsVise) : null;
+      if (vise !== null) {
+        // L'objectif est un plus : s'il échoue, le plan des réglages s'affiche quand même (il se fixe ensuite dans Progrès).
+        try {
+          plan = await appelerCuisine<ReponsePlan>({ action: 'objectif', poidsViseKg: vise, rythmeKgSemaine: rythme });
+        } catch {
+          // gardé : le plan déjà reçu
+        }
+      }
       surTermine(plan);
     } catch (e) {
       if (e instanceof ErreurApi && e.code === 'reglages_invalides') {
@@ -119,6 +156,8 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
 
   const { titre, chapeau } = TITRES[pas];
   const proprietes = { f, maj, erreurs };
+  // Rythmes et cibles calculés sur le profil saisi (le profil a été contrôlé à l'étape précédente).
+  const optionsDuProfil = pas === 'objectif' ? optionsRythme(versSaisie(f).profil) : [];
   const dernier = pas === 'installation';
 
   return (
@@ -145,6 +184,32 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
           </>
         )}
         {pas === 'profil' && <SectionProfil {...proprietes} />}
+        {pas === 'objectif' && (
+          <div className="formulaire">
+            <div className="champ">
+              <label className="champ__libelle" htmlFor="pl-vise">Poids visé (kg)</label>
+              <input id="pl-vise" className="champ__saisie" inputMode="decimal" autoComplete="off" value={poidsVise}
+                aria-invalid={problemeObjectif ? 'true' : undefined}
+                onChange={(e) => { setPoidsVise(e.target.value); setProblemeObjectif(null); }} />
+              {problemeObjectif && <p className="message message--erreur" role="alert">{problemeObjectif}</p>}
+            </div>
+            <fieldset className="progres__rythmes">
+              <legend className="champ__libelle">Rythme</legend>
+              {optionsDuProfil.map((o) => (
+                <label key={o.rythme} className="progres__rythme">
+                  <input type="radio" name="rythme-objectif" checked={rythme === o.rythme} disabled={!o.autorise}
+                    onChange={() => setRythme(o.rythme)} />
+                  <span>
+                    {nombre(o.rythme, o.rythme === 0.5 ? 1 : 2)} kg par semaine
+                    <span className="secondaire"> · {kcal(o.kcal)} par jour</span>
+                    {o.limiteeParMb && <span className="secondaire"> · limité par ton métabolisme de base</span>}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <p className="secondaire">{MENTION_MEDICALE}</p>
+          </div>
+        )}
         {pas === 'budgets' && <SectionBudgets {...proprietes} />}
         {pas === 'gouts' && <SectionGouts {...proprietes} />}
         {pas === 'temps' && <SectionTemps {...proprietes} />}
@@ -161,6 +226,11 @@ export function PremierLancement({ surTermine }: { surTermine: (r: ReponsePlan) 
         {pas !== 'avertissement' && !dernier && (
           <button type="button" className="pilule pilule--action pilule--large" onClick={continuer}>
             Continuer
+          </button>
+        )}
+        {pas === 'objectif' && (
+          <button type="button" className="pilule pilule--fond pilule--large" onClick={() => { setPoidsVise(''); setProblemeObjectif(null); aller(PAS[index + 1] ?? 'budgets'); }}>
+            Plus tard
           </button>
         )}
         {pas === 'gouts' && (

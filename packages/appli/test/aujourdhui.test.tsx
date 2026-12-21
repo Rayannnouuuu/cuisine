@@ -549,3 +549,107 @@ describe('Fix round 1', () => {
     expect(document.activeElement).toBe(feuille);
   });
 });
+
+describe('Aujourdhui : suivi du jour', () => {
+  const HIER = '2026-12-07';
+  const suivi = (o: Partial<NonNullable<ReponsePlan['suivi']>> = {}): NonNullable<ReponsePlan['suivi']> => (
+    { aujourdhui: AUJOURDHUI, fringales: [], ecarts: [], objectifProteinesG: 144, ...o });
+  const avec = (s?: NonNullable<ReponsePlan['suivi']>): ReponsePlan => ({ ...PLAN, suivi: s });
+  const apresLeDiner = () => vi.setSystemTime(new Date(2026, 11, 8, 20, 0));
+
+  it('résumé : protéines ≈ atteint / objectif ; sans suivi, l\'affichage actuel', async () => {
+    const { unmount } = render(<Hote plan={avec(suivi())} />);
+    const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
+    // 600/20 + 966/20 + 828/20 = 30 + 48,3 + 41,4 = 119,7 → 120
+    expect(within(resume).getByText(/≈ 120 \/ 144 g/)).toBeInTheDocument();
+    expect(within(resume).getByLabelText(/Protéines ≈ 120 \/ 144 g/)).toBeInTheDocument();
+    unmount();
+    render(<Hote plan={avec()} />);
+    expect(within(await screen.findByRole('region', { name: 'Résumé de la journée' })).getByText(/^120 g$/)).toBeInTheDocument();
+  });
+
+  it('avant le dîner : la question d\'hier si elle n\'a pas de réponse ; pas de question si hier est répondu', async () => {
+    const { unmount } = render(<Hote plan={avec(suivi())} />);
+    expect(await screen.findByRole('heading', { name: 'Fringale hier ?' })).toBeInTheDocument();
+    unmount();
+    render(<Hote plan={avec(suivi({ fringales: [{ date: HIER, moments: ['soir'] }] }))} />);
+    await screen.findByText('Chili de boeuf');
+    expect(screen.queryByRole('heading', { name: /Fringale/ })).not.toBeInTheDocument();
+  });
+
+  it('à partir de l\'heure du dîner : « Fringale aujourd\'hui ? » ; plusieurs moments cochés puis envoyés', async () => {
+    apresLeDiner();
+    appeler.mockResolvedValue(avec(suivi({ fringales: [{ date: AUJOURDHUI, moments: ['apres_midi', 'soir'] }] })));
+    render(<Hote plan={avec(suivi())} />);
+    expect(await screen.findByRole('heading', { name: "Fringale aujourd'hui ?" })).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Après-midi' }));
+    await u.click(screen.getByRole('button', { name: 'Soir' }));
+    expect(screen.getByRole('button', { name: 'Soir' })).toHaveAttribute('aria-pressed', 'true');
+    await u.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(appeler).toHaveBeenCalledWith({ action: 'fringale', date: AUJOURDHUI, moments: ['apres_midi', 'soir'] });
+    // Une fois répondue : une ligne avec « Modifier ».
+    expect(await screen.findByText("Fringale aujourd'hui : après-midi, soir.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Fringale/ })).not.toBeInTheDocument();
+  });
+
+  it('« Non » envoie des moments vides', async () => {
+    apresLeDiner();
+    render(<Hote plan={avec(suivi())} />);
+    await u.click(await screen.findByRole('button', { name: 'Non' }));
+    expect(appeler).toHaveBeenCalledWith({ action: 'fringale', date: AUJOURDHUI, moments: [] });
+  });
+
+  it('« Modifier » rouvre la question avec la réponse donnée', async () => {
+    apresLeDiner();
+    render(<Hote plan={avec(suivi({ fringales: [{ date: AUJOURDHUI, moments: ['soir'] }] }))} />);
+    await u.click(await screen.findByRole('button', { name: 'Modifier' }));
+    expect(screen.getByRole('button', { name: 'Soir' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('« J\'ai craqué » : trois tailles avec exemple, un tapotement envoie l\'écart, message sans reproche', async () => {
+    appeler.mockResolvedValue(avec(suivi({ ecarts: [{ id: 'e1', date: AUJOURDHUI, taille: 'moyen' }] })));
+    render(<Hote plan={avec(suivi())} />);
+    await u.click(await screen.findByRole('button', { name: "J'ai craqué" }));
+    const feuille = screen.getByRole('dialog');
+    expect(within(feuille).getByText(/Petit · ≈ 200 kcal/)).toBeInTheDocument();
+    expect(within(feuille).getByText(/Moyen · ≈ 500 kcal/)).toBeInTheDocument();
+    expect(within(feuille).getByText(/Gros · ≈ 1.000 kcal/)).toBeInTheDocument();
+    expect(within(feuille).getByText('une viennoiserie')).toBeInTheDocument();
+    expect(within(feuille).getByText('un burger')).toBeInTheDocument();
+    expect(within(feuille).getByText('une pizza entière, apéritif compris')).toBeInTheDocument();
+    await u.click(within(feuille).getByRole('button', { name: /Moyen/ }));
+    expect(appeler).toHaveBeenCalledWith({ action: 'ecart', taille: 'moyen' });
+    expect(await screen.findByText('Pas de souci : on reprend au prochain repas, rien à compenser.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('un double tapotement n\'envoie l\'écart qu\'une fois', async () => {
+    appeler.mockReturnValue(new Promise(() => {}));
+    render(<Hote plan={avec(suivi())} />);
+    await u.click(await screen.findByRole('button', { name: "J'ai craqué" }));
+    const petit = within(screen.getByRole('dialog')).getByRole('button', { name: /Petit/ });
+    await u.dblClick(petit);
+    expect(appeler.mock.calls.filter(([a]) => a.action === 'ecart')).toHaveLength(1);
+  });
+
+  it('les kcal des écarts du jour s\'ajoutent au total ; « Annuler » envoie ecart_annuler', async () => {
+    render(<Hote plan={avec(suivi({ ecarts: [{ id: 'e1', date: AUJOURDHUI, taille: 'moyen' }] }))} />);
+    const resume = await screen.findByRole('region', { name: 'Résumé de la journée' });
+    expect(within(resume).getByText(/≈ 2.894/)).toBeInTheDocument(); // 2 394 + 500
+    await u.click(screen.getByRole('button', { name: "Annuler l'écart moyen" }));
+    expect(appeler).toHaveBeenCalledWith({ action: 'ecart_annuler', id: 'e1' });
+  });
+
+  it('hors ligne : « Il faut du réseau pour ça », rien n\'est envoyé', async () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    try {
+      render(<Hote plan={avec(suivi())} />);
+      expect((await screen.findAllByText('Il faut du réseau pour ça')).length).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: "J'ai craqué" })).toBeDisabled();
+      expect(appeler).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+    }
+  });
+});

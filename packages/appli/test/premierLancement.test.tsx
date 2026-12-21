@@ -231,4 +231,77 @@ describe('PremierLancement', () => {
     expect(activerNotifications).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('status')).toHaveTextContent('Notifications activées');
   });
+
+  describe('étape « Ton objectif »', () => {
+    /** Avertissement accepté, puis profil réglé sur « perdre du poids » (80 kg) ; l'étape suivante est l'objectif. */
+    async function enPerte(u: ReturnType<typeof userEvent.setup>) {
+      render(<PremierLancement surTermine={vi.fn()} />);
+      await u.click(bouton("J'ai compris"));
+      await u.selectOptions(screen.getByLabelText('Objectif'), 'perte');
+      const poids = screen.getByLabelText('Poids (kg)');
+      await u.clear(poids);
+      await u.type(poids, '60');
+      await u.click(bouton('Continuer'));
+    }
+
+    it('avec « perdre du poids » : l\'étape suit le profil, rythmes calculés sur le profil saisi, « Plus tard »', async () => {
+      const u = userEvent.setup();
+      await enPerte(u);
+      expect(screen.getByRole('heading', { level: 1, name: 'Ton objectif' })).toBeInTheDocument();
+      expect(screen.getAllByRole('radio')).toHaveLength(3);
+      expect(screen.getByRole('radio', { name: /0,5 kg par semaine/ })).toBeChecked();
+      expect(screen.getByRole('radio', { name: /0,75 kg par semaine/ })).toBeDisabled(); // 0,75 > 1 % de 60 kg
+      await u.click(bouton('Plus tard'));
+      expect(screen.getByRole('heading', { level: 1, name: 'Ton budget' })).toBeInTheDocument();
+    });
+
+    it('« C\'est parti » envoie reglages puis objectif', async () => {
+      const u = userEvent.setup();
+      const objectifPlan: ReponsePlan = { ...PLAN, avertissements: ['x'] };
+      appeler.mockResolvedValueOnce(PLAN).mockResolvedValueOnce(objectifPlan);
+      const fini = vi.fn();
+      render(<PremierLancement surTermine={fini} />);
+      await u.click(bouton("J'ai compris"));
+      await u.selectOptions(screen.getByLabelText('Objectif'), 'perte');
+      await u.click(bouton('Continuer'));
+      await u.type(screen.getByLabelText(/Poids visé/), '72,5');
+      await jusquAuBout(u);
+      await u.click(bouton("C'est parti"));
+      expect(appeler.mock.calls.map(([a]) => a.action)).toEqual(['reglages', 'objectif']);
+      expect(appeler.mock.calls[1]?.[0]).toEqual({ action: 'objectif', poidsViseKg: 72.5, rythmeKgSemaine: 0.5 });
+      await vi.waitFor(() => expect(fini).toHaveBeenCalledWith(objectifPlan));
+    });
+
+    it('si objectif échoue, le plan des réglages s\'affiche quand même', async () => {
+      const u = userEvent.setup();
+      appeler.mockResolvedValueOnce(PLAN).mockRejectedValueOnce(new ErreurApi(400, 'requete_invalide'));
+      const fini = vi.fn();
+      render(<PremierLancement surTermine={fini} />);
+      await u.click(bouton("J'ai compris"));
+      await u.selectOptions(screen.getByLabelText('Objectif'), 'perte');
+      await u.click(bouton('Continuer'));
+      await u.type(screen.getByLabelText(/Poids visé/), '72,5');
+      await jusquAuBout(u);
+      await u.click(bouton("C'est parti"));
+      await vi.waitFor(() => expect(fini).toHaveBeenCalledWith(PLAN));
+    });
+
+    it('un poids visé au-dessus du poids saisi garde sur l\'étape', async () => {
+      const u = userEvent.setup();
+      await enPerte(u);
+      await u.type(screen.getByLabelText(/Poids visé/), '65');
+      await u.click(bouton('Continuer'));
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Ton objectif' })).toBeInTheDocument();
+    });
+
+    it('avec « maintien » : pas d\'étape, un seul envoi', async () => {
+      const u = userEvent.setup();
+      render(<PremierLancement surTermine={vi.fn()} />);
+      await jusquAuBout(u);
+      expect(screen.queryByRole('heading', { level: 1, name: 'Ton objectif' })).not.toBeInTheDocument();
+      await u.click(bouton("C'est parti"));
+      expect(appeler).toHaveBeenCalledTimes(1);
+    });
+  });
 });
