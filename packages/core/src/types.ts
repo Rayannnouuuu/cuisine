@@ -29,6 +29,8 @@ export interface Profil {
   repartition: Record<Creneau, number>; budgets: Record<Creneau, number>;
   /** Budget des courses de la semaine (§7) ; présent, les budgets des repas en sont déduits (budgetsRepas). */
   budgetSemaineEur?: number;
+  /** Objectif de perte de poids chiffré (suivi nutritionniste). */
+  objectifPoids?: ObjectifPoids;
 }
 export interface Preferences {
   regime: Regime; famillesExclues: string[]; ingredientsExclus: string[];
@@ -70,3 +72,20 @@ export interface CiblesJour { cibleJourKcal: number; cibles: Partial<Record<Cren
 export interface PlanJour { date: string; cibles: CiblesJour; repas: RepasPlanifie[]; relachements: Relachement[]; avertissements: string[] }
 export const AJUSTEMENTS_VIDES: AjustementsJour = { desactives: [], mangeAilleurs: {}, passes: {} };
 export const GOUT_VIDE: ModeleGout = { recette: {}, ingredient: {}, etiquette: {}, favoris: [], exclues: [], ecarteesJusquAu: {} };
+
+/** Rythme de perte, en kg par semaine. */
+export type RythmePerte = 0.25 | 0.5 | 0.75;
+export interface ObjectifPoids {
+  poidsViseKg: number; rythmeKgSemaine: RythmePerte; poidsDepartKg: number; dateDepart: string;
+}
+export interface Pesee { date: string; poidsKg: number }
+export type MomentFringale = 'matin' | 'apres_midi' | 'soir';
+/** `moments` vide = « Non ». */
+export interface Fringale { date: string; moments: MomentFringale[] }
+export type TailleEcart = 'petit' | 'moyen' | 'gros';
+export interface Ecart { id: string; date: string; taille: TailleEcart }
+export type RaisonAjustement = 'depart' | 'manuel' | 'lente' | 'plancher' | 'dans_le_rythme' | 'rapide';
+export interface AjustementCible {
+  date: string; ancienneKcal: number; nouvelleKcal: number; raison: RaisonAjustement;
+  penteKgSemaine: number | null; rythmeKgSemaine: number;
+}

@@ -18,3 +18,4 @@ export * from './validation.ts';
 export * from './edition.ts';
 export * from './recalcul.ts';
 export * from './semaine.ts';
+export * from './suivi.ts';
