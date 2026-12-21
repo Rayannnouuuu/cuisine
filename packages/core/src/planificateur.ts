@@ -74,21 +74,34 @@ export function estPlaisir(r: Recette): boolean {
 /** Plats plaisir au plus sur 7 jours glissants : un de plus est refusé quand les 6 jours précédents en comptent autant. */
 export const PLAISIR_MAX_7_JOURS = 3;
 /**
+ * Marge de budget d'un plat plaisir (§6.8) quand le profil a un budget de la semaine : à chaque niveau, son coût va
+ * jusqu'au budget du créneau × BUDGET_PLAISIR (jamais moins que le facteur du niveau), ses variantes avec
+ * accompagnement aussi. Avec des budgets déduits de 60 à 70 € par semaine, un dîner dispose de ≈ 2 € quand un plat
+ * plaisir en coûte de 3,70 à 4,30 € : sans marge, il ne serait jamais proposé. Le contrôle du total de la semaine
+ * (semaine.ts) reste le même : il réduit les budgets des repas, marge comprise, si la liste dépasse. Sans budget de la
+ * semaine (budgets des repas fixés à la main, aucun contrôle de la liste), pas de marge.
+ */
+export const BUDGET_PLAISIR = 2;
+/**
  * Prime de score d'un plat plaisir quand les 6 jours précédents n'en comptent aucun (§6.8 : 1 à 3 par semaine).
- * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026) : à 0, aucun plaisir ; de 0,5 à 3, 4 plaisirs en
- * 28 jours (1 par semaine, avec ou sans priorité aux protéines ; de même pour les graines 1 à 4). 0,5 retenu : le
- * plus petit qui suffit, il écarte le moins les plats mieux notés.
+ * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026), budgets de 5 € par repas : à 0, aucun plaisir ; de
+ * 0,5 à 3, 4 plaisirs en 28 jours (1 par semaine, avec ou sans priorité aux protéines ; de même pour les graines 1 à
+ * 4). Avec 90 € par semaine (marge BUDGET_PLAISIR) : 6 plaisirs sans priorité, 7 avec. 0,5 retenu : le plus petit qui
+ * suffit, il écarte le moins les plats mieux notés (dès 0,75, un plaisir au facteur maximal prend le premier dîner
+ * du plan de départ de recalcul.test.ts).
  */
 export const BONUS_PLAISIR = 0.5;
 /**
- * Poids de la priorité aux protéines (§6.6) : prime POIDS_PROTEINES × part de l'objectif protéines du créneau
- * (objectif du jour × cible du créneau ÷ cible du jour) atteinte par le repas, bornée à 1.
- * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026, objectif 115 g) : 148,3 g par jour sans priorité ;
- * avec, 149,8 g à 1, 150,0 g à 2, 150,4 g à 4 et à 8 (× 1,01) : les repas dépassent déjà leur part de l'objectif,
- * la prime bornée plafonne et × 1,10 n'est pas atteint. Avec 60 € par semaine : 122,9 → 131,8 g (× 1,07) à 2.
- * 2 retenu.
+ * Poids de la priorité aux protéines (§6.6) : prime POIDS_PROTEINES × protéines du repas ÷ part de l'objectif
+ * protéines du créneau (objectif du jour × cible du créneau ÷ cible du jour), sans plafond : les repas dépassent
+ * souvent déjà leur part, une prime bornée à 1 ne départagerait plus rien (× 1,01 seulement sur A-perte).
+ * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026, objectif 115 g), 148,3 g par jour sans priorité ;
+ * avec : 158,1 g à 0,25 (× 1,07), 159,2 g à 0,3, 161,9 g à 0,35 (× 1,09), 168,7 g à 0,4, 169,4 g à 0,5 (× 1,14 ;
+ * × 1,11 à 1,16 pour les graines 1 à 4), 181,4 g à 1 (× 1,22). 0,5 retenu, sans repas manquant ni journée hors
+ * tolérance. À 90 € par semaine, 127,4 → 140,6 g, sans dépassement du budget ; la priorité coûte plus cher : au
+ * pas de 5 €, 85 € suffit sans priorité, pas avec (1 ou 2 semaines en dépassement pour un poids de 0,3 à 0,5).
  */
-export const POIDS_PROTEINES = 2;
+export const POIDS_PROTEINES = 0.5;
 
 interface Candidat { recette: Recette; repas: RepasPlanifie; score: number }
 type Choix = Partial<Record<Creneau, Candidat>>;
@@ -107,6 +120,14 @@ const parCreneau = (ms: RepasPlanifie[]): RepasPlanifie[] => ms.sort((a, b) => r
 const actif = (m: RepasPlanifie): boolean => m.statut !== 'mange_ailleurs' && m.statut !== 'desactive';
 /** Objectif protéines du jour (g) : celui du contexte, sinon 1,2 g × poids. */
 const proteinesMinJour = (ctx: ContextePlan): number => ctx.objectifProteinesG ?? 1.2 * ctx.profil.poidsKg;
+/**
+ * Facteur de budget de `r` là où un plat ordinaire a `f` : pour un plat plaisir avec un budget de la semaine,
+ * BUDGET_PLAISIR, jamais moins que `f` ; sinon `f`.
+ */
+function facteurBudget(ctx: ContextePlan, r: Recette, f: number): number {
+  const marge = estPlaisir(r) && (ctx.profil.budgetSemaineEur ?? 0) > 0;
+  return marge ? Math.max(BUDGET_PLAISIR, f) : f;
+}
 
 /** Repas plaisir actif : recette retrouvée dans le catalogue du planificateur et étiquetée `plaisir`. */
 function repasPlaisir(recettes: ReadonlyMap<string, Recette>, m: RepasPlanifie): boolean {
@@ -152,9 +173,10 @@ export function construireRepas(
  * Candidats autorisés d'un créneau, portion ajustée à la cible, triés par score décroissant (§5.6). Chaque recette
  * donne le plat seul et, s'il reste court même à sa portion maximale, ses variantes avec accompagnement (§4.12) hors
  * `interdits`, à chaque plafond de budget des niveaux (sans doublon), notées avec la même formule sur le repas total,
- * moins PENALITE_ACCOMPAGNEMENT (C6). Un seul tirage aléatoire par recette, partagé par ses variantes.
- * Avec `ctx.prioriteProteines` (§6.6) : + POIDS_PROTEINES × part de l'objectif protéines du créneau (objectif du jour ×
- * `cible` ÷ `cibleJour`) atteinte par le repas, bornée à 1.
+ * moins PENALITE_ACCOMPAGNEMENT (C6). Un seul tirage aléatoire par recette, partagé par ses variantes. Les plafonds
+ * d'un plat plaisir passent par facteurBudget (BUDGET_PLAISIR).
+ * Avec `ctx.prioriteProteines` (§6.6) : + POIDS_PROTEINES × protéines du repas ÷ part de l'objectif protéines du
+ * créneau (objectif du jour × `cible` ÷ `cibleJour`), sans plafond.
  */
 function candidats(
   ctx: ContextePlan, date: string, c: Creneau, cible: number, cibleJour: number, interdits: ReadonlySet<string>,
@@ -177,12 +199,13 @@ function candidats(
         + (objectifsAtteints(c, n, repas.legumesG) ? 1 : 0)
         + marge
         - (4 * Math.abs(n.kcal - cible)) / cible
-        + (proteinesCreneau > 0 ? POIDS_PROTEINES * borne01(n.proteines / proteinesCreneau) : 0)
+        + (proteinesCreneau > 0 ? (POIDS_PROTEINES * n.proteines) / proteinesCreneau : 0)
         + prime
         + 0.5 * alea;
       return repas.accompagnement ? s - PENALITE_ACCOMPAGNEMENT : s;
     };
-    const variantes = PLAFONDS_VARIANTES.flatMap((f) => choisirAccompagnements(ctx, seul, cible, budget * f, interdits));
+    const plafonds = estPlaisir(r) ? [...new Set(PLAFONDS_VARIANTES.map((f) => facteurBudget(ctx, r, f)))] : PLAFONDS_VARIANTES;
+    const variantes = plafonds.flatMap((f) => choisirAccompagnements(ctx, seul, cible, budget * f, interdits));
     const nouvelle = (v: RepasPlanifie, i: number): boolean => variantes.findIndex((w) => (
       w.accompagnement?.id === v.accompagnement?.id && w.accompagnement?.quantite === v.accompagnement?.quantite
     )) === i;
@@ -244,11 +267,11 @@ function compatible(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Nivea
   return !viole(x) && !autres.some(viole);
 }
 
-/** Tolérances de calories et de budget du niveau, puis compatibilité avec le reste du jour. */
+/** Tolérances de calories et de budget du niveau (marge BUDGET_PLAISIR d'un plat plaisir), puis compatibilité avec le jour. */
 function valide(p: Planif, choix: Choix, c: Creneau, x: Candidat, niv: Niveau): boolean {
   const cible = p.cibles.cibles[c] ?? 0;
   return Math.abs(x.repas.nutriments.kcal - cible) <= niv.toleranceRepas * cible
-    && x.repas.coutEur <= p.ctx.profil.budgets[c] * niv.budget && compatible(p, choix, c, x, niv);
+    && x.repas.coutEur <= p.ctx.profil.budgets[c] * facteurBudget(p.ctx, x.recette, niv.budget) && compatible(p, choix, c, x, niv);
 }
 
 /** Choix glouton : chaque créneau, par cible décroissante, reçoit son meilleur candidat valide. */

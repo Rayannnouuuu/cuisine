@@ -474,9 +474,16 @@ describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte
   const horizon = (avecPriorite: boolean): PlanHorizon => planifierHorizon(contexteA(PROFIL_PERTE, avecPriorite), {
     dates: JOURS, historique: [], ajustementsParDate: {}, conserves: [], preparations: [],
   });
-  /** Quatre semaines planifiées l'une après l'autre (planifierSemaine), budget de 60 € par semaine. */
+  /**
+   * Budget de la semaine du cas A-perte : le plus petit multiple de 10 € (comme les 50, 60, 70 et 100 € des tests de
+   * planifierSemaine ci-dessus) pour lequel les 4 semaines planifiées sans priorité n'ont aucun
+   * `budget_semaine_depasse`. Semaines en dépassement, sans / avec priorité (graine 2026) : 60 € 4/4, 70 € 4/4,
+   * 80 € 2/2, 90 € 0/0 (au pas de 5 €, 85 € donne 0/2).
+   */
+  const BUDGET_SEMAINE = 90;
+  /** Quatre semaines planifiées l'une après l'autre (planifierSemaine), budget de BUDGET_SEMAINE € par semaine. */
   const semaines = (avecPriorite: boolean): PlanHorizon[] => {
-    const ctx = contexteA(avecBudgetsDeduits({ ...PROFIL_PERTE, budgetSemaineEur: 60 }), avecPriorite);
+    const ctx = contexteA(avecBudgetsDeduits({ ...PROFIL_PERTE, budgetSemaineEur: BUDGET_SEMAINE }), avecPriorite);
     const plans: PlanHorizon[] = [];
     for (let k = 0; k < 4; k++) {
       const dates = JOURS.slice(7 * k, 7 * k + 7);
@@ -505,10 +512,16 @@ describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte
 
   let sans: PlanHorizon;
   let avec: PlanHorizon;
+  let semainesSans: PlanHorizon[];
+  let semainesAvec: PlanHorizon[];
   beforeAll(() => {
     sans = horizon(false);
     avec = horizon(true);
+    semainesSans = semaines(false);
+    semainesAvec = semaines(true);
   });
+  const depassements = (plans: readonly PlanHorizon[]): string[] =>
+    plans.flatMap((h) => (h.avertissements ?? []).filter((a) => a.startsWith('budget_semaine_depasse')));
 
   it('objectif protéines du profil : 1,6 g × 72 kg', () => expect(priorite.objectifProteinesG).toBe(115));
 
@@ -535,15 +548,18 @@ describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte
     }
   });
 
-  it('planifierSemaine, 60 € par semaine : pas d’avertissement budget_semaine_depasse ni de repas manquant de plus', () => {
-    const [s0, s1] = [semaines(false), semaines(true)];
-    const depasse = (plans: PlanHorizon[]): number =>
-      plans.filter((h) => (h.avertissements ?? []).some((a) => a.startsWith('budget_semaine_depasse'))).length;
-    expect(depasse(s1)).toBeLessThanOrEqual(depasse(s0));
-    const jours1 = s1.flatMap((h) => h.jours);
-    expect(manquants(jours1)).toBeLessThanOrEqual(manquants(s0.flatMap((h) => h.jours)));
-    // À 60 € le dîner dispose de ≈ 1,93 € : les plats plaisir (≈ 3,7 à 4,9 € à la portion visée) n'y entrent pas ;
-    // seule leur règle d'espacement est vérifiée ici.
-    verifierPlaisirs(jours1);
+  it(`planifierSemaine, ${BUDGET_SEMAINE} € par semaine : aucun budget_semaine_depasse, sans comme avec priorité ; pas de repas manquant de plus`, () => {
+    expect(depassements(semainesSans)).toEqual([]);
+    expect(depassements(semainesAvec)).toEqual([]);
+    expect(manquants(semainesAvec.flatMap((h) => h.jours))).toBeLessThanOrEqual(manquants(semainesSans.flatMap((h) => h.jours)));
+  });
+
+  it(`planifierSemaine, ${BUDGET_SEMAINE} € par semaine : plats plaisir 1 à 3 par semaine, jamais voisins, budget tenu`, () => {
+    for (const plans of [semainesSans, semainesAvec]) {
+      const n = verifierPlaisirs(plans.flatMap((h) => h.jours));
+      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeGreaterThanOrEqual(1);
+      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeLessThanOrEqual(3);
+      expect(depassements(plans)).toEqual([]);
+    }
   });
 });

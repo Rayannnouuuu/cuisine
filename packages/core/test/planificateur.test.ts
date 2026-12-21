@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PENALITE_ACCOMPAGNEMENT, avecAccompagnement, choisirAccompagnements } from '../src/accompagnement.ts';
 import { evaluerRecette, facteurPourCible } from '../src/nutrition.ts';
-import { BONUS_PLAISIR, PLAISIR_MAX_7_JOURS, POIDS_PROTEINES, construireRepas, estPlaisir, planifierJour } from '../src/planificateur.ts';
+import {
+  BONUS_PLAISIR, BUDGET_PLAISIR, PLAISIR_MAX_7_JOURS, POIDS_PROTEINES, construireRepas, estPlaisir, planifierJour,
+} from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
 import { objectifsJour, scoreSatiete } from '../src/satiete.ts';
@@ -588,6 +590,40 @@ describe('planifierJour : plats plaisir (§6.8)', () => {
     expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirB, '2026-11-28')] })))).toBe('diner-x');
     // il y a 7 jours : hors des 6 jours précédents, le bonus revient
     expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirB, '2026-11-24')] })))).toBe('plaisir-a');
+  });
+});
+
+describe('planifierJour : marge de budget des plats plaisir (BUDGET_PLAISIR)', () => {
+  // Dîner : un plaisir favori (lentilles) et un dîner ordinaire moins cher (pâtes, 0,41 €) ; le budget du dîner est
+  // réglé sur le coût du plaisir (0,75 €) divisé par le multiple voulu. Budgets des repas déduits d'un budget de la
+  // semaine (budgetSemaineEur présent), sauf mention contraire.
+  const plaisir: Recette = { ...fixe('plaisir-a', 'diner', CIBLES.diner), etiquettes: ['plaisir'] };
+  const ordinaireCher = fixe('diner-cher', 'diner', CIBLES.diner);
+  const dinerPates = fixe('diner-pates', 'diner', CIBLES.diner, 'pates');
+  const autres = (['petit_dejeuner', 'dejeuner', 'collation'] as const).map((c) => fixe(`${c}-juste`, c, CIBLES[c]));
+  const cout = evaluerRecette(plaisir, ING, 1).coutEur;
+  const plan = (cher: Recette, multiple: number, semaine: Pick<Profil, 'budgetSemaineEur'> = { budgetSemaineEur: 60 }): PlanJour =>
+    planifierJour(contexte({
+      recettes: [...autres, dinerPates, cher], gout: favoris([cher.id]),
+      profil: { ...PROFIL_TEST, ...semaine, budgets: { ...budgets(5), diner: cout / multiple } },
+    }), entree());
+  const diner = (p: PlanJour): string | undefined => p.repas.find((m) => m.creneau === 'diner')?.recetteId;
+
+  it('un plaisir à 1,8 × le budget du dîner est planifié quand il est le meilleur ; à 2,2 ×, jamais', () => {
+    expect(BUDGET_PLAISIR).toBe(2);
+    expect(evaluerRecette(dinerPates, ING, 1).coutEur).toBeLessThanOrEqual(cout / 1.8);
+    const a = plan(plaisir, 1.8);
+    expect(diner(a)).toBe('plaisir-a');
+    expect(a.relachements).toEqual([]);
+    expect(diner(plan(plaisir, 2.2))).toBe('diner-pates');
+  });
+
+  it('un plat ordinaire au même coût reste au budget du niveau (× 1,25 au plus)', () => {
+    expect(diner(plan(ordinaireCher, 1.8))).toBe('diner-pates');
+  });
+
+  it('sans budget de la semaine (budgets des repas fixés à la main, sans contrôle de la semaine) : pas de marge', () => {
+    expect(diner(plan(plaisir, 1.8, {}))).toBe('diner-pates');
   });
 });
 
