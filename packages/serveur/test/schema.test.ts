@@ -24,6 +24,11 @@ const insertions: Record<string, (u: string, liste: string) => string> = {
     `insert into public.article_coche (utilisateur_id, liste_id, ingredient_id) values ('${u}', '${l}', 'ing1')`,
   abonnement_push: (u) =>
     `insert into public.abonnement_push (utilisateur_id, endpoint, p256dh, auth) values ('${u}', 'https://push.test/${u}', 'k', 'a')`,
+  pesee: (u) => `insert into public.pesee (utilisateur_id, date, poids_kg) values ('${u}', '2026-12-03', 72.4)`,
+  fringale: (u) => `insert into public.fringale (utilisateur_id, date, moments) values ('${u}', '2026-12-03', '{soir}')`,
+  ecart: (u) => `insert into public.ecart (utilisateur_id, id, date, taille) values ('${u}', 'e1', '2026-12-03', 'petit')`,
+  ajustement_cible: (u) =>
+    `insert into public.ajustement_cible (utilisateur_id, date, ancienne_kcal, nouvelle_kcal, raison, pente_kg_semaine, rythme_kg_semaine) values ('${u}', '2026-12-03', 1800, 1700, 'lente', -0.1, 0.5)`,
 }
 // Mêmes insertions avec des clés neuves : n'échouent que par la RLS, jamais par collision.
 const LISTE_NEUVE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
@@ -42,6 +47,10 @@ const neuves: Record<string, (u: string, liste: string) => string> = {
     `insert into public.article_coche (utilisateur_id, liste_id, ingredient_id) values ('${u}', '${l}', 'ing2')`,
   abonnement_push: (u) =>
     `insert into public.abonnement_push (utilisateur_id, endpoint, p256dh, auth) values ('${u}', 'https://push.test/neuf', 'k', 'a')`,
+  pesee: (u) => `insert into public.pesee (utilisateur_id, date, poids_kg) values ('${u}', '2027-01-01', 72.4)`,
+  fringale: (u) => `insert into public.fringale (utilisateur_id, date, moments) values ('${u}', '2027-01-01', '{}')`,
+  ecart: (u) => `insert into public.ecart (utilisateur_id, id, date, taille) values ('${u}', 'neuf', '2027-01-01', 'petit')`,
+  ajustement_cible: insertions.ajustement_cible!,
 }
 const tablesUtilisateur = Object.keys(insertions)
 const tablesReference = ['ingredient', 'recette', 'accompagnement']
@@ -133,6 +142,8 @@ describe('schéma', () => {
       profil: "version = 1", plan_jour: "approvisionne = true", preparation: "donnees = '{\"a\":1}'",
       retour: "recette_id = 'r2'", prix_utilisateur: "prix = 3", liste_courses: "faite_le = now()",
       article_coche: "ingredient_id = ingredient_id", abonnement_push: "auth = 'b'",
+      pesee: 'poids_kg = 71', fringale: "moments = '{matin}'", ecart: "taille = 'gros'",
+      ajustement_cible: 'nouvelle_kcal = 1600',
     }
     await enTantQue(db, 'authenticated', A, async (tx) => {
       // Sans utilisateur_id : la valeur par défaut auth.uid() doit passer la RLS.
@@ -212,6 +223,35 @@ describe('schéma', () => {
     beforeEach(async () => {
       await creerUtilisateur(db, A)
       await db.exec(`insert into public.ingredient (id, donnees) values ('ing1', '{}')`)
+    })
+
+    it('pesée : 29 kg et 301 kg refusés, 30 et 300 acceptés', async () => {
+      for (const kg of [29, 301]) {
+        await expect(
+          db.exec(`insert into public.pesee (utilisateur_id, date, poids_kg) values ('${A}', '2026-12-03', ${kg})`),
+        ).rejects.toThrow(/pesee_poids_kg_check/)
+      }
+      await db.exec(`insert into public.pesee (utilisateur_id, date, poids_kg) values ('${A}', '2026-12-03', 30), ('${A}', '2026-12-04', 300)`)
+    })
+
+    it('fringale : moment « nuit » refusé, liste vide acceptée', async () => {
+      await expect(
+        db.exec(`insert into public.fringale (utilisateur_id, date, moments) values ('${A}', '2026-12-03', '{nuit}')`),
+      ).rejects.toThrow(/fringale_moments_check/)
+      await db.exec(`insert into public.fringale (utilisateur_id, date, moments) values ('${A}', '2026-12-03', '{}')`)
+    })
+
+    it('écart : taille « enorme » refusée', async () => {
+      await expect(
+        db.exec(`insert into public.ecart (utilisateur_id, id, date, taille) values ('${A}', 'e1', '2026-12-03', 'enorme')`),
+      ).rejects.toThrow(/ecart_taille_check/)
+    })
+
+    it('ajustement de cible : raison inconnue refusée, les six acceptées', async () => {
+      const ins = (raison: string) =>
+        `insert into public.ajustement_cible (utilisateur_id, date, ancienne_kcal, nouvelle_kcal, raison, rythme_kg_semaine) values ('${A}', '2026-12-03', 1800, 1700, '${raison}', 0.5)`
+      await expect(db.exec(ins('inconnue'))).rejects.toThrow(/ajustement_cible_raison_check/)
+      for (const r of ['depart', 'manuel', 'lente', 'plancher', 'dans_le_rythme', 'rapide']) await db.exec(ins(r))
     })
 
     it('type de retour inconnu', async () => {

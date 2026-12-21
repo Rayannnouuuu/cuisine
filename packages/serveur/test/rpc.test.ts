@@ -87,6 +87,10 @@ describe('charger_etat / enregistrer_etat', () => {
       preferences: PREFS_A,
       reglages: { notifications: true },
       retours: [retour],
+      pesees: [],
+      fringales: [],
+      ecarts: [],
+      ajustementsCible: [],
       prixUtilisateur: {},
       jours: [jour('2026-12-03'), jour('2026-12-04', true)],
       preparations: [prep('p1', '2026-12-05')],
@@ -271,6 +275,92 @@ describe('charger_etat / enregistrer_etat', () => {
   })
 })
 
+const suivi = {
+  pesees: [{ date: '2026-11-20', poidsKg: 73.2 }, { date: '2026-12-02', poidsKg: 72.4 }],
+  fringales: [{ date: '2026-12-02', moments: ['matin', 'soir'] }, { date: '2026-12-03', moments: [] }],
+  ecarts: [{ id: 'e1', date: '2026-12-03', taille: 'moyen' }],
+  ajustementsCible: [
+    { date: '2026-12-02', ancienneKcal: 1800, nouvelleKcal: 1700, raison: 'lente', penteKgSemaine: -0.1, rythmeKgSemaine: 0.5 },
+    { date: '2026-12-02', ancienneKcal: 1700, nouvelleKcal: 1700, raison: 'depart', penteKgSemaine: null, rythmeKgSemaine: 0.5 },
+  ],
+}
+
+describe('suivi : pesées, fringales, écarts, ajustements', () => {
+  it('aller-retour complet des quatre listes (nombres JSON, tris)', async () => {
+    const u = await nouvelUtilisateur()
+    await enregistrer(u, base(suivi))
+    const etat = (await charger(u))!
+    expect(etat.pesees).toEqual(suivi.pesees)
+    expect(etat.fringales).toEqual(suivi.fringales)
+    expect(etat.ecarts).toEqual(suivi.ecarts)
+    expect(etat.ajustementsCible).toEqual(suivi.ajustementsCible)
+  })
+
+  it('la dernière pesée du jour remplace ; suppression par date et par id', async () => {
+    const u = await nouvelUtilisateur()
+    await enregistrer(u, base(suivi))
+    await enregistrer(u, {
+      versionAttendue: 1,
+      pesees: [{ date: '2026-12-02', poidsKg: 71.9 }],
+      fringales: [{ date: '2026-12-02', moments: ['apres_midi'] }],
+      ecarts: [{ id: 'e1', date: '2026-12-03', taille: 'gros' }, { id: 'e2', date: '2026-12-04', taille: 'petit' }],
+    })
+    let etat = (await charger(u))!
+    expect(etat.pesees).toEqual([{ date: '2026-11-20', poidsKg: 73.2 }, { date: '2026-12-02', poidsKg: 71.9 }])
+    expect((etat.fringales as { date: string; moments: string[] }[])[0]).toEqual({ date: '2026-12-02', moments: ['apres_midi'] })
+    expect((etat.ecarts as { id: string; taille: string }[]).map((e) => [e.id, e.taille])).toEqual([['e1', 'gros'], ['e2', 'petit']])
+    await enregistrer(u, { versionAttendue: 2, peseesSupprimees: ['2026-12-02'], ecartsSupprimes: ['e1'] })
+    etat = (await charger(u))!
+    expect(etat.pesees).toEqual([{ date: '2026-11-20', poidsKg: 73.2 }])
+    expect((etat.ecarts as { id: string }[]).map((e) => e.id)).toEqual(['e2'])
+  })
+
+  it('fenêtre : fringales et écarts avant p_du absents, pesée ancienne présente', async () => {
+    const u = await nouvelUtilisateur()
+    await enregistrer(u, base({
+      pesees: [{ date: '2026-01-05', poidsKg: 80 }],
+      fringales: [{ date: '2026-11-30', moments: ['soir'] }, { date: '2026-12-01', moments: ['soir'] }],
+      ecarts: [{ id: 'v', date: '2026-11-30', taille: 'petit' }, { id: 'n', date: '2026-12-01', taille: 'petit' }],
+      ajustementsCible: [{ date: '2026-01-05', ancienneKcal: 2000, nouvelleKcal: 1900, raison: 'manuel', penteKgSemaine: null, rythmeKgSemaine: 0.5 }],
+    }))
+    const etat = (await charger(u, '2026-12-01', '2026-12-07'))!
+    expect(etat.pesees).toEqual([{ date: '2026-01-05', poidsKg: 80 }])
+    expect((etat.fringales as { date: string }[]).map((f) => f.date)).toEqual(['2026-12-01'])
+    expect((etat.ecarts as { id: string }[]).map((e) => e.id)).toEqual(['n'])
+    expect(etat.ajustementsCible).toHaveLength(1)
+  })
+
+  it('écritures sans les nouvelles clés (ancienne forme) acceptées', async () => {
+    const u = await nouvelUtilisateur()
+    await enregistrer(u, base(suivi))
+    await enregistrer(u, { versionAttendue: 1, profil, retours: [], jours: [], preparations: [], preparationsSupprimees: [] })
+    const etat = (await charger(u))!
+    expect(etat.pesees).toHaveLength(2)
+    expect(etat.ajustementsCible).toHaveLength(2)
+  })
+
+  it('service_role avec p_utilisateur', async () => {
+    const u = await nouvelUtilisateur()
+    const autre = await nouvelUtilisateur()
+    await enregistrer(autre, base({ pesees: [{ date: '2026-12-02', poidsKg: 90 }] }))
+    await enregistrer(u, base(suivi), 'service_role', u)
+    const etat = (await charger(u, '2026-12-01', '2026-12-07', 'service_role', u))!
+    expect(etat.pesees).toEqual(suivi.pesees)
+    expect(etat.ecarts).toEqual(suivi.ecarts)
+  })
+
+  it('export : les quatre listes', async () => {
+    const u = await nouvelUtilisateur()
+    await enregistrer(u, base(suivi))
+    const exp = await appeler<Record<string, any>>('authenticated', u, 'select public.exporter_donnees() as r')
+    expect(exp.pesees).toEqual(suivi.pesees)
+    expect(exp.fringales).toEqual(suivi.fringales)
+    expect(exp.ecarts).toEqual(suivi.ecarts)
+    expect(exp.ajustementsCible).toEqual(suivi.ajustementsCible)
+    expect(JSON.stringify(exp)).not.toContain(u)
+  })
+})
+
 describe('export et suppression', () => {
   it('export complet sans clés push', async () => {
     const u = await nouvelUtilisateur()
@@ -291,7 +381,7 @@ describe('export et suppression', () => {
     )
     const exp = await appeler<Record<string, any>>('authenticated', u, 'select public.exporter_donnees() as r')
     expect(Object.keys(exp).sort()).toEqual(
-      ['abonnements', 'jours', 'listes', 'preparations', 'prixUtilisateur', 'profil', 'retours'],
+      ['abonnements', 'ajustementsCible', 'ecarts', 'fringales', 'jours', 'listes', 'pesees', 'preparations', 'prixUtilisateur', 'profil', 'retours'],
     )
     expect(exp.profil.profil).toEqual(PROFIL_A)
     expect(exp.jours).toHaveLength(1)
