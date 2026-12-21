@@ -2,11 +2,11 @@
  * Client de la fonction serveur `cuisine` (POST /functions/v1/cuisine), avec le jeton de session et la clé publiable.
  */
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
-import type { Creneau, Preferences, Profil, Retour } from '@cuisine/core';
+import type { Creneau, MomentFringale, Preferences, Profil, Retour, TailleEcart, VueProgres } from '@cuisine/core';
 import { CLE_PUBLIABLE, URL_SUPABASE } from './config.ts';
 import { sansReseau } from './reseau.ts';
 import { supabase } from './supabase.ts';
-import type { JourStocke, ListeCourses, Reglages } from './types.ts';
+import type { JourStocke, ListeCourses, Reglages, SuiviJour } from './types.ts';
 
 export type ActionCuisine =
   | { action: 'assurer' } | { action: 'autre_chose'; date: string; creneau: Creneau }
@@ -14,9 +14,17 @@ export type ActionCuisine =
   | { action: 'statut'; date: string; creneau: Creneau; statut: 'mange' | 'mange_ailleurs' | 'desactive' | 'prevu'; kcal?: number | null }
   | { action: 'reglages'; profil: Profil; preferences: Preferences; reglages: Reglages }
   | { action: 'retour'; recetteId: string; type: Retour['type'] }
-  | { action: 'courses'; du?: string; au?: string } | { action: 'courses_faites' };
+  | { action: 'courses'; du?: string; au?: string } | { action: 'courses_faites' }
+  | { action: 'pesee'; date: string; poidsKg: number | null }
+  | { action: 'fringale'; date: string; moments: MomentFringale[] }
+  | { action: 'ecart'; taille: TailleEcart } | { action: 'ecart_annuler'; id: string }
+  | { action: 'objectif'; poidsViseKg: number; rythmeKgSemaine: number } | { action: 'objectif_fin' };
 
-export interface ReponsePlan { jours: JourStocke[]; avertissements: string[]; achatsEnPlus: string[] }
+export interface ReponsePlan {
+  jours: JourStocke[]; avertissements: string[]; achatsEnPlus: string[];
+  /** Suivi du jour et vue de Progrès : absents d'un plan gardé sur le téléphone avant leur arrivée. */
+  suivi?: SuiviJour; progres?: VueProgres;
+}
 export interface ReponseCourses {
   listeId: string | null; liste: ListeCourses;
   /**
@@ -113,4 +121,19 @@ export async function appelerCuisine<T>(a: ActionCuisine): Promise<T> {
   if (!reponse.ok) throw erreurDuCorps(reponse.status, corps);
   if (corps === undefined) throw new ErreurApi(reponse.status, 'reponse_invalide');
   return corps as T;
+}
+
+/**
+ * Phrase pour une erreur d'une action de suivi (pesée, objectif…) ; undefined pour un 401 (l'appli revient seule à la
+ * connexion). Jamais de reproche.
+ */
+export function messageErreurSuivi(e: unknown): string | undefined {
+  if (!(e instanceof ErreurApi)) return 'Le serveur ne répond pas comme prévu. Réessaie dans un instant.';
+  if (e.statut === 401) return undefined;
+  switch (e.code) {
+    case 'hors_ligne': return 'Il faut du réseau pour ça';
+    case 'jour_passe': return 'Cette pesée est trop ancienne pour être corrigée.';
+    case 'requete_invalide': return "Le serveur n'a pas accepté cette saisie. Vérifie les valeurs, ou relance l'appli.";
+    default: return 'Le serveur ne répond pas comme prévu. Réessaie dans un instant.';
+  }
 }

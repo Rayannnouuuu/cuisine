@@ -8,8 +8,10 @@
  */
 import { del, get, set } from 'idb-keyval';
 import { useEffect } from 'react';
+import type { VueProgres } from '@cuisine/core';
 import type { ReponseCourses, ReponsePlan } from './api.ts';
 import { supabase } from './supabase.ts';
+import type { SuiviJour } from './types.ts';
 
 export interface OperationCoche { id: number; listeId: string; ingredientId: string; coche: boolean }
 export type EnvoiCoche = (operation: OperationCoche) => Promise<void>;
@@ -207,9 +209,30 @@ const estJour = (x: unknown): boolean => {
   return typeof j.date === 'string' && Array.isArray(p.repas) && typeof p.cibles === 'object' && p.cibles !== null
     && typeof j.ajustements === 'object' && j.ajustements !== null;
 };
-const estPlan = (x: unknown): x is ReponsePlan => {
-  const p = typeof x === 'object' && x !== null ? (x as Record<string, unknown>) : {};
-  return Array.isArray(p.jours) && p.jours.every(estJour) && chaines(p.avertissements) && chaines(p.achatsEnPlus);
+const objet = (x: unknown): Record<string, unknown> | undefined =>
+  typeof x === 'object' && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : undefined;
+const nombres = (o: Record<string, unknown>, ...cles: string[]): boolean => cles.every((k) => typeof o[k] === 'number' && Number.isFinite(o[k]));
+const listes = (o: Record<string, unknown>, ...cles: string[]): boolean => cles.every((k) => Array.isArray(o[k]));
+const estSuivi = (x: unknown): x is SuiviJour => {
+  const o = objet(x);
+  return o !== undefined && typeof o.aujourdhui === 'string' && listes(o, 'fringales', 'ecarts') && nombres(o, 'objectifProteinesG');
+};
+/** Vérifie seulement ce que l'écran lit en premier : un champ de détail manquant ne doit pas faire jeter le plan. */
+const estProgres = (x: unknown): x is VueProgres => {
+  const o = objet(x);
+  return o !== undefined && typeof o.aujourdhui === 'string' && nombres(o, 'cibleKcal', 'plancherKcal', 'poidsActuelKg')
+    && listes(o, 'pesees', 'tendance', 'ajustements', 'optionsRythme') && (o.objectif === null || objet(o.objectif) !== undefined)
+    && objet(o.bilanEnCours) !== undefined && (o.bilanPrecedent === null || objet(o.bilanPrecedent) !== undefined);
+};
+/** Un `suivi` ou un `progres` de forme inattendue est écarté ; le plan, lui, reste. */
+const lirePlan = (x: unknown): ReponsePlan | undefined => {
+  const p = objet(x);
+  if (!p || !Array.isArray(p.jours) || !p.jours.every(estJour) || !chaines(p.avertissements) || !chaines(p.achatsEnPlus)) return undefined;
+  const { suivi, progres, ...base } = p;
+  return {
+    ...(base as unknown as ReponsePlan),
+    ...(estSuivi(suivi) ? { suivi } : {}), ...(estProgres(progres) ? { progres } : {}),
+  };
 };
 
 /** Garde le plan reçu, horodaté : il s'affichera à la prochaine ouverture, même sans réseau. */
@@ -226,7 +249,8 @@ export async function lireDernierEtat(): Promise<DernierEtat | undefined> {
   try {
     const e = await get<unknown>(CLE_ETAT);
     const o = typeof e === 'object' && e !== null ? (e as Record<string, unknown>) : {};
-    return typeof o.le === 'number' && Number.isFinite(o.le) && estPlan(o.plan) ? { le: o.le, plan: o.plan } : undefined;
+    const plan = lirePlan(o.plan);
+    return typeof o.le === 'number' && Number.isFinite(o.le) && plan ? { le: o.le, plan } : undefined;
   } catch {
     return undefined;
   }

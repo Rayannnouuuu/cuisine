@@ -26,6 +26,7 @@ const abonnes = new Set<(e: AuthChangeEvent, s: Session | null) => void>();
 const emettre = (e: AuthChangeEvent): void => { for (const rappel of [...abonnes]) void rappel(e, SESSION); };
 
 beforeEach(() => {
+  window.history.replaceState({}, '', '/?jour='); // ouvre l'appli sur Aujourd'hui (sans jour choisi)
   abonnes.clear();
   auth.getSession.mockResolvedValue({ data: { session: SESSION }, error: null });
   auth.onAuthStateChange.mockImplementation((rappel: (e: AuthChangeEvent, s: Session | null) => void) => {

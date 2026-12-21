@@ -46,6 +46,7 @@ const SESSION_EXPIREE = {
 
 let fetchSimule: ReturnType<typeof vi.fn<typeof fetch>>;
 beforeEach(() => {
+  window.history.replaceState({}, '', '/?jour='); // ouvre l'appli sur Aujourd'hui (sans jour choisi)
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 8, 7, 35));
   const magasin = new Map<string, unknown>([['dernier-etat', { le: new Date(2026, 11, 7, 19, 2).getTime(), plan: PLAN }]]);

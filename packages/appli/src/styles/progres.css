@@ -1,0 +1,82 @@
+/*
+ * Onglet Progrès : résumé du jour, carte d'objectif et barre, courbe du poids, pesées récentes, bilan de la semaine,
+ * feuilles « Me peser » et « Mon objectif ». Charte « Potager » (packages/appli/DESIGN.md) : ni ombre, ni filet, ni
+ * dégradé ; cibles de 44 px ; couleurs par jetons (thèmes clair et sombre).
+ */
+
+.progres__formulaire { display: flex; flex-direction: column; gap: var(--e-3); }
+.progres__titre { font-size: var(--t-titre-carte); line-height: 1.25; }
+.progres__sous-titre { font-size: var(--t-corps); font-weight: 600; }
+.progres__chiffre { font-size: var(--t-titre-module); font-weight: 700; line-height: 1.2; }
+.progres__mention { text-align: center; font-size: var(--t-etiquette); }
+.progres__carte { gap: var(--e-3); }
+
+/* Résumé du jour : un gros bouton qui ouvre Aujourd'hui. */
+.progres__jour {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e-1);
+  min-height: var(--cible);
+  padding: var(--e-4);
+  border: 0;
+  border-radius: var(--r-module);
+  background: var(--pistache);
+  color: var(--texte);
+  font: inherit;
+  text-align: left;
+}
+.progres__jour-titre { font-size: var(--t-etiquette); font-weight: 600; }
+.progres__jour-valeur { font-size: var(--t-chiffre); font-weight: 700; }
+
+/* Barre de progression. */
+.progres__barre {
+  height: 12px;
+  border-radius: var(--r-pilule);
+  background: var(--fond);
+  overflow: hidden;
+}
+.progres__barre-remplie {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pilule);
+  background: var(--action);
+}
+
+/* Rythmes de l'objectif : une ligne tactile par choix. */
+.progres__rythmes { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: 0; border: 0; }
+.progres__rythme {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--cible);
+  font-size: var(--t-corps);
+}
+.progres__rythme input { width: 22px; height: 22px; flex: none; accent-color: var(--action); }
+.progres__cibles { display: flex; flex-direction: column; gap: var(--e-1); font-weight: 600; }
+
+/* Pesées récentes. */
+.progres__pesees { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.progres__pesee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.progres__pesee-actions { display: flex; gap: var(--e-2); }
+
+/* Bilan. */
+.progres__bilan { gap: var(--e-3); }
+.progres__lignes, .progres__conseils { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--e-1); }
+.progres__conseils { margin-top: var(--e-2); }
+.progres__depliant summary { min-height: var(--cible); display: flex; align-items: center; font-weight: 600; }
+
+/* Courbe du poids. */
+.courbe { margin: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.courbe__periode { display: flex; gap: var(--e-2); }
+.courbe__svg { width: 100%; height: auto; }
+.courbe__grille { stroke: var(--ligne); stroke-width: 1; }
+.courbe__axe { fill: var(--texte-secondaire); font-size: 10px; font-family: var(--police); }
+.courbe__tendance { stroke: var(--action); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.courbe__prevu { stroke: var(--texte-secondaire); stroke-width: 1.5; }
+.courbe__point { fill: var(--texte); opacity: 0.55; }
+.courbe__legende { display: flex; flex-wrap: wrap; gap: var(--e-3); font-size: var(--t-etiquette); color: var(--texte-secondaire); }
+.courbe__cle::before { content: ''; display: inline-block; width: 14px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid; }
+.courbe__cle--points::before { border-top-style: dotted; border-top-width: 4px; }
+.courbe__cle--tendance::before { border-top-color: var(--action); }
+.courbe__cle--prevu::before { border-top-style: dashed; }

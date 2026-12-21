@@ -11,6 +11,7 @@ import { BandeauHorsLigne } from './composants/BandeauHorsLigne.tsx';
 import { Navigation } from './composants/Navigation.tsx';
 import type { Onglet } from './composants/Navigation.tsx';
 import { Aujourdhui } from './ecrans/Aujourdhui.tsx';
+import { Progres } from './ecrans/Progres.tsx';
 import { Connexion } from './ecrans/Connexion.tsx';
 import { Courses } from './ecrans/Courses.tsx';
 import { FicheRecette } from './ecrans/FicheRecette.tsx';
@@ -82,7 +83,7 @@ export const RAFRAICHIR_APRES_MS = 15 * 60_000;
  */
 function EspaceConnecte() {
   const [etape, setEtape] = useState<Etape>({ nom: 'chargement' });
-  const [onglet, setOnglet] = useState<Onglet>('aujourdhui');
+  const [onglet, setOnglet] = useState<Onglet>(() => (new URLSearchParams(window.location.search).has('jour') ? 'aujourdhui' : 'progres'));
   const [recette, setRecette] = useState<{ date: string; creneau: Creneau } | null>(null);
   const [affichage, setAffichage] = useState<AffichageProfil>({});
   const monte = useRef(true);
@@ -258,6 +259,13 @@ function EspaceConnecte() {
       const heuresRepas = affichage.heuresRepas ?? HEURES_REPAS;
       return (
         <>
+          {onglet === 'progres' && (
+            <Progres
+              plan={etape.plan} surPlan={majPlan} ouvrirAujourdhui={() => choisirOnglet('aujourdhui')}
+              heuresRepas={heuresRepas} repartition={affichage.repartition}
+              note={etape.garde && planGarde(new Date(etape.garde.le), etape.garde.horsLigne)}
+            />
+          )}
           {onglet === 'aujourdhui' && (
             // Masquée (et non démontée) pendant la fiche : le jour choisi est retrouvé au retour.
             <div hidden={repasOuvert !== undefined}>

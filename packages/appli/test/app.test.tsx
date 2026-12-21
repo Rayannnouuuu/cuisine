@@ -38,6 +38,7 @@ beforeEach(() => {
   appeler.mockResolvedValue(PLAN);
 });
 afterEach(() => {
+  window.history.replaceState({}, '', '/');
   localStorage.clear();
 });
 
@@ -51,14 +52,16 @@ describe('App', () => {
     expect(appeler).not.toHaveBeenCalled();
   });
 
-  it('connecté, assurer répond 200 : l\'écran du jour et la barre de navigation', async () => {
+  it('connecté, assurer répond 200 : Progrès s\'ouvre en premier, avec la barre de navigation', async () => {
     const u = userEvent.setup();
     render(<App />);
-    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    expect(await titre('Progrès')).toBeInTheDocument();
     expect(appeler).toHaveBeenCalledWith({ action: 'assurer' });
     const barre = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(barre).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: "Aujourd'hui" })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Progrès' })).toHaveAttribute('aria-current', 'page');
+    await u.click(screen.getByRole('button', { name: "Aujourd'hui" }));
+    expect(await titre("Aujourd'hui")).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Courses' }));
     expect(await titre('Courses')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Courses' })).toHaveAttribute('aria-current', 'page');
@@ -66,17 +69,24 @@ describe('App', () => {
     expect(await titre('Réglages')).toBeInTheDocument();
   });
 
-  it('la barre a quatre onglets, dans l\'ordre : Aujourd\'hui, Recettes, Courses, Réglages', async () => {
+  it('la barre a cinq onglets, dans l\'ordre : Progrès, Aujourd\'hui, Recettes, Courses, Réglages', async () => {
     const u = userEvent.setup();
     render(<App />);
-    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    expect(await titre('Progrès')).toBeInTheDocument();
     const barre = screen.getByRole('navigation', { name: 'Navigation principale' });
-    expect(within(barre).getAllByRole('button').map((b) => b.textContent)).toEqual(["Aujourd'hui", 'Recettes', 'Courses', 'Réglages']);
+    expect(within(barre).getAllByRole('button').map((b) => b.textContent)).toEqual(['Progrès', "Aujourd'hui", 'Recettes', 'Courses', 'Réglages']);
     await u.click(within(barre).getByRole('button', { name: 'Recettes' }));
     expect(await titre('Recettes')).toBeInTheDocument();
     expect(within(barre).getByRole('button', { name: 'Recettes' })).toHaveAttribute('aria-current', 'page');
     await u.click(within(barre).getByRole('button', { name: "Aujourd'hui" }));
     expect(await titre("Aujourd'hui")).toBeInTheDocument();
+  });
+
+  it('ouverte avec ?jour= (notification du matin) : l\'appli s\'ouvre sur Aujourd\'hui', async () => {
+    window.history.replaceState({}, '', '/?jour=2026-12-21');
+    render(<App />);
+    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Aujourd'hui" })).toHaveAttribute('aria-current', 'page');
   });
 
   it('assurer répond 409 profil_absent : le premier lancement, sans barre de navigation', async () => {
@@ -100,7 +110,7 @@ describe('App', () => {
     render(<App />);
     expect(await titre('Connexion')).toBeInTheDocument();
     act(() => emettre('SIGNED_IN', SESSION));
-    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    expect(await titre('Progrès')).toBeInTheDocument();
   });
 
   it('session expirée sans réseau pour la rafraîchir : l\'appli s\'ouvre quand même, avec un message clair', async () => {
@@ -116,7 +126,7 @@ describe('App', () => {
     localStorage.setItem('cuisine-session', JSON.stringify(SESSION_GARDEE));
     auth.getSession.mockReturnValue(new Promise(() => undefined));
     render(<App />);
-    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    expect(await titre('Progrès')).toBeInTheDocument();
     expect(appeler).toHaveBeenCalledWith({ action: 'assurer' });
     expect(screen.queryByRole('heading', { name: 'Connexion' })).not.toBeInTheDocument();
   });
@@ -125,7 +135,7 @@ describe('App', () => {
     localStorage.setItem('cuisine-session', JSON.stringify(SESSION_GARDEE));
     auth.getSession.mockReturnValue(new Promise(() => undefined));
     render(<App />);
-    expect(await titre("Aujourd'hui")).toBeInTheDocument();
+    expect(await titre('Progrès')).toBeInTheDocument();
     act(() => emettre('SIGNED_OUT', null));
     expect(await titre('Connexion')).toBeInTheDocument();
   });

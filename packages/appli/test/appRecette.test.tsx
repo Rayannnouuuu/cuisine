@@ -69,6 +69,7 @@ const PROFIL = {
 
 let u: ReturnType<typeof userEvent.setup>;
 beforeEach(() => {
+  window.history.replaceState({}, '', '/?jour='); // ouvre l'appli sur Aujourd'hui (sans jour choisi)
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 8, 9, 0));
   u = userEvent.setup();

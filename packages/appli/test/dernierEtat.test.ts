@@ -20,6 +20,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const SUIVI = { aujourdhui: '2026-12-08', fringales: [], ecarts: [], objectifProteinesG: 120 };
+const BILAN = { du: '2026-12-07', au: '2026-12-13', partiel: true, conseils: [] };
+const PROGRES = {
+  aujourdhui: '2026-12-08', objectif: null, pesees: [], tendance: [], penteKgSemaine: null, cibleKcal: 1800, plancherKcal: 1500,
+  ajustements: [], prochainControle: null, objectifProteinesG: 120, poidsActuelKg: 82, optionsRythme: [],
+  bilanPrecedent: null, bilanEnCours: BILAN,
+};
 const PLAN: ReponsePlan = { jours: [], avertissements: ['variete'], achatsEnPlus: ['lait'] };
 
 describe('dernier état (dernier plan reçu du serveur)', () => {
@@ -63,5 +70,30 @@ describe('dernier état (dernier plan reçu du serveur)', () => {
     await ecrireDernierEtat(PLAN);
     await oublierDernierEtat();
     expect(await lireDernierEtat()).toBeUndefined();
+  });
+
+  it('un plan gardé avant la mise à jour (sans suivi ni progrès) est relu tel quel', async () => {
+    magasin.set('dernier-etat', { le: 5, plan: PLAN });
+    const lu = await lireDernierEtat();
+    expect(lu?.plan).toEqual(PLAN);
+    expect(lu?.plan.progres).toBeUndefined();
+  });
+
+  it('suivi et progrès bien formés sont relus', async () => {
+    const plan = { ...PLAN, suivi: SUIVI, progres: PROGRES } as unknown as ReponsePlan;
+    await ecrireDernierEtat(plan);
+    expect((await lireDernierEtat())?.plan).toEqual(plan);
+  });
+
+  it('un progrès de forme inattendue est ignoré et le plan reste', async () => {
+    for (const progres of [42, 'x', { cibleKcal: 'beaucoup' }, { ...PROGRES, pesees: 'non' }, { ...PROGRES, bilanEnCours: null }]) {
+      magasin.set('dernier-etat', { le: 5, plan: { ...PLAN, suivi: SUIVI, progres } });
+      const lu = await lireDernierEtat();
+      expect(lu?.plan.jours, JSON.stringify(progres)).toEqual([]);
+      expect(lu?.plan.progres, JSON.stringify(progres)).toBeUndefined();
+      expect(lu?.plan.suivi).toEqual(SUIVI);
+    }
+    magasin.set('dernier-etat', { le: 5, plan: { ...PLAN, suivi: { aujourdhui: 3 } } });
+    expect((await lireDernierEtat())?.plan.suivi).toBeUndefined();
   });
 });

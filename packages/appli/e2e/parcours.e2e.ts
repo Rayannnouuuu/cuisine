@@ -64,6 +64,11 @@ async function capture(nom: string, vers?: string): Promise<void> {
 }
 
 const titre = (nom: string | RegExp) => page.getByRole('heading', { level: 1, name: nom });
+/** L'appli s'ouvre sur Progrès : on passe à l'onglet Aujourd'hui. */
+const ouvrirAujourdhui = async (): Promise<void> => {
+  await page.getByRole('button', { name: "Aujourd'hui", exact: true }).click();
+  await titre("Aujourd'hui").waitFor();
+};
 const nomRecette = (id: string): string => serveur.ref.recettes.find((r) => r.id === id)?.nom ?? id;
 function repasDuJour(creneau: Creneau, date = serveur.aujourdhui()) {
   const r = serveur.etat?.jours.find((j) => j.date === date)?.plan.repas.find((m) => m.creneau === creneau);
@@ -201,7 +206,9 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await titre("Sur l'écran d'accueil").waitFor();
     await page.getByRole('button', { name: "C'est parti" }).click();
 
-    await titre("Aujourd'hui").waitFor();
+    await titre('Progrès').waitFor();
+    await page.getByRole('heading', { level: 2, name: 'Fixe ton objectif' }).waitFor();
+    await ouvrirAujourdhui();
     expect(serveur.actions).toEqual(['assurer:409', 'reglages:200']);
     expect(serveur.etat?.profil.budgetSemaineEur, 'budget courses de la semaine par défaut').toBe(70);
     const diner = repasDuJour('diner');
@@ -278,7 +285,8 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
       // Le premier écran affiché : le titre du jour, jamais le message « Pas de réseau » avec « Réessayer ».
       const premier = page.locator('main h1, main [role="alert"]').first();
       await premier.waitFor();
-      expect(await premier.textContent(), 'premier écran après la relance hors ligne').toBe("Aujourd'hui");
+      expect(await premier.textContent(), 'premier écran après la relance hors ligne').toBe('Progrès');
+      await ouvrirAujourdhui();
       await moduleRepas(dinerApres).waitFor();
       await page.getByText('Hors ligne', { exact: true }).waitFor();
       await page.getByText(/Plan enregistré sur ton téléphone/).waitFor();
@@ -293,7 +301,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
       await titre('Courses').waitFor();
       await page.getByText(/Liste enregistrée sur ton téléphone/).waitFor();
       expect(await page.getByRole('checkbox').count()).toBeGreaterThan(1);
-      await page.getByRole('button', { name: "Aujourd'hui" }).click();
+      await page.getByRole('button', { name: "Aujourd'hui", exact: true }).click();
     } finally {
       await horsLigne(false);
     }
@@ -367,14 +375,14 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     verifierMesure('fiche de la bibliothèque', await mesurer());
     await page.getByRole('button', { name: 'Retour' }).click();
     await titre('Recettes').waitFor();
-    await page.getByRole('button', { name: "Aujourd'hui" }).click();
+    await page.getByRole('button', { name: "Aujourd'hui", exact: true }).click();
     await titre("Aujourd'hui").waitFor();
   });
 
   it('7. notification du matin : le service worker demande son affichage, son lien ouvre le jour, même hors ligne', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await titre("Aujourd'hui").waitFor();
+    await ouvrirAujourdhui();
     // Le Chromium sans interface refuse toute autorisation de notification (`Notification.permission` reste
     // « denied », même après grantPermissions) : dans le vrai service worker construit, `showNotification` est
     // remplacé par un enregistreur. L'affichage réel se vérifie sur l'iPhone (docs/verifications-iphone.md).
@@ -426,7 +434,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     // Le jeton gardé a expiré : supabase-js essaie de rafraîchir la session sans réseau (des dizaines de secondes de
     // réessais). L'appli ne doit attendre ni ces réessais ni `getSession()` : le dernier plan s'affiche aussitôt.
     await page.goto(adresse); // le cas 7 a laissé l'appli sur le jour du lendemain
-    await titre("Aujourd'hui").waitFor();
+    await titre('Progrès').waitFor();
     await page.evaluate((expire) => {
       const s = JSON.parse(localStorage.getItem('cuisine-session') ?? 'null') as Record<string, unknown> | null;
       if (!s) throw new Error('aucune session gardée');
@@ -435,6 +443,8 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await horsLigne(true);
     const debut = Date.now();
     await page.reload();
+    await titre('Progrès').waitFor({ timeout: 2_000 });
+    await page.getByRole('button', { name: "Aujourd'hui", exact: true }).click();
     await titre("Aujourd'hui").waitFor({ timeout: 2_000 });
     await moduleRepas(dinerApres).waitFor({ timeout: 2_000 });
     await page.getByText(/Plan enregistré sur ton téléphone/).waitFor({ timeout: 2_000 });
@@ -509,7 +519,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     await capture('10-recettes-exclusion');
 
     // L'exclusion recalcule les jours à venir : le dîner du jour n'est plus cette recette.
-    await page.getByRole('button', { name: "Aujourd'hui" }).click();
+    await page.getByRole('button', { name: "Aujourd'hui", exact: true }).click();
     await titre("Aujourd'hui").waitFor();
     const nouveau = nomRecette(repasDuJour('diner').recetteId);
     expect(nouveau).not.toBe(nom);
@@ -526,7 +536,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
     expect(await liste.getByRole('button', { name: nom, exact: true }).count()).toBe(0);
     // Le retrait ne recalcule aucun jour : le dîner du jour reste celui choisi après l'exclusion.
     expect(nomRecette(repasDuJour('diner').recetteId)).toBe(nouveau);
-    await page.getByRole('button', { name: "Aujourd'hui" }).click();
+    await page.getByRole('button', { name: "Aujourd'hui", exact: true }).click();
     await titre("Aujourd'hui").waitFor();
   });
 
@@ -583,7 +593,7 @@ describe('parcours de bout en bout, téléphone de 390 × 844, serveur simulé',
       await page.setViewportSize({ width: 390, height: 844 });
       await page.reload(); // retire la police à 200 %
     }
-    await titre("Aujourd'hui").waitFor();
+    await titre('Progrès').waitFor();
   });
 
   it('11. aucune erreur dans la page (CSP comprise), aucune requête inattendue vers Supabase', () => {

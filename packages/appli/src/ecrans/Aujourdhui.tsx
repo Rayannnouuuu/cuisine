@@ -2,7 +2,7 @@ import { CRENEAUX, jourSemaine } from '@cuisine/core';
 import type { Creneau, RepasPlanifie } from '@cuisine/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { NB, avertissement, dateLongue, euros, kcal, majuscule, nombre, quantite } from '../affichage.ts';
+import { NB, avertissement, dateLongue, euros, kcal, majuscule, nombre, prochainRepas, quantite, totauxDuJour } from '../affichage.ts';
 import { appelerCuisine, ErreurApi } from '../api.ts';
 import type { ActionCuisine, ReponsePlan } from '../api.ts';
 import { useEnLigne } from '../composants/BandeauHorsLigne.tsx';
@@ -39,33 +39,6 @@ interface Messages { erreur?: string; info?: string; avertissements: string[]; a
 const AUCUN: Messages = { avertissements: [], achats: [] };
 
 type Ouverte = { type: 'repas'; date: string; creneau: Creneau } | { type: 'regenerer'; date: string };
-
-interface Totaux { kcal: number; cout: number; proteines: number; fibres: number; incomplet: boolean }
-
-/** Totaux d'un jour : les repas désactivés ne comptent pas ; un repas mangé ailleurs compte pour ses kcal déclarées. */
-function totauxDuJour(j: JourStocke, repartition?: Readonly<Record<Creneau, number>>): Totaux {
-  const t: Totaux = { kcal: 0, cout: 0, proteines: 0, fibres: 0, incomplet: false };
-  for (const r of j.plan.repas) {
-    if (r.statut === 'desactive') continue;
-    if (r.statut === 'mange_ailleurs') {
-      // Sans kcal précisées, le serveur compte la part du créneau dans la cible du jour (répartition en %) ; à défaut,
-      // la cible du créneau portée par le plan ; sinon le total est incomplet.
-      const declarees = j.ajustements.mangeAilleurs[r.creneau];
-      const cible = j.plan.cibles.cibles[r.creneau];
-      const part = repartition?.[r.creneau];
-      if (typeof declarees === 'number') t.kcal += declarees;
-      else if (typeof part === 'number') t.kcal += (j.plan.cibles.cibleJourKcal * part) / 100;
-      else if (typeof cible === 'number') t.kcal += cible;
-      else t.incomplet = true;
-      continue;
-    }
-    t.kcal += r.nutriments.kcal;
-    t.cout += r.coutEur;
-    t.proteines += r.nutriments.proteines;
-    t.fibres += r.nutriments.fibres;
-  }
-  return t;
-}
 
 /** Rang d'un reste parmi les restes de sa préparation encore dans le plan : « 1/2 », « 2/2 ». */
 function rangReste(jours: JourStocke[], r: RepasPlanifie): { k: number; n: number } | undefined {
@@ -227,9 +200,7 @@ export function Aujourdhui({ plan, surPlan, ouvrirRecette, joursDejeunerEmporte 
   }
 
   // Le prochain repas : aujourd'hui seulement, le premier repas prévu dont l'heure plus 60 minutes n'est pas passée.
-  const prochain = jour && estAujourdhui
-    ? jour.plan.repas.find((r) => r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant, heuresRepas))
-    : undefined;
+  const prochain = jour && estAujourdhui ? prochainRepas(jour, maintenant, heuresRepas) : undefined;
   const repasOrdonnes = jour
     ? [...jour.plan.repas].sort((a, b) => CRENEAUX.indexOf(a.creneau) - CRENEAUX.indexOf(b.creneau))
     : [];

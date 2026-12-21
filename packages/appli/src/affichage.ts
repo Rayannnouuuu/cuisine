@@ -6,7 +6,9 @@
  * ligne. Testing Library ramène ces espaces à une espace simple : `getByText('415 g')` trouve « 415 g ».
  */
 import { CRENEAUX, niveauSatiete } from '@cuisine/core';
-import type { Creneau, Ingredient, LigneRecette } from '@cuisine/core';
+import type { AjustementCible, Conseil, Creneau, Ingredient, LigneRecette, RepasPlanifie } from '@cuisine/core';
+import { HEURES_REPAS, repasPasse } from './horloge.ts';
+import type { JourStocke } from './types.ts';
 
 /** Espace insécable. */
 export const NB = ' ';
@@ -218,4 +220,116 @@ export function avertissement(code: string): string {
   const [nom = '', ...parametres] = code.split(':');
   const phrase = Object.hasOwn(PHRASES, nom) ? PHRASES[nom]?.(parametres) : undefined;
   return phrase ? majuscule(phrase) : `Remarque : ${code}`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Journée : totaux et prochain repas (Aujourd'hui et résumé de Progrès)
+
+export interface Totaux { kcal: number; cout: number; proteines: number; fibres: number; incomplet: boolean }
+
+/** Totaux d'un jour : les repas désactivés ne comptent pas ; un repas mangé ailleurs compte pour ses kcal déclarées. */
+export function totauxDuJour(j: JourStocke, repartition?: Readonly<Record<Creneau, number>>): Totaux {
+  const t: Totaux = { kcal: 0, cout: 0, proteines: 0, fibres: 0, incomplet: false };
+  for (const r of j.plan.repas) {
+    if (r.statut === 'desactive') continue;
+    if (r.statut === 'mange_ailleurs') {
+      // Sans kcal précisées, le serveur compte la part du créneau dans la cible du jour (répartition en %) ; à défaut,
+      // la cible du créneau portée par le plan ; sinon le total est incomplet.
+      const declarees = j.ajustements.mangeAilleurs[r.creneau];
+      const cible = j.plan.cibles.cibles[r.creneau];
+      const part = repartition?.[r.creneau];
+      if (typeof declarees === 'number') t.kcal += declarees;
+      else if (typeof part === 'number') t.kcal += (j.plan.cibles.cibleJourKcal * part) / 100;
+      else if (typeof cible === 'number') t.kcal += cible;
+      else t.incomplet = true;
+      continue;
+    }
+    t.kcal += r.nutriments.kcal;
+    t.cout += r.coutEur;
+    t.proteines += r.nutriments.proteines;
+    t.fibres += r.nutriments.fibres;
+  }
+  return t;
+}
+
+/** Le prochain repas d'aujourd'hui : le premier repas prévu dont l'heure plus 60 minutes n'est pas passée. */
+export function prochainRepas(
+  jour: JourStocke, maintenant: Date, heures: Readonly<Record<Creneau, string>> = HEURES_REPAS,
+): RepasPlanifie | undefined {
+  return jour.plan.repas.find((r) => r.statut === 'prevu' && !repasPasse(r.date, r.creneau, maintenant, heures));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Progrès : poids, dates, ajustements de cible et conseils
+
+/** « 82,4 kg ». */
+export function poidsTexte(kg: number): string {
+  return `${nombre(kg, 1)}${NB}kg`;
+}
+
+const FORMAT_MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' });
+
+/** Date estimée, à dix jours près : « ≈ début mai » (jours 1–10), « ≈ mi-mai » (11–20), « ≈ fin mai » (21 et plus). */
+export function arriveeTexte(date: string): string {
+  const mois = FORMAT_MOIS.format(new Date(`${date}T00:00:00Z`));
+  const jour = Number(date.slice(8, 10));
+  if (jour <= 10) return `≈${NB}début ${mois}`;
+  if (jour <= 20) return `≈${NB}mi-${mois}`;
+  return `≈${NB}fin ${mois}`;
+}
+
+const kgSemaine = (x: number): string => `${nombre(Math.round(Math.abs(x) * 10) / 10, 1).replace(/,0$/, '')}${NB}kg`;
+
+/** Une phrase pour le dernier ajustement de la cible (§6.4) : ce qui a été constaté, puis ce qui a été décidé. */
+export function phraseAjustement(a: AjustementCible): string {
+  const nouvelle = `≈${NB}${nombre(a.nouvelleKcal)}${NB}kcal`;
+  if (a.raison === 'depart') return `Cible de départ : ${nouvelle}.`;
+  if (a.raison === 'manuel') return `Cible réglée par toi : ${nouvelle}.`;
+  const prevu = nombre(a.rythmeKgSemaine, a.rythmeKgSemaine * 100 % 10 === 0 ? 1 : 2);
+  const pente = a.penteKgSemaine;
+  const constat = pente === null ? `Ton rythme prévu est de ${prevu} kg par semaine`
+    : pente <= 0 ? `Tu perds ≈${NB}${kgSemaine(pente)} par semaine pour ${prevu} prévu`
+      : `Ton poids de tendance monte de ≈${NB}${kgSemaine(pente)} par semaine pour ${prevu} kg de perte prévu`;
+  const ecart = Math.abs(a.nouvelleKcal - a.ancienneKcal);
+  switch (a.raison) {
+    case 'lente': return `${constat} : cible baissée de ${ecart}${NB}kcal.`;
+    case 'rapide': return `${constat} : cible relevée de ${ecart}${NB}kcal.`;
+    case 'plancher': return `${constat}, mais tu es déjà à ton plancher : cible inchangée.`;
+    case 'dans_le_rythme': return `${constat} : tu es dans le rythme, cible inchangée.`;
+  }
+}
+
+/** Une phrase par conseil du bilan : une piste, jamais un reproche ni une consigne. */
+export function phraseConseil(c: Conseil): string {
+  const n = c.valeur ?? 0;
+  switch (c.code) {
+    case 'fringales_soir':
+      return `Fringales le soir ${n} jours cette semaine : une collation riche en protéines en fin d'après-midi peut aider.`;
+    case 'fringales_apres_midi':
+      return `Fringales l'après-midi ${n} jours cette semaine : une collation avec des protéines et des fibres cale plus longtemps.`;
+    case 'fringales_matin':
+      return `Fringales le matin ${n} jours cette semaine : un petit-déjeuner plus riche en protéines peut aider.`;
+    case 'ecarts':
+      return `${n} écarts cette semaine : rien à compenser, reprends simplement ton plan au prochain repas.`;
+    case 'proteines':
+      return `Objectif de protéines manqué ${n} jours : ajouter une source de protéines à un repas suffit souvent.`;
+    case 'creneau_saute':
+      return `${majuscule(c.creneau ? AVEC_ARTICLE[c.creneau] : 'un repas')} est souvent passé : s'il ne te convient pas, tu peux le désactiver.`;
+    case 'pesee_ancienne':
+      return 'Ta dernière pesée date un peu : une pesée le matin, à jeun, aide à garder ta cible juste.';
+    case 'perte_rapide':
+      return 'Tu perds plus vite que prévu : ta cible a été relevée un peu pour garder de l\'énergie.';
+    case 'encouragement':
+      if (c.motif === 'poids') return `Bravo : ≈${NB}${nombre(n, 1)}${NB}kg de moins cette semaine.`;
+      if (c.motif === 'proteines') return 'Objectif de protéines tenu : continue comme ça.';
+      return `${n} repas comme prévu cette semaine : belle régularité.`;
+  }
+}
+
+/** Poids saisi en kg : virgule ou point, une décimale au plus, de 30 à 300 ; null sinon. */
+export function lirePoidsKg(saisie: string): number | null {
+  const t = saisie.trim().replace(/\s*kg$/i, '').trim();
+  if (!/^\d{2,3}([.,]\d)?$/.test(t)) return null;
+  const kg = Number(t.replace(',', '.'));
+  return kg >= 30 && kg <= 300 ? kg : null;
 }

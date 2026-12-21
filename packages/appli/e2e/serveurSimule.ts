@@ -10,7 +10,7 @@ import { creerRng } from '@cuisine/core';
 import type { Creneau, Retour } from '@cuisine/core';
 import {
   appliquerReglages, assurerHorizon, autreChose, changerStatut, dateLocale, enregistrerRetour, ErreurMetier,
-  figerRepasPasses, listeDeCourses, marquerCoursesFaites, regenerer,
+  completerEtat, figerRepasPasses, listeDeCourses, marquerCoursesFaites, regenerer, vueSuivi,
 } from '@cuisine/serveur';
 import type { EtatUtilisateur, Reference, Resultat, Saisie } from '@cuisine/serveur';
 import type { Route } from './playwright.ts';
@@ -68,7 +68,8 @@ export class ServeurSimule {
       const { listeFaite: _faite, ...suite } = r.etat;
       this.etat = suite;
       const jours = suite.jours.filter((j) => j.date >= aujourdhui).sort((x, y) => x.date.localeCompare(y.date));
-      return { statut: 200, corps: { jours, avertissements: r.avertissements, achatsEnPlus: r.achatsEnPlus } };
+      // Contrat du serveur (plan 5) : chaque réponse de plan porte aussi le suivi du jour et la vue de Progrès.
+      return { statut: 200, corps: { jours, avertissements: r.avertissements, achatsEnPlus: r.achatsEnPlus, ...vueSuivi(completerEtat(suite)!, aujourdhui) } };
     };
     try {
       if (c.action === 'reglages') {

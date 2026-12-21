@@ -17,6 +17,11 @@ function Icone({ taille = 20, epaisseur = 1.8, children }: Proprietes & { childr
   );
 }
 
+/** Onglet « Progrès » : une courbe qui descend vers un repère. */
+export const IconeProgres = (p: Proprietes) => (
+  <Icone {...p}><path d="M4 6.5l5 4.5 4-3 7 8" /><path d="M4 20h16" /></Icone>
+);
+
 /** Onglet « Aujourd'hui » : deux cercles concentriques. */
 export const IconeAujourdhui = (p: Proprietes) => (
   <Icone {...p}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /></Icone>

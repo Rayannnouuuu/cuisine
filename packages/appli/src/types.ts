@@ -6,3 +6,7 @@ export type { JourStocke, Reglages } from '@cuisine/serveur';
 export type {
   Creneau, Ingredient, LigneCourses, LigneRecette, ListeCourses, Preferences, Profil, Retour,
 } from '@cuisine/core';
+import type { Ecart, Fringale } from '@cuisine/core';
+
+/** Suivi du jour que porte chaque réponse de plan (forme du serveur, `cas-suivi.ts`). */
+export interface SuiviJour { aujourdhui: string; fringales: Fringale[]; ecarts: Ecart[]; objectifProteinesG: number }

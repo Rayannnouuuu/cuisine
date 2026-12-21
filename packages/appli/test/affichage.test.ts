@@ -1,7 +1,9 @@
 import type { Ingredient, LigneRecette } from '@cuisine/core';
 import { describe, expect, it } from 'vitest';
+import type { AjustementCible, Conseil } from '@cuisine/core';
 import {
-  avertissement, dateLongue, euros, heure, kcal, nombre, NOMS_CRENEAUX, planGarde, poidsSec, quantite, satiete,
+  arriveeTexte, avertissement, dateLongue, euros, heure, kcal, nombre, NOMS_CRENEAUX, phraseAjustement, phraseConseil,
+  planGarde, poidsSec, poidsTexte, quantite, satiete,
 } from '../src/affichage.ts';
 
 /** Espace insécable (entre un nombre et son unité, après « ≈ ») et espace fine insécable (milliers, fr-FR). */
@@ -165,5 +167,64 @@ describe('planGarde', () => {
     expect(planGarde(new Date(2026, 11, 8, 7, 31), true)).toBe(`Plan enregistré sur ton téléphone le mardi 8 décembre à 7${NB}h${NB}31.`);
     expect(planGarde(new Date(2026, 11, 7, 19, 0), false))
       .toBe(`Le serveur ne répond pas : voici ton plan enregistré le lundi 7 décembre à 19${NB}h.`);
+  });
+});
+
+const ajust = (a: Partial<AjustementCible>): AjustementCible => ({
+  date: '2026-12-14', ancienneKcal: 1900, nouvelleKcal: 1800, raison: 'lente', penteKgSemaine: -0.2, rythmeKgSemaine: 0.5, ...a,
+});
+
+describe('phraseAjustement', () => {
+  it('lente : la pente arrondie à 0,1, le rythme prévu et la baisse', () => {
+    expect(phraseAjustement(ajust({ penteKgSemaine: -0.24 })))
+      .toBe(`Tu perds ≈${NB}0,2${NB}kg par semaine pour 0,5 prévu : cible baissée de 100${NB}kcal.`);
+  });
+  it('rapide : la cible est relevée', () => {
+    expect(phraseAjustement(ajust({ raison: 'rapide', penteKgSemaine: -0.96, ancienneKcal: 1800, nouvelleKcal: 1900 })))
+      .toBe(`Tu perds ≈${NB}1${NB}kg par semaine pour 0,5 prévu : cible relevée de 100${NB}kcal.`);
+  });
+  it('plancher : cible inchangée', () => {
+    const t = phraseAjustement(ajust({ raison: 'plancher', nouvelleKcal: 1900 }));
+    expect(t).toContain('déjà à ton plancher : cible inchangée.');
+  });
+  it('dans le rythme, manuel, départ', () => {
+    expect(phraseAjustement(ajust({ raison: 'dans_le_rythme', penteKgSemaine: -0.5, nouvelleKcal: 1900 }))).toContain('cible inchangée');
+    expect(phraseAjustement(ajust({ raison: 'manuel', nouvelleKcal: 1750 }))).toBe(`Cible réglée par toi : ≈${NB}1${FINE}750${NB}kcal.`);
+    expect(phraseAjustement(ajust({ raison: 'depart', nouvelleKcal: 1800 }))).toBe(`Cible de départ : ≈${NB}1${FINE}800${NB}kcal.`);
+  });
+  it('sans pente connue, la phrase reste lisible', () => {
+    expect(phraseAjustement(ajust({ penteKgSemaine: null }))).not.toMatch(/null|NaN/);
+  });
+});
+
+describe('phraseConseil', () => {
+  const codes: Conseil[] = [
+    { code: 'fringales_soir', valeur: 3 }, { code: 'fringales_apres_midi', valeur: 3 }, { code: 'fringales_matin', valeur: 4 },
+    { code: 'ecarts', valeur: 3 }, { code: 'proteines', valeur: 4 }, { code: 'creneau_saute', creneau: 'dejeuner' },
+    { code: 'pesee_ancienne' }, { code: 'perte_rapide' },
+    { code: 'encouragement', motif: 'poids', valeur: 0.4 }, { code: 'encouragement', motif: 'repas', valeur: 12 },
+    { code: 'encouragement', motif: 'proteines' },
+  ];
+  it('une phrase pour chaque code, jamais de « tu dois », jamais de reproche', () => {
+    const phrases = codes.map(phraseConseil);
+    for (const p of phrases) {
+      expect(p.length).toBeGreaterThan(10);
+      expect(p).not.toMatch(/tu dois|faute|raté|undefined|NaN/i);
+    }
+    expect(new Set(phrases).size).toBe(codes.length);
+    expect(phraseConseil({ code: 'creneau_saute', creneau: 'dejeuner' })).toContain('déjeuner');
+  });
+});
+
+describe('arriveeTexte et poidsTexte', () => {
+  it('début, mi et fin de mois', () => {
+    expect(arriveeTexte('2027-05-15')).toBe(`≈${NB}mi-mai`);
+    expect(arriveeTexte('2027-05-03')).toBe(`≈${NB}début mai`);
+    expect(arriveeTexte('2027-02-21')).toBe(`≈${NB}fin février`);
+    expect(arriveeTexte('2027-08-10')).toBe(`≈${NB}début août`);
+  });
+  it('un poids à une décimale', () => {
+    expect(poidsTexte(82.4)).toBe(`82,4${NB}kg`);
+    expect(poidsTexte(80)).toBe(`80,0${NB}kg`);
   });
 });
