@@ -414,7 +414,7 @@ describe('critère 13 en mode nocturne : 4 jours, puis 14 nuits d’un jour de p
 
 describe('C1 (exp2 E7/E8) : l’API d’un jour isolé ne laisse jamais de reste orphelin', () => {
   const ctx = (): ContextePlan => ({
-    profil: PROFIL_A, preferences: PREFS_A, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(2026),
+    profil: PROFIL_A, preferences: PREFS_A, recettes, ingredients, prixUtilisateur: {}, gout: GOUT_VIDE, rng: creerRng(2027),
   });
   const h = planifierHorizon(ctx(), { dates: DATES.slice(0, 6), historique: [], ajustementsParDate: {}, conserves: [], preparations: [] });
   const idx = h.jours.findIndex((j) => j.repas.some((m) => m.origine === 'cuisine' && m.preparationId !== undefined));

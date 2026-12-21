@@ -76,6 +76,41 @@ describe('validerIngredient', () => {
   it('signale un rayon inconnu', () => {
     expect(validerIngredient({ ...source('poulet'), rayon: 'cave' as 'frais' }, EXTRAIT)).toContainEqual(expect.stringMatching(/^poulet : .*cave/));
   });
+  describe('plats plaisir', () => {
+    const plaisir = (surcharge: Partial<Recette> = {}): Recette => recette({
+      etiquettes: ['plaisir'], portionsMax: 1, conservationJours: 0, creneaux: ['diner'],
+      etapes: ['Cuire.', 'Saisir.', 'Assembler.', 'Servir.'], tempsPreparationMin: 10, tempsCuissonMin: 20,
+      materiel: ['four', 'airfryer', 'plaques', 'micro_ondes'], ...surcharge,
+    });
+    const erreursPlaisir = (r: Recette): string[] => validerRecette(r, ING).filter((m) => /plaisir/.test(m));
+    const ligne = (n: number) => Array.from({ length: n }, (_, k) => ({ ingredientId: 'courgette', quantite: 1 + k, unite: 'g' as const, ajustable: false }));
+
+    it('accepte une recette plaisir dans les limites', () => {
+      expect(erreursPlaisir(plaisir())).toEqual([]);
+      expect(erreursPlaisir(plaisir({ lignes: [...bowlPoulet.lignes, ...ligne(4)] }))).toEqual([]);
+    });
+    it('refuse 5 étapes', () => {
+      expect(erreursPlaisir(plaisir({ etapes: ['a.', 'b.', 'c.', 'd.', 'e.'] }))).toContainEqual(expect.stringMatching(/^bowl-poulet : plaisir.*étapes/));
+    });
+    it('refuse 11 min de préparation', () => {
+      expect(erreursPlaisir(plaisir({ tempsPreparationMin: 11, tempsCuissonMin: 10 }))).toContainEqual(expect.stringMatching(/^bowl-poulet : plaisir.*préparation/));
+    });
+    it('refuse 31 min au total', () => {
+      expect(erreursPlaisir(plaisir({ tempsPreparationMin: 10, tempsCuissonMin: 21 }))).toContainEqual(expect.stringMatching(/^bowl-poulet : plaisir.*total/));
+    });
+    it('refuse 9 lignes', () => {
+      expect(erreursPlaisir(plaisir({ lignes: [...bowlPoulet.lignes, ...ligne(5)] }))).toContainEqual(expect.stringMatching(/^bowl-poulet : plaisir.*lignes/));
+    });
+    it('refuse portionsMax 2', () => {
+      expect(erreursPlaisir(plaisir({ portionsMax: 2, conservationJours: 2 }))).toContainEqual(expect.stringMatching(/^bowl-poulet : plaisir.*portionsMax/));
+    });
+    it('refuse un matériel hors four, airfryer, plaques, micro-ondes', () => {
+      expect(erreursPlaisir(plaisir({ materiel: ['mixeur'] }))).toContainEqual(expect.stringMatching(/^bowl-poulet : plaisir.*mixeur/));
+    });
+    it('laisse passer 9 lignes sur une recette non plaisir', () => {
+      expect(validerRecette(recette({ lignes: [...bowlPoulet.lignes, ...ligne(5)] }), ING).join()).not.toMatch(/lignes/);
+    });
+  });
   it('rapporte toutes les erreurs', () => {
     expect(validerIngredient({ ...source('poulet'), prix: -1, ciqualCode: '0', familles: ['x'] }, EXTRAIT).length).toBeGreaterThanOrEqual(3);
   });

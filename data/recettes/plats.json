@@ -12775,5 +12775,564 @@
       "sans_cuisson"
     ],
     "proteinePrincipale": "legumineuse"
+  },
+  {
+    "id": "plat-steak-a-cheval-frites",
+    "nom": "Steak à cheval, frites au four et salade",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "frites_four",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "oeufs",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Lancer les frites à l'airfryer, ou au four chaud, en les retournant à mi-cuisson.",
+      "Mélanger le fromage blanc avec la moutarde et l'échalote hachée, assaisonner la salade avec un peu d'huile.",
+      "Saisir le steak à la poêle, puis cuire l'œuf au plat dans la même poêle.",
+      "Dresser le steak, l'œuf posé dessus, avec les frites, la salade et la sauce."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "airfryer",
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "plaisir",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-tartare-boeuf-frites-salade",
+    "nom": "Tartare de bœuf préparé, frites au four et salade",
+    "creneaux": [
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 130,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "frites_four",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "cornichons",
+        "quantite": 20,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 8,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ketchup",
+        "quantite": 10,
+        "unite": "g",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Bœuf haché frais acheté le jour même : le garder au frigo jusqu'au moment de le préparer.",
+      "Lancer les frites à l'airfryer, ou au four chaud, en les retournant à mi-cuisson.",
+      "Hacher l'échalote et les cornichons, les mélanger au bœuf cru avec la moutarde, le ketchup et un peu d'huile, puis façonner.",
+      "Servir le tartare avec les frites et la salade assaisonnée."
+    ],
+    "tempsPreparationMin": 10,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "airfryer",
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "plaisir",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-steak-frites-salade",
+    "nom": "Steak-frites au four, sauce moutarde et salade",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "boeuf_hache_5",
+        "quantite": 140,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "frites_four",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "echalote",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 50,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 6,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 3,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Lancer les frites à l'airfryer, ou au four chaud, en les retournant à mi-cuisson.",
+      "Mélanger le fromage blanc, la moutarde et l'échalote hachée pour la sauce.",
+      "Saisir le steak à la poêle avec un filet d'huile, en le retournant une fois.",
+      "Servir avec les frites, la tomate coupée, la salade et la sauce."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "airfryer",
+      "plaques"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "plaisir",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "boeuf",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-poulet-frites-sauce-yaourt",
+    "nom": "Poulet-frites croustillants, sauce yaourt et crudités",
+    "creneaux": [
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 150,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "frites_four",
+        "quantite": 200,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "ail",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Lancer les frites à l'airfryer, ou au four chaud, en les retournant à mi-cuisson.",
+      "Couper le poulet en lanières, les huiler et les saupoudrer de paprika, puis les cuire avec les frites pendant les dernières minutes.",
+      "Mélanger le yaourt avec l'ail écrasé, saler.",
+      "Servir avec les crudités et la sauce."
+    ],
+    "tempsPreparationMin": 8,
+    "tempsCuissonMin": 15,
+    "materiel": [
+      "airfryer",
+      "plaques"
+    ],
+    "cuisine": "americaine",
+    "etiquettes": [
+      "plaisir",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-kebab-poulet-pita-maison",
+    "nom": "Kebab maison au poulet dans un pain pita",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "blanc_poulet",
+        "quantite": 140,
+        "unite": "g",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "pain_pita",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "oignon_rouge",
+        "quantite": 0.5,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "yaourt_nature",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "paprika",
+        "quantite": 3,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 5,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Couper le poulet en fines lanières et les enrober de paprika, de sel et d'un filet d'huile.",
+      "Les saisir à la poêle bien chaude jusqu'à ce qu'elles soient dorées.",
+      "Réchauffer les pains pita, trancher la tomate, émincer l'oignon et la salade, saler le yaourt.",
+      "Garnir les pains de poulet, de crudités et de sauce yaourt."
+    ],
+    "tempsPreparationMin": 8,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "plaques"
+    ],
+    "cuisine": "turque",
+    "etiquettes": [
+      "plaisir",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "poulet",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-croque-monsieur-salade",
+    "nom": "Croque-monsieur au jambon dégraissé et salade",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_mie_complet",
+        "quantite": 4,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "jambon_blanc_degraisse",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "emmental_rape",
+        "quantite": 30,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "fromage_blanc_0",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "salade_verte",
+        "quantite": 100,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "moutarde",
+        "quantite": 5,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "huile_olive",
+        "quantite": 4,
+        "unite": "ml",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Tartiner deux tranches de pain avec le fromage blanc mélangé à la moutarde.",
+      "Garnir de jambon, refermer avec les autres tranches et parsemer d'emmental.",
+      "Cuire à l'airfryer, ou au four chaud, jusqu'à ce que le fromage soit doré.",
+      "Servir avec la salade, la tomate et un filet d'huile."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "airfryer",
+      "four"
+    ],
+    "cuisine": "francaise",
+    "etiquettes": [
+      "plaisir",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
+  },
+  {
+    "id": "plat-pizza-express-pita",
+    "nom": "Pizza express sur pain pita, jambon et roquette",
+    "creneaux": [
+      "dejeuner",
+      "diner"
+    ],
+    "lignes": [
+      {
+        "ingredientId": "pain_pita",
+        "quantite": 2,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "sauce_tomate",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "mozzarella",
+        "quantite": 60,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "jambon_blanc_degraisse",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": true
+      },
+      {
+        "ingredientId": "champignon_paris",
+        "quantite": 80,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "roquette",
+        "quantite": 40,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "herbes_provence",
+        "quantite": 1,
+        "unite": "g",
+        "ajustable": false
+      },
+      {
+        "ingredientId": "tomate",
+        "quantite": 1,
+        "unite": "unite",
+        "ajustable": false
+      }
+    ],
+    "etapes": [
+      "Poser les pains pita sur une plaque et les tartiner de sauce tomate.",
+      "Garnir de champignons émincés, de jambon en morceaux et de mozzarella, puis parsemer d'herbes.",
+      "Enfourner à four chaud jusqu'à ce que le fromage soit fondu.",
+      "Servir avec la roquette et la tomate coupée."
+    ],
+    "tempsPreparationMin": 5,
+    "tempsCuissonMin": 10,
+    "materiel": [
+      "four"
+    ],
+    "cuisine": "italienne",
+    "etiquettes": [
+      "plaisir",
+      "rapide",
+      "riche_proteines"
+    ],
+    "proteinePrincipale": "laitier",
+    "transportable": false,
+    "portionsMax": 1,
+    "conservationJours": 0,
+    "source": "amorcage"
   }
 ]

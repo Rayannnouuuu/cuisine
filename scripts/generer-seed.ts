@@ -39,7 +39,7 @@ const REQUETE = 'supabase/verifier-reference.sql';
  * distant) ne sont jamais modifiées. Les insertions sont des upserts : la base finale égale la dernière version.
  * Le suffixe distingue le nom (Supabase rapproche les migrations par le nom après l'horodatage).
  */
-const VERSION_DONNEES = { horodatage: '20261208100000', suffixe: '_v2' };
+const VERSION_DONNEES = { horodatage: '20261221100100', suffixe: '_v3' };
 const { horodatage, suffixe } = VERSION_DONNEES;
 const fichiers: Record<string, string> = {
   [`${MIGRATIONS}/${horodatage}_donnees_ingredients${suffixe}.sql`]:

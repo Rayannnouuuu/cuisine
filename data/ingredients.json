@@ -448,6 +448,23 @@
     ]
   },
   {
+    "id": "frites_four",
+    "nom": "Frites surgelées pour le four",
+    "ciqualCode": "4044",
+    "prix": 2.8,
+    "unitePrix": "kg",
+    "conditionnement": {
+      "quantite": 1000,
+      "unite": "g"
+    },
+    "rayon": "surgeles",
+    "placard": false,
+    "familles": [
+      "legume",
+      "feculent"
+    ]
+  },
+  {
     "id": "germes_soja",
     "nom": "Germes de soja",
     "ciqualCode": "20183",
@@ -490,6 +507,24 @@
     "placard": false,
     "familles": [
       "legume"
+    ]
+  },
+  {
+    "id": "jambon_blanc_degraisse",
+    "nom": "Jambon blanc dégraissé",
+    "ciqualCode": "28906",
+    "prix": 16,
+    "unitePrix": "kg",
+    "poidsUnitaireG": 45,
+    "conditionnement": {
+      "quantite": 4,
+      "unite": "unite"
+    },
+    "rayon": "frais",
+    "placard": false,
+    "familles": [
+      "viande",
+      "porc"
     ]
   },
   {

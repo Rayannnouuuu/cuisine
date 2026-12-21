@@ -27,6 +27,11 @@ const UNITES_LIGNE: readonly string[] = ['g', 'ml', 'unite'];
 /** Quantité d'ingrédient écrite dans une étape (les durées et températures restent permises). */
 const QUANTITE_ETAPE = /(?<![\p{L}\d])\d+(?:[.,]\d+)?\s*(?:kg|mg|g|ml|cl|dl|l|c\. ?à ?s\.|c\. ?à ?c\.|cuillères?|pincées?|gousses?|tranches?)(?![\p{L}\d])/iu;
 
+/** Limites d'un plat plaisir (étiquette `plaisir`) : simple, sans restes. */
+const PLAISIR = {
+  etapes: 4, preparationMin: 10, totalMin: 30, lignes: 8, materiel: ['four', 'airfryer', 'plaques', 'micro_ondes'] as readonly Materiel[],
+};
+
 const positif = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const vide = (s: unknown): boolean => typeof s !== 'string' || s.trim() === '';
 
@@ -95,6 +100,15 @@ export function validerRecette(r: Recette, ings: ReadonlyMap<string, Ingredient>
   if (r.portionsMax >= 2 && !(r.conservationJours >= 1)) err('portionsMax ≥ 2 mais conservation inférieure à 1 jour');
   if (r.portionsMax >= 2) {
     for (const c of creneaux) if (!CRENEAUX_PRINCIPAUX.includes(c)) err(`restes impossibles sur le créneau ${c} (déjeuner ou dîner seulement)`);
+  }
+
+  if (r.etiquettes.includes('plaisir')) {
+    if (r.etapes.length > PLAISIR.etapes) err(`plaisir : ${r.etapes.length} étapes, au plus ${PLAISIR.etapes}`);
+    if (r.tempsPreparationMin > PLAISIR.preparationMin) err(`plaisir : préparation ${r.tempsPreparationMin} min, au plus ${PLAISIR.preparationMin} min`);
+    if (temps > PLAISIR.totalMin) err(`plaisir : temps total ${temps} min, au plus ${PLAISIR.totalMin} min`);
+    if (r.lignes.length > PLAISIR.lignes) err(`plaisir : ${r.lignes.length} lignes, au plus ${PLAISIR.lignes}`);
+    if (r.portionsMax !== 1) err(`plaisir : portionsMax ${r.portionsMax}, il doit valoir 1 (jamais de restes)`);
+    for (const m of r.materiel) if (!PLAISIR.materiel.includes(m)) err(`plaisir : matériel ${m} non autorisé (four, airfryer, plaques, micro_ondes seulement)`);
   }
 
   if (lignesOk && r.lignes.length > 0) {
