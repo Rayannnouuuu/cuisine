@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PENALITE_ACCOMPAGNEMENT, avecAccompagnement, choisirAccompagnements } from '../src/accompagnement.ts';
 import { evaluerRecette, facteurPourCible } from '../src/nutrition.ts';
 import {
-  BONUS_PLAISIR, BUDGET_PLAISIR, PLAISIR_MAX_7_JOURS, POIDS_PROTEINES, construireRepas, estPlaisir, planifierJour,
+  BONUS_PLAISIR, BUDGET_PLAISIR, PLAISIR_ECART_JOURS, POIDS_PROTEINES, construireRepas, estPlaisir, planifierJour,
 } from '../src/planificateur.ts';
 import type { ContextePlan, EntreeJour } from '../src/planificateur.ts';
 import { creerRng } from '../src/rng.ts';
@@ -520,7 +520,7 @@ describe('planifierJour : plats plaisir (§6.8)', () => {
   it('estPlaisir : étiquette plaisir ; sans plaisir récent ni voisin, le plaisir favori est choisi', () => {
     expect(estPlaisir(plaisirA)).toBe(true);
     expect(estPlaisir(dinerX)).toBe(false);
-    expect(PLAISIR_MAX_7_JOURS).toBe(3);
+    expect(PLAISIR_ECART_JOURS).toBe(6);
     for (let graine = 1; graine <= 3; graine++) expect(diner(planifierJour(ctx({ rng: creerRng(graine) }), entree()))).toMatch(/^plaisir-/);
   });
 
@@ -568,28 +568,43 @@ describe('planifierJour : plats plaisir (§6.8)', () => {
     expect(diner(planifierJour(ctx(), entree({ imposes: [impose] })))).toBe('diner-x');
   });
 
-  it('3 plaisirs (PLAISIR_MAX_7_JOURS) dans les 6 jours précédents : aucun ; 2, ou un 3e il y a 7 jours : permis', () => {
+  it('deux plaisirs à au moins PLAISIR_ECART_JOURS jours : un plaisir il y a 5 jours ferme, il y a 6 jours, non', () => {
     // Variété courte (2 jours) : seule la règle des plaisirs peut écarter plaisir-a et plaisir-b.
     const preferences = { ...PREFS_TEST, varieteJours: 2, varieteJoursFavori: 2 };
-    const trois = [cuisine(plaisirA, '2026-11-25'), cuisine(plaisirB, '2026-11-27'), cuisine(plaisirA, '2026-11-29')];
     for (let graine = 1; graine <= 3; graine++) {
       const c = ctx({ preferences, rng: creerRng(graine) });
-      expect(diner(planifierJour(c, entree({ historique: trois })))).toBe('diner-x');
-      expect(diner(planifierJour(c, entree({ historique: trois.slice(1) })))).toMatch(/^plaisir-/);
-      const septJours = [cuisine(plaisirB, '2026-11-24'), ...trois.slice(1)];
-      expect(diner(planifierJour(c, entree({ historique: septJours })))).toMatch(/^plaisir-/);
+      expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirA, '2026-11-26')] }))), `graine ${graine}`).toBe('diner-x');
+      expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirA, '2026-11-25')] }))), `graine ${graine}`).toMatch(/^plaisir-/);
+      // un plaisir mangé ailleurs il y a 3 jours ne compte pas
+      const ailleurs = { ...cuisine(plaisirA, '2026-11-28'), statut: 'mange_ailleurs' as const };
+      expect(diner(planifierJour(c, entree({ historique: [ailleurs] }))), `graine ${graine}`).toMatch(/^plaisir-/);
     }
   });
 
-  it('aucun plaisir dans les 6 jours précédents : le plaisir reçoit BONUS_PLAISIR (à égalité, il est choisi)', () => {
+  it('plaisir déjà planifié plus loin (futurs) : refusé à 3 et 5 jours, permis à 6 ; l\'écart vaut des deux côtés', () => {
+    const preferences = { ...PREFS_TEST, varieteJours: 2, varieteJoursFavori: 2 };
+    for (let graine = 1; graine <= 3; graine++) {
+      const c = ctx({ preferences, rng: creerRng(graine) });
+      const futur = (date: string): string | undefined => diner(planifierJour(c, entree({ futurs: [cuisine(plaisirA, date)] })));
+      expect(futur('2026-12-04'), `graine ${graine}`).toBe('diner-x');
+      expect(futur('2026-12-06'), `graine ${graine}`).toBe('diner-x');
+      expect(futur('2026-12-07'), `graine ${graine}`).toMatch(/^plaisir-/);
+      // jour replanifié au milieu de l'horizon : plaisirs 6 jours avant et 6 jours après, permis ; 5 jours après, refusé
+      const milieu = (date: string): EntreeJour => entree({ historique: [cuisine(plaisirB, '2026-11-25')], futurs: [cuisine(plaisirA, date)] });
+      expect(diner(planifierJour(c, milieu('2026-12-07'))), `graine ${graine}`).toMatch(/^plaisir-/);
+      expect(diner(planifierJour(c, milieu('2026-12-06'))), `graine ${graine}`).toBe('diner-x');
+    }
+  });
+
+  it('plaisir permis ce jour : il reçoit BONUS_PLAISIR (à égalité, il est choisi)', () => {
     expect(BONUS_PLAISIR).toBeGreaterThan(0);
     // diner-x et plaisir-a ont les mêmes kcal, le même ingrédient, un goût neutre et le même tirage ; diner-x vient d'abord.
     const c = contexte({ recettes: [...autres, dinerX, plaisirA, plaisirB], rng: () => 0.5 });
     expect(diner(planifierJour(c, entree()))).toBe('plaisir-a');
-    // un plaisir il y a 3 jours (ni la veille, ni la limite) : pas de bonus, l'ordre du catalogue départage
+    // un plaisir il y a 3 jours : plaisir refusé
     expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirB, '2026-11-28')] })))).toBe('diner-x');
-    // il y a 7 jours : hors des 6 jours précédents, le bonus revient
-    expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirB, '2026-11-24')] })))).toBe('plaisir-a');
+    // il y a 6 jours : plaisir permis, avec le bonus
+    expect(diner(planifierJour(c, entree({ historique: [cuisine(plaisirB, '2026-11-25')] })))).toBe('plaisir-a');
   });
 });
 

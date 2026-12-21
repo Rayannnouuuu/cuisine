@@ -476,9 +476,10 @@ describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte
   });
   /**
    * Budget de la semaine du cas A-perte : le plus petit multiple de 10 € (comme les 50, 60, 70 et 100 € des tests de
-   * planifierSemaine ci-dessus) pour lequel les 4 semaines planifiées sans priorité n'ont aucun
-   * `budget_semaine_depasse`. Semaines en dépassement, sans / avec priorité (graine 2026) : 60 € 4/4, 70 € 4/4,
-   * 80 € 2/2, 90 € 0/0 (au pas de 5 €, 85 € donne 0/2).
+   * planifierSemaine ci-dessus) pour lequel les 4 semaines planifiées n'ont aucun `budget_semaine_depasse`, sans
+   * comme avec priorité. Graine 2026, semaines en dépassement sans / avec priorité (plats plaisir en 28 jours) :
+   * 50 € 4/4 (5/5), 60 € 4/4 (5/5), 70 € 4/4 (5/5), 80 € 3/2 (4/5), 90 € 0/0 (4/4), 100 € 0/0 (4/4) ; au pas de
+   * 5 €, 65 € 4/4, 75 € 4/4, 85 € 1/0. À 90 €, graines 1 à 4 : 0/0 partout, 4 ou 5 plats plaisir.
    */
   const BUDGET_SEMAINE = 90;
   /** Quatre semaines planifiées l'une après l'autre (planifierSemaine), budget de BUDGET_SEMAINE € par semaine. */
@@ -500,14 +501,19 @@ describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte
   const manquants = (jours: readonly PlanJour[]): number =>
     jours.reduce((n, j) => n + j.avertissements.filter((a) => a.startsWith('aucune_recette:')).length, 0);
   const plaisirsDu = (j: PlanJour): RepasPlanifie[] => j.repas.filter((m) => actif(m) && estPlaisir(parId.get(m.recetteId) as Recette));
-  /** Plats plaisir : jamais deux le même jour, jamais deux jours de suite ; renvoie leur nombre. */
-  const verifierPlaisirs = (jours: readonly PlanJour[]): number => {
-    for (const [i, j] of jours.entries()) {
-      expect(plaisirsDu(j).length, j.date).toBeLessThanOrEqual(1);
-      const veille = jours[i - 1];
-      if (veille && plaisirsDu(veille).length > 0) expect(plaisirsDu(j), `${veille.date} → ${j.date}`).toEqual([]);
+  /**
+   * Plats plaisir (§6.8) : de 4 à 12 sur les 28 jours (1 à 3 par semaine en moyenne), deux plats plaisir toujours à
+   * 6 jours d'écart au moins (donc jamais deux le même jour ni deux jours de suite) ; renvoie leurs dates.
+   */
+  const verifierPlaisirs = (jours: readonly PlanJour[]): string[] => {
+    const dates = jours.flatMap((j) => plaisirsDu(j).map((m) => m.date)).sort();
+    for (const [i, d] of dates.entries()) {
+      const prec = dates[i - 1];
+      if (prec !== undefined) expect(ecartJours(prec, d), `${prec} → ${d}`).toBeGreaterThanOrEqual(6);
     }
-    return jours.reduce((n, j) => n + plaisirsDu(j).length, 0);
+    expect(dates.length, `${dates.length} plats plaisir en 28 jours : ${dates.join(', ')}`).toBeGreaterThanOrEqual(4);
+    expect(dates.length, `${dates.length} plats plaisir en 28 jours : ${dates.join(', ')}`).toBeLessThanOrEqual(12);
+    return dates;
   };
 
   let sans: PlanHorizon;
@@ -540,12 +546,8 @@ describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte
     }
   });
 
-  it('plats plaisir : 1 à 3 par semaine en moyenne, jamais deux jours de suite, jamais deux le même jour', () => {
-    for (const h of [sans, avec]) {
-      const n = verifierPlaisirs(h.jours);
-      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeGreaterThanOrEqual(1);
-      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeLessThanOrEqual(3);
-    }
+  it('plats plaisir : 4 à 12 en 28 jours, toujours à 6 jours d\'écart au moins, sans comme avec priorité', () => {
+    for (const h of [sans, avec]) verifierPlaisirs(h.jours);
   });
 
   it(`planifierSemaine, ${BUDGET_SEMAINE} € par semaine : aucun budget_semaine_depasse, sans comme avec priorité ; pas de repas manquant de plus`, () => {
@@ -554,11 +556,9 @@ describe('A-perte : priorité aux protéines et plats plaisir (profil A en perte
     expect(manquants(semainesAvec.flatMap((h) => h.jours))).toBeLessThanOrEqual(manquants(semainesSans.flatMap((h) => h.jours)));
   });
 
-  it(`planifierSemaine, ${BUDGET_SEMAINE} € par semaine : plats plaisir 1 à 3 par semaine, jamais voisins, budget tenu`, () => {
+  it(`planifierSemaine, ${BUDGET_SEMAINE} € par semaine : plats plaisir 4 à 12 en 28 jours, à 6 jours d'écart au moins, budget tenu`, () => {
     for (const plans of [semainesSans, semainesAvec]) {
-      const n = verifierPlaisirs(plans.flatMap((h) => h.jours));
-      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeGreaterThanOrEqual(1);
-      expect(n / 4, `${n} plats plaisir en 28 jours`).toBeLessThanOrEqual(3);
+      verifierPlaisirs(plans.flatMap((h) => h.jours));
       expect(depassements(plans)).toEqual([]);
     }
   });

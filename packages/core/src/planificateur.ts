@@ -1,6 +1,6 @@
 import { PENALITE_ACCOMPAGNEMENT, accompagnementsDe, choisirAccompagnements } from './accompagnement.ts';
 import { besoinCalorique } from './calories.ts';
-import { ajouterJours, ecartJours } from './dates.ts';
+import { ecartJours } from './dates.ts';
 import { scoreGout } from './gout.ts';
 import { evaluerRecette, facteurPourCible } from './nutrition.ts';
 import { estAutorisee } from './regles.ts';
@@ -71,8 +71,14 @@ const SEUIL_AVERTISSEMENT_JOUR = 0.05;
 export function estPlaisir(r: Recette): boolean {
   return r.etiquettes.includes('plaisir');
 }
-/** Plats plaisir au plus sur 7 jours glissants : un de plus est refusé quand les 6 jours précédents en comptent autant. */
-export const PLAISIR_MAX_7_JOURS = 3;
+/**
+ * Écart minimal entre deux plats plaisir actifs (§6.8), en jours : un plat plaisir est refusé le jour D si un repas
+ * plaisir actif tombe entre D − 5 et D + 5 dans ce que voit le planificateur (historique, `lendemain`, `futurs`), le
+ * jour D lui-même relevant de la règle « jamais deux le même jour ». Au plus 5 par 28 jours ; avec 3 sur 7 jours
+ * glissants, les plats plaisir revenaient dès que la règle le permettait sous des budgets serrés (2,5 par semaine à
+ * 60 € sur A-perte, ≈ 3 par semaine sur le profil réel à 65 €, liste au-dessus du budget 23 semaines sur 24).
+ */
+export const PLAISIR_ECART_JOURS = 6;
 /**
  * Marge de budget d'un plat plaisir (§6.8) quand le profil a un budget de la semaine : à chaque niveau, son coût va
  * jusqu'au budget du créneau × BUDGET_PLAISIR (jamais moins que le facteur du niveau), ses variantes avec
@@ -83,12 +89,12 @@ export const PLAISIR_MAX_7_JOURS = 3;
  */
 export const BUDGET_PLAISIR = 2;
 /**
- * Prime de score d'un plat plaisir quand les 6 jours précédents n'en comptent aucun (§6.8 : 1 à 3 par semaine).
- * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026), budgets de 5 € par repas : à 0, aucun plaisir ; de
- * 0,5 à 3, 4 plaisirs en 28 jours (1 par semaine, avec ou sans priorité aux protéines ; de même pour les graines 1 à
- * 4). Avec 90 € par semaine (marge BUDGET_PLAISIR) : 6 plaisirs sans priorité, 7 avec. 0,5 retenu : le plus petit qui
- * suffit, il écarte le moins les plats mieux notés (dès 0,75, un plaisir au facteur maximal prend le premier dîner
- * du plan de départ de recalcul.test.ts).
+ * Prime de score d'un plat plaisir les jours où il est permis (aucun plaisir actif à moins de PLAISIR_ECART_JOURS
+ * jours ; §6.8 : 1 à 3 par semaine). Réglage sur A-perte (profil A en perte, 28 jours, graine 2026), plaisirs en
+ * 28 jours sans / avec priorité aux protéines, budgets de 5 € par repas puis 90 € par semaine : à 0, 0 / 0 puis
+ * 0 / 2 ; à 0,25, 1 / 3 puis 3 / 3 ; à 0,5, 5 / 5 puis 4 / 4 (graines 1 à 4 : 4 ou 5 partout) ; à 1, 5 / 5 puis
+ * 4 / 4. 0,5 retenu : le plus petit qui suffit, il écarte le moins les plats mieux notés (dès 0,75, un plaisir au
+ * facteur maximal prend le premier dîner du plan de départ de recalcul.test.ts).
  */
 export const BONUS_PLAISIR = 0.5;
 /**
@@ -98,8 +104,9 @@ export const BONUS_PLAISIR = 0.5;
  * Réglage sur A-perte (profil A en perte, 28 jours, graine 2026, objectif 115 g), 148,3 g par jour sans priorité ;
  * avec : 158,1 g à 0,25 (× 1,07), 159,2 g à 0,3, 161,9 g à 0,35 (× 1,09), 168,7 g à 0,4, 169,4 g à 0,5 (× 1,14 ;
  * × 1,11 à 1,16 pour les graines 1 à 4), 181,4 g à 1 (× 1,22). 0,5 retenu, sans repas manquant ni journée hors
- * tolérance. À 90 € par semaine, 127,4 → 140,6 g, sans dépassement du budget ; la priorité coûte plus cher : au
- * pas de 5 €, 85 € suffit sans priorité, pas avec (1 ou 2 semaines en dépassement pour un poids de 0,3 à 0,5).
+ * tolérance. Mesures faites avant l'écart de PLAISIR_ECART_JOURS entre plats plaisir ; avec lui, à 0,5 : 148,5 →
+ * 168,8 g (× 1,14 ; × 1,12 à 1,15 pour les graines 1 à 4), et 130,5 → 137,8 g à 90 € par semaine, sans dépassement
+ * du budget.
  */
 export const POIDS_PROTEINES = 0.5;
 
@@ -135,26 +142,16 @@ function repasPlaisir(recettes: ReadonlyMap<string, Recette>, m: RepasPlanifie):
   return actif(m) && r !== undefined && estPlaisir(r);
 }
 
-/** Repas plaisir actifs de l'historique dans les 6 jours précédant `e.date`. */
-function plaisirsRecents(e: EntreeJour, recettes: ReadonlyMap<string, Recette>): number {
-  return e.historique.filter((m) => {
-    const ecart = ecartJours(m.date, e.date);
-    return ecart >= 1 && ecart <= 6 && repasPlaisir(recettes, m);
-  }).length;
-}
-
 /**
  * Vrai si aucun plat plaisir ne peut être planifié le jour `e.date`, quel que soit le reste du jour (§6.8) : un repas
- * plaisir actif la veille (historique) ou le lendemain (`lendemain`, `futurs`), ou déjà PLAISIR_MAX_7_JOURS dans les
- * 6 jours précédents.
+ * plaisir actif à moins de PLAISIR_ECART_JOURS jours, avant (historique) ou après (`lendemain`, `futurs`), ce qui
+ * couvre la veille et le lendemain. Le jour même relève de `compatible`.
  */
 function plaisirFerme(e: EntreeJour, recettes: ReadonlyMap<string, Recette>): boolean {
-  const veille = ajouterJours(e.date, -1);
-  const demain = ajouterJours(e.date, 1);
-  const voisin = (m: RepasPlanifie, d: string): boolean => m.date === d && repasPlaisir(recettes, m);
-  return e.historique.some((m) => voisin(m, veille))
-    || [...(e.lendemain ?? []), ...(e.futurs ?? [])].some((m) => voisin(m, demain))
-    || plaisirsRecents(e, recettes) >= PLAISIR_MAX_7_JOURS;
+  return [...e.historique, ...(e.lendemain ?? []), ...(e.futurs ?? [])].some((m) => {
+    const ecart = Math.abs(ecartJours(m.date, e.date));
+    return ecart >= 1 && ecart < PLAISIR_ECART_JOURS && repasPlaisir(recettes, m);
+  });
 }
 
 export function construireRepas(
@@ -242,8 +239,8 @@ function repeteVeilleOuLendemain(p: Planif, r: Recette): boolean {
 /**
  * Vrai si `x` peut occuper `c` à côté des autres repas du jour : jamais la même recette deux fois le même jour,
  * cuisson ou reste actif (R7), jamais un plat de la veille ou du lendemain (plancher de variété), jamais un plat
- * plaisir à côté d'un autre plaisir actif du jour (imposés, choix), de la veille ou du lendemain, ni au-delà de
- * PLAISIR_MAX_7_JOURS (§6.8), jamais l'accompagnement d'un autre repas actif du jour (§4.12) — ces quatre règles
+ * plaisir à côté d'un autre plaisir actif du jour (imposés, choix) ni à moins de PLAISIR_ECART_JOURS jours d'un
+ * autre (§6.8), jamais l'accompagnement d'un autre repas actif du jour (§4.12) — ces quatre règles
  * valent même variété relâchée — et, si la variété est active, aucun repas nouvellement cuisiné du jour ne viole la
  * variété (historique, imposés, choix du jour et `futurs` comptent), ni vers l'avant : pas la même protéine
  * principale que le repas principal suivant déjà fixé.
@@ -380,8 +377,8 @@ export function planifierJour(ctx: ContextePlan, e: EntreeJour): PlanJour {
   const interdits = accompagnementsDe(e.imposes);
   const recettes = new Map(ctx.recettes.map((r) => [r.id, r]));
   const ferme = plaisirFerme(e, recettes);
-  // BONUS_PLAISIR quand les 6 jours précédents ne comptent aucun plat plaisir actif (§6.8).
-  const primePlaisir = plaisirsRecents(e, recettes) === 0 ? BONUS_PLAISIR : 0;
+  // BONUS_PLAISIR les jours où un plat plaisir est permis (§6.8).
+  const primePlaisir = ferme ? 0 : BONUS_PLAISIR;
   const bonus = (r: Recette): number => (e.bonus?.(r) ?? 0) + (estPlaisir(r) ? primePlaisir : 0);
   const planif = (cibles: CiblesJour): Planif => {
     const ordre = ordreDe(cibles);
