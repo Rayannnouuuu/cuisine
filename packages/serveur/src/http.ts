@@ -1,14 +1,18 @@
-import { ajouterJours, CRENEAUX, creerRng } from '@cuisine/core';
-import type { Creneau, Retour } from '@cuisine/core';
+import { ajouterJours, CRENEAUX, creerRng, RYTHMES } from '@cuisine/core';
+import type { Creneau, MomentFringale, Retour, RythmePerte, TailleEcart } from '@cuisine/core';
 import { assurerHorizon, autreChose, changerStatut, figerRepasPasses, regenerer } from './cas-plan.ts';
 import { listeDeCourses, marquerCoursesFaites } from './cas-courses.ts';
 import { appliquerReglages, enregistrerRetour } from './cas-reglages.ts';
 import type { Saisie } from './cas-reglages.ts';
+import {
+  ajouterEcart, annulerEcart, controlerCible, enregistrerPesee, fixerObjectif, MOMENTS_FRINGALE, repondreFringale,
+  TAILLES_ECART, terminerObjectif, vueSuivi,
+} from './cas-suivi.ts';
 import { ErreurAuth, ErreurConflit, ErreurDepot } from './depot.ts';
 import type { Depot } from './depot.ts';
-import { differences } from './differences.ts';
-import { ErreurMetier, fenetreChargement, REGLAGES_DEFAUT } from './etat.ts';
-import type { CodeErreur, Ecritures, EtatUtilisateur, Reference, Resultat } from './etat.ts';
+import { aEcrire, differences } from './differences.ts';
+import { completerEtat, ErreurMetier, fenetreChargement, REGLAGES_DEFAUT } from './etat.ts';
+import type { CodeErreur, EtatUtilisateur, Reference, Resultat } from './etat.ts';
 import { envoyerPush, genererClesVapid } from './push.ts';
 import type { AbonnementPush, ClesVapid, EnvoiPush, IssuePush, MessagePush } from './push.ts';
 import { resumeDuJour } from './resume.ts';
@@ -50,9 +54,18 @@ type Action =
   | { action: 'reglages'; saisie: Saisie }
   | { action: 'retour'; recetteId: string; type: Retour['type'] }
   | { action: 'courses'; du: string | undefined; au: string | undefined }
-  | { action: 'courses_faites' };
+  | { action: 'courses_faites' }
+  | { action: 'pesee'; date: string; poidsKg: number | null }
+  | { action: 'fringale'; date: string; moments: MomentFringale[] }
+  | { action: 'ecart'; taille: TailleEcart }
+  | { action: 'ecart_annuler'; id: string }
+  | { action: 'objectif'; poidsViseKg: number; rythmeKgSemaine: RythmePerte }
+  | { action: 'objectif_fin' };
 
-const ACTIONS_UTILISATEUR = ['assurer', 'autre_chose', 'regenerer', 'statut', 'reglages', 'retour', 'courses', 'courses_faites'];
+const ACTIONS_UTILISATEUR = [
+  'assurer', 'autre_chose', 'regenerer', 'statut', 'reglages', 'retour', 'courses', 'courses_faites',
+  'pesee', 'fringale', 'ecart', 'ecart_annuler', 'objectif', 'objectif_fin',
+];
 const ACTIONS_TACHES = ['nuit', 'matin'];
 const STATUTS: readonly Statut[] = ['mange', 'mange_ailleurs', 'desactive', 'prevu'];
 const TYPES_RETOUR: readonly Retour['type'][] = [
@@ -62,6 +75,7 @@ const CODES_409: readonly CodeErreur[] = ['profil_absent', 'jour_passe', 'jour_h
 const ESSAIS = 2;
 
 const objet = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const nombre = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 
 /** Date réelle au format YYYY-MM-DD (le 30 février est refusé). */
 function dateValide(x: unknown): x is string {
@@ -87,6 +101,7 @@ function lireAction(c: Record<string, unknown>): Action {
   switch (c.action) {
     case 'assurer':
     case 'courses_faites':
+    case 'objectif_fin':
       a = { action: c.action };
       break;
     case 'autre_chose':
@@ -116,16 +131,35 @@ function lireAction(c: Record<string, unknown>): Action {
     case 'courses':
       a = { action: 'courses', du: date('du', true), au: date('au', true) };
       break;
+    case 'pesee':
+      // null : la pesée du jour est supprimée ; bornes et arrondi : enregistrerPesee
+      if (c.poidsKg !== null && !nombre(c.poidsKg)) e.push('poidsKg : nombre (kg) ou null attendu');
+      a = { action: 'pesee', date: date('date')!, poidsKg: c.poidsKg as number | null };
+      break;
+    case 'fringale':
+      if (!Array.isArray(c.moments)) e.push('moments : liste attendue');
+      else for (const m of c.moments) if (!MOMENTS_FRINGALE.includes(m as MomentFringale)) e.push(`moment inconnu : ${String(m)}`);
+      a = { action: 'fringale', date: date('date')!, moments: c.moments as MomentFringale[] };
+      break;
+    case 'ecart':
+      if (!TAILLES_ECART.includes(c.taille as TailleEcart)) e.push(`taille inconnue : ${String(c.taille)}`);
+      a = { action: 'ecart', taille: c.taille as TailleEcart };
+      break;
+    case 'ecart_annuler':
+      if (typeof c.id !== 'string' || c.id === '') e.push('id attendu');
+      a = { action: 'ecart_annuler', id: c.id as string };
+      break;
+    case 'objectif':
+      if (!nombre(c.poidsViseKg)) e.push('poidsViseKg : nombre (kg) attendu');
+      if (!RYTHMES.includes(c.rythmeKgSemaine as RythmePerte)) e.push(`rythmeKgSemaine : ${RYTHMES.join(', ')} kg par semaine`);
+      a = { action: 'objectif', poidsViseKg: c.poidsViseKg as number, rythmeKgSemaine: c.rythmeKgSemaine as RythmePerte };
+      break;
     default:
       throw new ErreurMetier('requete_invalide', ['action inconnue']);
   }
   if (e.length > 0) throw new ErreurMetier('requete_invalide', e);
   return a;
 }
-
-const aEcrire = (e: Ecritures): boolean =>
-  e.profil !== undefined || e.liste !== undefined || e.retours.length > 0 || e.jours.length > 0
-  || e.preparations.length > 0 || e.preparationsSupprimees.length > 0;
 
 /** Rejoue `f` sur un conflit de version (au plus ESSAIS essais). */
 async function avecRejeu<T>(f: () => Promise<T>): Promise<T> {
@@ -167,7 +201,7 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
     const rng = creerRng(graine);
     const fabriqueRng = () => creerRng(graine); // essais de planifierSemaine rejoués à l'identique
     const { du, au } = fenetreChargement(dateLocale(maintenant, REGLAGES_DEFAUT.fuseau));
-    const [ref, charge] = await Promise.all([depot.chargerReference(), depot.chargerEtat(du, au)]);
+    const [ref, charge] = await Promise.all([depot.chargerReference(), depot.chargerEtat(du, au).then(completerEtat)]);
     const etat = charge && figerRepasPasses(charge, maintenant);
     const aujourdhui = dateLocale(maintenant, etat?.reglages.fuseau ?? REGLAGES_DEFAUT.fuseau);
 
@@ -188,6 +222,20 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
         return repondre(depot, charge, enregistrerRetour(etat, ref, aujourdhui, { recetteId: a.recetteId, type: a.type }, rng), aujourdhui);
       case 'courses_faites':
         return repondre(depot, charge, marquerCoursesFaites(etat, ref, aujourdhui), aujourdhui);
+      case 'pesee':
+        return repondre(depot, charge, enregistrerPesee(etat, aujourdhui, a.date, a.poidsKg), aujourdhui);
+      case 'fringale':
+        return repondre(depot, charge, repondreFringale(etat, aujourdhui, a.date, a.moments), aujourdhui);
+      case 'ecart':
+        return repondre(depot, charge, ajouterEcart(etat, aujourdhui, a.taille), aujourdhui);
+      case 'ecart_annuler':
+        return repondre(depot, charge, annulerEcart(etat, aujourdhui, a.id), aujourdhui);
+      case 'objectif': {
+        const o = { poidsViseKg: a.poidsViseKg, rythmeKgSemaine: a.rythmeKgSemaine };
+        return repondre(depot, charge, fixerObjectif(etat, ref, aujourdhui, o, rng, fabriqueRng), aujourdhui);
+      }
+      case 'objectif_fin':
+        return repondre(depot, charge, terminerObjectif(etat, ref, aujourdhui, rng, fabriqueRng), aujourdhui);
       case 'courses': {
         const r = listeDeCourses(etat, ref, aujourdhui, a.du, a.au);
         const { ecritures, resultat } = await enregistrer(depot, charge, r.etat);
@@ -197,10 +245,11 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
     }
   }
 
+  /** Réponse de plan de toutes les actions : jours à partir d'aujourd'hui, avec le suivi du jour et la vue de Progrès. */
   async function repondre(depot: Depot, avant: EtatUtilisateur | null, r: Resultat, aujourdhui: string): Promise<unknown> {
     await enregistrer(depot, avant, r.etat);
     const jours = r.etat.jours.filter((j) => j.date >= aujourdhui).sort((x, y) => x.date.localeCompare(y.date));
-    return { jours, avertissements: r.avertissements, achatsEnPlus: r.achatsEnPlus };
+    return { jours, avertissements: r.avertissements, achatsEnPlus: r.achatsEnPlus, ...vueSuivi(r.etat, aujourdhui) };
   }
 
   async function assurerClesVapid(service: Depot): Promise<ClesVapid> {
@@ -216,18 +265,20 @@ export function creerGestionnaire(d: Dependances): (req: Request) => Promise<Res
 
   /**
    * Au nom des tâches : charge, fige, assure l'horizon et enregistre ; rend l'état final.
-   * La nuit, l'horizon part du lendemain quand il est midi passé à l'heure locale ; le matin, d'aujourd'hui.
+   * La nuit, le contrôle de la cible du lundi (§6.4) passe d'abord, à la date locale du jour ; puis l'horizon part du
+   * lendemain quand il est midi passé à l'heure locale. Le matin, l'horizon part d'aujourd'hui.
    */
   async function assurerPour(service: Depot, ref: Reference, utilisateur: string, maintenant: Date, tache: 'nuit' | 'matin') {
     return avecRejeu(async () => {
       const { du, au } = fenetreChargement(dateLocale(maintenant, REGLAGES_DEFAUT.fuseau));
-      const charge = await service.chargerEtat(du, au, utilisateur);
+      const charge = completerEtat(await service.chargerEtat(du, au, utilisateur));
       if (!charge) return null;
-      const etat = figerRepasPasses(charge, maintenant);
-      const { fuseau } = etat.reglages;
+      const fige = figerRepasPasses(charge, maintenant);
+      const { fuseau } = fige.reglages;
       const aujourdhui = dateLocale(maintenant, fuseau);
       const debut = tache === 'nuit' && heureLocale(maintenant, fuseau) >= '12:00' ? ajouterJours(aujourdhui, 1) : aujourdhui;
       const graine = d.graine();
+      const etat = tache === 'nuit' ? controlerCible(fige, ref, aujourdhui, creerRng(graine), () => creerRng(graine)).etat : fige;
       const r = assurerHorizon(etat, ref, debut, creerRng(graine), () => creerRng(graine));
       await enregistrer(service, charge, r.etat, utilisateur);
       return r.etat;

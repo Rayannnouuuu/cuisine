@@ -1,6 +1,7 @@
 import {
   AJUSTEMENTS_VIDES, CRENEAUX, ajouterJours, avecBudgetsDeduits, changerStatutRepas, construireModeleGout, ecartJours,
-  garderJoursInchanges, planifierSemaine, reajusterJourDansHorizon, regenererJourDansHorizon, remplacerDansHorizon,
+  garderJoursInchanges, objectifProteines, planifierSemaine, reajusterJourDansHorizon, regenererJourDansHorizon,
+  remplacerDansHorizon, suiviActif,
 } from '@cuisine/core';
 import type {
   AjustementsJour, ContextePlan, Creneau, OptionsEdition, PlanHorizon, Preparation, RepasPlanifie, ResultatEdition,
@@ -17,6 +18,7 @@ export type FabriqueRng = () => () => number;
 /**
  * Contexte de planification (§4.12 : accompagnements ajustables passés tels quels). Les budgets des repas sont
  * déduits du budget de la semaine quand le profil en a un (§7, avecBudgetsDeduits) ; l'état garde ceux enregistrés.
+ * Objectif protéines du profil ; priorité aux protéines pendant un objectif de perte actif (§6.6).
  */
 export function contexte(etat: EtatUtilisateur, ref: Reference, rng: () => number, fabriqueRng?: FabriqueRng): ContextePlan {
   const ingredients = new Map(ref.ingredients.map((i) => [i.id, i]));
@@ -25,6 +27,7 @@ export function contexte(etat: EtatUtilisateur, ref: Reference, rng: () => numbe
     profil: avecBudgetsDeduits(etat.profil), preferences: etat.preferences, recettes: ref.recettes, ingredients,
     prixUtilisateur: etat.prixUtilisateur, gout: construireModeleGout(etat.retours, recettes, ingredients), rng,
     accompagnements: ref.accompagnements, ...(fabriqueRng ? { fabriqueRng } : {}),
+    objectifProteinesG: objectifProteines(etat.profil), prioriteProteines: suiviActif(etat.profil),
   };
 }
 

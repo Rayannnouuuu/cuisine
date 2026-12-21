@@ -121,6 +121,22 @@ describe('requêtes rejetées avant tout accès à la base', () => {
       { action: 'retour', type: 'like' },
       { action: 'courses', du: '2026-13-01' },
       { action: 'courses', au: 20261207 },
+      { action: 'pesee', date: J0 },
+      { action: 'pesee', date: J0, poidsKg: '72' },
+      { action: 'pesee', date: J0, poidsKg: true },
+      { action: 'pesee', poidsKg: 72 },
+      { action: 'fringale', date: J0, moments: 'soir' },
+      { action: 'fringale', date: J0, moments: ['nuit'] },
+      { action: 'fringale', date: J0 },
+      { action: 'fringale', moments: [] },
+      { action: 'ecart', taille: 'enorme' },
+      { action: 'ecart' },
+      { action: 'ecart_annuler' },
+      { action: 'ecart_annuler', id: '' },
+      { action: 'objectif', poidsViseKg: 70, rythmeKgSemaine: 0.6 },
+      { action: 'objectif', poidsViseKg: '70', rythmeKgSemaine: 0.5 },
+      { action: 'objectif', rythmeKgSemaine: 0.5 },
+      { action: 'objectif', poidsViseKg: 70 },
     ];
     for (const corps of cas) {
       const r = await appeler(h, corps);
@@ -495,6 +511,99 @@ describe('chemin utilisateur (PGlite, données réelles)', () => {
     attendreCors(r.entetes);
     expect(enregistrements).toBe(2);
     expect((await etatEnBase(a))!).toEqual({ ...avant, version: avant.version + 2 });
+  });
+
+  it('assurer : la réponse porte suivi (objectif protéines) et progres (bilan en cours)', async () => {
+    const { h } = await nouvelUtilisateur();
+    const reglages = await appeler(h, { action: 'reglages', ...saisieA() });
+    expect(reglages.corps).toMatchObject({ suivi: { aujourdhui: J0, fringales: [], ecarts: [], objectifProteinesG: 96 } });
+    const r = await appeler(h, { action: 'assurer' });
+    expect(r.status).toBe(200);
+    expect(Object.keys(r.corps).sort()).toEqual(['achatsEnPlus', 'avertissements', 'jours', 'progres', 'suivi']);
+    const suivi = r.corps.suivi as Record<string, unknown>;
+    const progres = r.corps.progres as Record<string, unknown>;
+    expect(suivi.objectifProteinesG).toBe(96);
+    expect(progres.objectif).toBeNull();
+    expect((progres.bilanEnCours as { du: string }).du).toBe(J0);
+  });
+
+  it('pesée, fringale, écart et annulation : 200, réponse de plan avec suivi et progres, écrits en base', async () => {
+    const { a, h } = await nouvelUtilisateur();
+    await appeler(h, { action: 'reglages', ...saisieA() });
+    const jours = (await etatEnBase(a))!.jours;
+
+    const pesee = await appeler(h, { action: 'pesee', date: J0, poidsKg: 79.46 });
+    expect(pesee.status).toBe(200);
+    expect((pesee.corps.progres as { pesees: unknown[] }).pesees).toEqual([{ date: J0, poidsKg: 79.5 }]);
+    expect((await appeler(h, { action: 'pesee', date: '2026-11-30', poidsKg: 80 })).corps.erreur).toBe('jour_passe');
+
+    const fringale = await appeler(h, { action: 'fringale', date: J0, moments: ['soir'] });
+    expect(fringale.status).toBe(200);
+    expect((fringale.corps.suivi as { fringales: unknown[] }).fringales).toEqual([{ date: J0, moments: ['soir'] }]);
+
+    const ecart = await appeler(h, { action: 'ecart', taille: 'moyen' });
+    expect(ecart.status).toBe(200);
+    expect((ecart.corps.suivi as { ecarts: unknown[] }).ecarts).toEqual([{ id: `${J0}:1`, date: J0, taille: 'moyen' }]);
+    expect((ecart.corps.progres as { bilanEnCours: { ecarts: unknown } }).bilanEnCours.ecarts).toEqual({ petit: 0, moyen: 1, gros: 0 });
+
+    const enBase = (await etatEnBase(a))!;
+    expect(enBase.pesees).toEqual([{ date: J0, poidsKg: 79.5 }]);
+    expect(enBase.fringales).toEqual([{ date: J0, moments: ['soir'] }]);
+    expect(enBase.ecarts).toEqual([{ id: `${J0}:1`, date: J0, taille: 'moyen' }]);
+    expect(recettes(enBase.jours)).toEqual(recettes(jours));
+
+    const annule = await appeler(h, { action: 'ecart_annuler', id: `${J0}:1` });
+    expect(annule.status).toBe(200);
+    expect((annule.corps.suivi as { ecarts: unknown[] }).ecarts).toEqual([]);
+    expect((await etatEnBase(a))!.ecarts).toEqual([]);
+    expect((await appeler(h, { action: 'ecart_annuler', id: `${J0}:1` })).corps.erreur).toBe('repas_absent');
+
+    const supprimee = await appeler(h, { action: 'pesee', date: J0, poidsKg: null });
+    expect(supprimee.status).toBe(200);
+    expect((await etatEnBase(a))!.pesees).toEqual([]);
+  });
+
+  it('objectif puis objectif_fin : 200, profil, ajustement de départ et vue de Progrès', async () => {
+    const { a, h } = await nouvelUtilisateur();
+    await appeler(h, { action: 'reglages', ...saisieA() });
+    expect((await appeler(h, { action: 'objectif', poidsViseKg: 85, rythmeKgSemaine: 0.5 })).status).toBe(400);
+
+    const r = await appeler(h, { action: 'objectif', poidsViseKg: 72, rythmeKgSemaine: 0.5 });
+    expect(r.status).toBe(200);
+    const progres = r.corps.progres as { objectif: Record<string, unknown>; ajustements: unknown[] };
+    expect(progres.objectif).toMatchObject({ poidsViseKg: 72, rythmeKgSemaine: 0.5, poidsDepartKg: 80, dateDepart: J0, etat: 'actif' });
+    expect(progres.ajustements).toHaveLength(1);
+    expect((r.corps.suivi as { objectifProteinesG: number }).objectifProteinesG).toBe(115);
+    const enBase = (await etatEnBase(a))!;
+    expect(enBase.profil.objectif).toBe('perte');
+    expect(enBase.profil.objectifPoids).toEqual({ poidsViseKg: 72, rythmeKgSemaine: 0.5, poidsDepartKg: 80, dateDepart: J0 });
+    expect(enBase.ajustementsCible).toEqual([{
+      date: J0, ancienneKcal: 2760, nouvelleKcal: enBase.profil.cibleManuelleKcal, raison: 'depart', penteKgSemaine: null, rythmeKgSemaine: 0.5,
+    }]);
+
+    const fin = await appeler(h, { action: 'objectif_fin' });
+    expect(fin.status).toBe(200);
+    expect((fin.corps.progres as { objectif: unknown }).objectif).toBeNull();
+    const apres = (await etatEnBase(a))!;
+    expect(apres.profil).toEqual(PROFIL_A);
+    expect(apres.ajustementsCible).toHaveLength(1);
+  });
+
+  it('état chargé sans les listes du suivi (ancienne migration) : complété, 200', async () => {
+    const { h } = await nouvelUtilisateur((d) => ({
+      ...d,
+      chargerEtat: async (du, au, u) => {
+        const e = await d.chargerEtat(du, au, u);
+        if (!e) return e;
+        const { pesees: _p, fringales: _f, ecarts: _e, ajustementsCible: _a, ...ancien } = e;
+        return ancien as EtatUtilisateur;
+      },
+    }));
+    expect((await appeler(h, { action: 'reglages', ...saisieA() })).status).toBe(200);
+    const r = await appeler(h, { action: 'assurer' });
+    expect(r.status).toBe(200);
+    expect(r.corps.suivi).toMatchObject({ fringales: [], ecarts: [] });
+    expect((await appeler(h, { action: 'pesee', date: J0, poidsKg: 80 })).status).toBe(200);
   });
 
   it('jeton de l\'utilisateur refusé par la base → 401', async () => {

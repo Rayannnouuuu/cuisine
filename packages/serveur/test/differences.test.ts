@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { differences } from '../src/differences.ts';
+import { aEcrire, differences } from '../src/differences.ts';
 import type { EtatUtilisateur, JourStocke } from '../src/etat.ts';
 import { etatVide } from './donnees.ts';
 
@@ -50,6 +50,48 @@ describe('differences', () => {
     expect(differences(avant, { ...avant, listeFaite: faite }).liste).toEqual({ ...faite, faite: true });
     const ouverte = { id: null, du: '2026-12-03', au: '2026-12-06' };
     expect(differences(avant, { ...avant, listeOuverte: ouverte }).liste).toEqual({ ...ouverte, faite: false, ingredientsAchetes: [] });
+  });
+  it('pesée ajoutée, modifiée ou supprimée → pesees / peseesSupprimees', () => {
+    const avant: EtatUtilisateur = { ...base(), pesees: [{ date: '2026-12-01', poidsKg: 80 }, { date: '2026-12-02', poidsKg: 79.8 }] };
+    const e = differences(avant, {
+      ...avant, pesees: [{ date: '2026-12-02', poidsKg: 79.6 }, { date: '2026-12-03', poidsKg: 79.5 }],
+    });
+    expect(e.pesees).toEqual([{ date: '2026-12-02', poidsKg: 79.6 }, { date: '2026-12-03', poidsKg: 79.5 }]);
+    expect(e.peseesSupprimees).toEqual(['2026-12-01']);
+    expect(e.profil).toBeUndefined();
+  });
+  it('écart ajouté ou annulé → ecarts / ecartsSupprimes', () => {
+    const avant: EtatUtilisateur = { ...base(), ecarts: [{ id: '2026-12-03:1', date: '2026-12-03', taille: 'petit' }] };
+    const nouveau = { id: '2026-12-03:2', date: '2026-12-03', taille: 'gros' as const };
+    expect(differences(avant, { ...avant, ecarts: [...avant.ecarts, nouveau] }).ecarts).toEqual([nouveau]);
+    const annule = differences(avant, { ...avant, ecarts: [] });
+    expect(annule.ecarts).toEqual([]);
+    expect(annule.ecartsSupprimes).toEqual(['2026-12-03:1']);
+  });
+  it('fringale ajoutée ou modifiée → fringales', () => {
+    const avant: EtatUtilisateur = { ...base(), fringales: [{ date: '2026-12-02', moments: ['soir'] }] };
+    const e = differences(avant, {
+      ...avant, fringales: [{ date: '2026-12-02', moments: [] }, { date: '2026-12-03', moments: ['matin', 'soir'] }],
+    });
+    expect(e.fringales).toEqual([{ date: '2026-12-02', moments: [] }, { date: '2026-12-03', moments: ['matin', 'soir'] }]);
+  });
+  it('ajustement ajouté → ajustementsCible : les nouveaux seulement (création : tous)', () => {
+    const a1 = { date: '2026-11-23', ancienneKcal: 2760, nouvelleKcal: 2210, raison: 'depart' as const, penteKgSemaine: null, rythmeKgSemaine: 0.5 as const };
+    const a2 = { date: '2026-12-07', ancienneKcal: 2210, nouvelleKcal: 2110, raison: 'lente' as const, penteKgSemaine: -0.1, rythmeKgSemaine: 0.5 as const };
+    const avant: EtatUtilisateur = { ...base(), ajustementsCible: [a1] };
+    expect(differences(avant, { ...avant, ajustementsCible: [a1, a2] }).ajustementsCible).toEqual([a2]);
+    expect(differences(null, { ...avant, ajustementsCible: [a1, a2] }).ajustementsCible).toEqual([a1, a2]);
+  });
+  it('suivi inchangé : listes vides', () => {
+    const avant: EtatUtilisateur = {
+      ...base(), pesees: [{ date: '2026-12-01', poidsKg: 80 }], fringales: [{ date: '2026-12-02', moments: [] }],
+      ecarts: [{ id: '2026-12-03:1', date: '2026-12-03', taille: 'petit' }],
+    };
+    const e = differences(avant, structuredClone(avant));
+    expect([e.pesees, e.peseesSupprimees, e.fringales, e.ecarts, e.ecartsSupprimes, e.ajustementsCible]).toEqual([[], [], [], [], [], []]);
+    expect(aEcrire(e)).toBe(false);
+    expect(aEcrire(differences(avant, { ...avant, ecarts: [] }))).toBe(true);
+    expect(aEcrire(differences(avant, { ...avant, pesees: [] }))).toBe(true);
   });
   it('deux états égaux à l\'ordre des clés près ne donnent aucune écriture', () => {
     const avant = base();

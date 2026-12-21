@@ -22,6 +22,6 @@ export function etatVide(profil: Profil = PROFIL_A, preferences: Preferences = P
   return {
     version: 0, profil: structuredClone(profil), preferences: structuredClone(preferences),
     reglages: structuredClone(REGLAGES_DEFAUT), retours: [], prixUtilisateur: {}, jours: [], preparations: [],
-    ingredientsAchetes: [], listeOuverte: null,
+    ingredientsAchetes: [], listeOuverte: null, pesees: [], fringales: [], ecarts: [], ajustementsCible: [],
   };
 }

@@ -1,6 +1,7 @@
 import { ajouterJours } from '@cuisine/core';
 import type {
-  Accompagnement, AjustementsJour, Creneau, Ingredient, PlanJour, Preferences, Preparation, Profil, Recette, Retour,
+  Accompagnement, AjustementCible, AjustementsJour, Creneau, Ecart, Fringale, Ingredient, Pesee, PlanJour, Preferences,
+  Preparation, Profil, Recette, Retour,
 } from '@cuisine/core';
 
 export interface Reglages {
@@ -21,6 +22,8 @@ export interface EtatUtilisateur {
   retours: Retour[]; prixUtilisateur: Record<string, number>;
   jours: JourStocke[]; preparations: Preparation[]; ingredientsAchetes: string[];
   listeOuverte: ListeOuverte | null;
+  /** Suivi (charger_etat) : pesées et ajustements de cible depuis le début ; fringales et écarts de la fenêtre chargée. */
+  pesees: Pesee[]; fringales: Fringale[]; ecarts: Ecart[]; ajustementsCible: AjustementCible[];
   /** Transitoire : posé par marquerCoursesFaites, jamais chargé. */
   listeFaite?: { id: string | null; du: string; au: string; ingredientsAchetes: string[] };
 }
@@ -30,7 +33,21 @@ export interface Ecritures {
   profil?: { profil: Profil; preferences: Preferences; reglages: Reglages };
   retours: Retour[]; jours: JourStocke[]; preparations: Preparation[]; preparationsSupprimees: string[];
   liste?: { id: string | null; du: string; au: string; faite: boolean; ingredientsAchetes: string[] };
+  /** Pesées et fringales : remplacées par date ; écarts : par id ; ajustements : ajoutés (jamais modifiés). */
+  pesees: Pesee[]; peseesSupprimees: string[]; fringales: Fringale[]; ecarts: Ecart[]; ecartsSupprimes: string[];
+  ajustementsCible: AjustementCible[];
 }
+/**
+ * État chargé par une base d'avant la migration du suivi (déploiement : migration puis fonction) ou par un dépôt qui
+ * ne les renvoie pas : listes du suivi absentes → [].
+ */
+export function completerEtat(e: EtatUtilisateur | null): EtatUtilisateur | null {
+  if (!e) return null;
+  return {
+    ...e, pesees: e.pesees ?? [], fringales: e.fringales ?? [], ecarts: e.ecarts ?? [], ajustementsCible: e.ajustementsCible ?? [],
+  };
+}
+
 export interface Resultat { etat: EtatUtilisateur; avertissements: string[]; achatsEnPlus: string[] }
 export type CodeErreur = 'profil_absent' | 'jour_passe' | 'jour_hors_horizon' | 'repas_absent'
   | 'liste_absente' | 'reglages_invalides' | 'requete_invalide';

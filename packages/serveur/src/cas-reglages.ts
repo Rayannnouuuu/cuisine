@@ -1,7 +1,8 @@
 import {
-  CRENEAUX, FAMILLES, MATERIELS, metabolismeBase, recalculerApresReglages, validerCibleManuelle, validerProfil, validerRepartition,
+  besoinCalorique, CRENEAUX, FAMILLES, MATERIELS, metabolismeBase, recalculerApresReglages, suiviActif, validerCibleManuelle,
+  validerProfil, validerRepartition,
 } from '@cuisine/core';
-import type { ChangementReglages, Preferences, Profil, Retour } from '@cuisine/core';
+import type { AjustementCible, ChangementReglages, Preferences, Profil, Retour } from '@cuisine/core';
 import { egalProfond } from './canonique.ts';
 import { assurerHorizon, contexte, horizonEtHistorique, optionsEdition, reporterHorizon } from './cas-plan.ts';
 import type { FabriqueRng } from './cas-plan.ts';
@@ -136,9 +137,29 @@ function sansCibleNulle(s: Saisie): Saisie {
 }
 
 /**
+ * `objectifPoids` vient toujours de l'état enregistré : il ne change que par les actions du suivi (objectif,
+ * objectif_fin). L'ancienne appli envoie un profil sans lui (l'objectif est conservé) ; un autre est ignoré.
+ */
+function avecObjectifEnregistre(s: Saisie, etat: EtatUtilisateur | null): Saisie {
+  const { objectifPoids: _saisi, ...profil } = s.profil;
+  const o = etat?.profil.objectifPoids;
+  return { ...s, profil: o ? { ...profil, objectifPoids: o } : profil };
+}
+
+/** Cible changée à la main pendant un objectif actif (§6.4) : ajustement `manuel`, qui relance le délai de 14 jours. */
+function ajustementManuel(avant: Profil, apres: Profil, aujourdhui: string): AjustementCible[] {
+  const o = apres.objectifPoids;
+  if (!o || !suiviActif(apres) || avant.cibleManuelleKcal === apres.cibleManuelleKcal) return [];
+  const ancienneKcal = besoinCalorique(avant).cible;
+  const nouvelleKcal = besoinCalorique(apres).cible;
+  if (ancienneKcal === nouvelleKcal) return [];
+  return [{ date: aujourdhui, ancienneKcal, nouvelleKcal, raison: 'manuel', penteKgSemaine: null, rythmeKgSemaine: o.rythmeKgSemaine }];
+}
+
+/**
  * Réglages (§4.1, §4.4) : validation, premier lancement, recalcul de l'horizon selon ce qui a changé. Un changement
  * de budgetSemaineEur est un changement de budgets : les jours non approvisionnés sont replanifiés, les autres
- * inchangés.
+ * inchangés. L'objectif de poids enregistré est gardé (avecObjectifEnregistre).
  * `fabriqueRng` : voir assurerHorizon.
  */
 export function appliquerReglages(
@@ -147,16 +168,31 @@ export function appliquerReglages(
 ): Resultat {
   const messages = validerSaisie(saisie, ref);
   if (messages.length > 0) throw new ErreurMetier('reglages_invalides', messages);
-  const s = sansCibleNulle(saisie);
+  const s = avecObjectifEnregistre(sansCibleNulle(saisie), etat);
   if (etat === null) {
     return assurerHorizon({
       version: 0, profil: s.profil, preferences: s.preferences, reglages: s.reglages, retours: [], prixUtilisateur: {},
       jours: [], preparations: [], ingredientsAchetes: [], listeOuverte: null,
+      pesees: [], fringales: [], ecarts: [], ajustementsCible: [],
     }, ref, aujourdhui, rng, fabriqueRng);
   }
-  const neuf: EtatUtilisateur = { ...etat, profil: s.profil, preferences: s.preferences, reglages: s.reglages };
+  const neuf: EtatUtilisateur = {
+    ...etat, profil: s.profil, preferences: s.preferences, reglages: s.reglages,
+    ajustementsCible: [...etat.ajustementsCible, ...ajustementManuel(etat.profil, s.profil, aujourdhui)],
+  };
+  return recalculerEtAssurer(neuf, ref, aujourdhui, changements(etat, s), rng, fabriqueRng);
+}
+
+/**
+ * Recalcule l'horizon de `neuf` selon ce qui a changé (recalculerApresReglages), puis le complète (assurerHorizon) :
+ * réglages, et aussi objectif de poids et cible adaptative (`cibles`, §6.4). `fabriqueRng` : voir assurerHorizon.
+ */
+export function recalculerEtAssurer(
+  neuf: EtatUtilisateur, ref: Reference, aujourdhui: string, faits: readonly ChangementReglages[], rng: () => number,
+  fabriqueRng?: FabriqueRng,
+): Resultat {
   const { h, historique } = horizonEtHistorique(neuf, aujourdhui);
-  const r = recalculerApresReglages(contexte(neuf, ref, rng), h, historique, changements(etat, s), optionsEdition(neuf, aujourdhui));
+  const r = recalculerApresReglages(contexte(neuf, ref, rng), h, historique, faits, optionsEdition(neuf, aujourdhui));
   const suite = assurerHorizon(reporterHorizon(neuf, r.horizon), ref, aujourdhui, rng, fabriqueRng);
   return { etat: suite.etat, avertissements: unDepassement([...r.avertissements, ...suite.avertissements]), achatsEnPlus: r.achatsEnPlus };
 }

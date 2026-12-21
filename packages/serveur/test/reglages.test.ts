@@ -265,6 +265,53 @@ describe('appliquerReglages', () => {
     expect(verifierHorizon(h, historique)).toEqual([]);
   });
 
+  describe('objectif de poids', () => {
+    const OBJECTIF = { poidsViseKg: 72, rythmeKgSemaine: 0.5 as const, poidsDepartKg: 80, dateDepart: '2026-11-30' };
+    const avecObjectif = (): EtatUtilisateur => {
+      const e = etatVide({ ...base.profil, objectif: 'perte', cibleManuelleKcal: 2210, objectifPoids: OBJECTIF });
+      return assurerHorizon(e, ref, J0, creerRng(11)).etat;
+    };
+
+    it('saisie sans objectifPoids (ancienne appli) : l\'objectif enregistré est conservé', () => {
+      const etat = avecObjectif();
+      const { objectifPoids: _o, ...sans } = etat.profil;
+      const r = appliquerReglages(etat, ref, J0, { ...saisieDe(etat), profil: { ...sans, budgets: { ...sans.budgets, diner: 6 } } }, creerRng(3));
+      expect(r.etat.profil.objectifPoids).toEqual(OBJECTIF);
+      expect(r.etat.profil.budgets.diner).toBe(6);
+      expect(r.etat.ajustementsCible).toEqual([]);
+    });
+
+    it('saisie avec un autre objectifPoids : ignoré ; aucun nouvel état ne prend celui de la saisie', () => {
+      const etat = avecObjectif();
+      const s = saisieDe(etat);
+      const autre = { ...OBJECTIF, poidsViseKg: 60 };
+      const r = appliquerReglages(etat, ref, J0, { ...s, profil: { ...s.profil, objectifPoids: autre } }, creerRng(3));
+      expect(r.etat.profil.objectifPoids).toEqual(OBJECTIF);
+      expect(r.etat.jours).toEqual(etat.jours);
+      const premier = appliquerReglages(null, ref, J0, { ...s, profil: { ...s.profil, objectifPoids: autre } }, creerRng(3));
+      expect(premier.etat.profil.objectifPoids).toBeUndefined();
+      expect([premier.etat.pesees, premier.etat.fringales, premier.etat.ecarts, premier.etat.ajustementsCible]).toEqual([[], [], [], []]);
+    });
+
+    it('objectif actif et cibleManuelleKcal changée → ajustement manuel', () => {
+      const etat = avecObjectif();
+      const s = saisieDe(etat);
+      const r = appliquerReglages(etat, ref, J0, { ...s, profil: { ...s.profil, cibleManuelleKcal: 2000 } }, creerRng(3));
+      expect(r.etat.ajustementsCible).toEqual([{
+        date: J0, ancienneKcal: 2210, nouvelleKcal: 2000, raison: 'manuel', penteKgSemaine: null, rythmeKgSemaine: 0.5,
+      }]);
+      expect(r.etat.jours.filter((j) => !j.approvisionne).every((j) => j.plan.cibles.cibleJourKcal === 2000)).toBe(true);
+    });
+
+    it('sans objectif : cibleManuelleKcal changée sans ajustement', () => {
+      const etat = assure();
+      const s = saisieDe(etat);
+      const r = appliquerReglages(etat, ref, J0, { ...s, profil: { ...s.profil, cibleManuelleKcal: 2000 } }, creerRng(3));
+      expect(r.etat.profil.cibleManuelleKcal).toBe(2000);
+      expect(r.etat.ajustementsCible).toEqual([]);
+    });
+  });
+
   it('horizon plus long, mais pas plus que la semaine de courses : rien à planifier', () => {
     const etat = assure();
     const s = saisieDe(etat);

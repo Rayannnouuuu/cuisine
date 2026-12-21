@@ -58,7 +58,10 @@ describe('forme des requêtes', () => {
 
   it('enregistrer_etat : écritures en p_ecritures, résultat {version, listeId}', async () => {
     const appels: Appel[] = [];
-    const ecritures = { versionAttendue: 2, retours: [], jours: [], preparations: [], preparationsSupprimees: [] };
+    const ecritures = {
+      versionAttendue: 2, retours: [], jours: [], preparations: [], preparationsSupprimees: [],
+      pesees: [], peseesSupprimees: [], fringales: [], ecarts: [], ecartsSupprimes: [], ajustementsCible: [],
+    };
     const r = await service(() => json({ version: 3, listeId: null }), appels).enregistrer(ecritures, U);
     expect(r).toEqual({ version: 3, listeId: null });
     expect(appels[0]!.url).toBe(`${URL_PROJET}/rest/v1/rpc/enregistrer_etat`);
